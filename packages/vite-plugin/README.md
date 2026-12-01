@@ -125,6 +125,32 @@ the static output directory. Existing Storybook telemetry behavior is preserved;
 `STORYBOOK_DISABLE_TELEMETRY=1` to disable it. The plugin avoids recursive activation and
 does not activate under Vitest or when the Storybook CLI drives Vite.
 
+### Detecting the Storybook context
+
+The plugin starts Storybook inside your Vite process, and Storybook's builder loads your Vite
+configuration again. `experimental_isRunningInVitePlugin()` returns `true` while that nested load
+runs, so your own plugins can opt in or out of Storybook:
+
+```ts
+import { defineConfig, type Plugin } from 'vite';
+import {
+  experimental_isRunningInVitePlugin,
+  experimental_vitePlugin,
+} from '@storybook/vite-plugin';
+
+function appOnlyPlugin(): Plugin[] {
+  return experimental_isRunningInVitePlugin() ? [] : [myAppPlugin()];
+}
+
+export default defineConfig({
+  plugins: [experimental_vitePlugin(), appOnlyPlugin()],
+});
+```
+
+Check it when the configuration loads: in the plugin factory, `apply`, `config` or
+`configResolved`. Request-time hooks such as `transform` or `load` may run outside that context,
+so read the value once at load time and close over it.
+
 ## Development
 
 Install dependencies once at the labs repository root with `pnpm install`; do not install each
