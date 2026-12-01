@@ -1,0 +1,64 @@
+{
+  "name": "@storybook/addon-vue-csf",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Write Storybook stories for Vue as single-file components",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/storybookjs/labs.git",
+    "directory": "packages/addon-vue-csf"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "dev": "vp pack --watch --no-clean",
+    "prepare": "vp pack",
+    "prepack": "vp pack",
+    "typecheck": "tsc --noEmit",
+    "example:storybook": "vp run --filter ./examples/reka-ui storybook",
+    "example:storybook:build": "vp run --filter ./examples/reka-ui storybook:build",
+    "example:test": "vp run --filter ./examples/reka-ui test",
+    "example:typecheck": "vp run --filter ./examples/reka-ui typecheck",
+    "test:ci": "vp run --filter ./examples/reka-ui test:ci"
+  },
+  "dependencies": {
+    "mlly": "^1.8.2",
+    "ohash": "^2.0.12",
+    "pathe": "^2.0.3",
+    "ufo": "^1.6.4",
+    "unplugin": "^3.4.0"
+  },
+  "peerDependencies": {
+    "@storybook/vue3": "^11.0.0-beta.1 || >=11.1.0-0 <12.0.0-0",
+    "@vitejs/plugin-vue": "^5.2.0 || ^6.0.0",
+    "storybook": "^11.0.0-beta.1 || >=11.1.0-0 <12.0.0-0",
+    "vite": "^6.3.0 || ^7.0.0 || ^8.0.0",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@babel/types": "7.29.11",
+    "@storybook/vue3": "11.0.0-beta.1",
+    "@vitejs/plugin-vue": "6.0.10",
+    "storybook": "11.0.0-beta.1",
+    "vite": "catalog:dev",
+    "vite-plus": "catalog:dev",
+    "vue": "3.5.43"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}

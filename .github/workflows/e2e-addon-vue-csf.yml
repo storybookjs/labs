@@ -1,0 +1,53 @@
+name: E2E addon-vue-csf
+
+# The tests of `packages/addon-vue-csf/examples/reka-ui` (`pnpm test:ci` in the package): `vue-tsc`,
+# the Vitest browser project (every story through `@storybook/addon-vitest`), then `storybook
+# build`. Slower than the unit tests, so it runs on its own, and only when the package or the
+# lockfile change.
+on:
+  push:
+    branches: [main]
+    paths:
+      - packages/addon-vue-csf/**
+      - pnpm-lock.yaml
+      - .github/workflows/e2e-addon-vue-csf.yml
+  pull_request:
+    paths:
+      - packages/addon-vue-csf/**
+      - pnpm-lock.yaml
+      - .github/workflows/e2e-addon-vue-csf.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Example, Storybook and Vitest
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Installs vp at the catalog's vite-plus version, then runs `vp install`, which builds the
+      # package (`prepare`) for the example.
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          node-version: 22
+          cache: true
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      # The example pins its own Playwright, so install the browser with that version.
+      - name: Install Playwright Chromium
+        run: pnpm -F @storybook/addon-vue-csf-reka-ui-example exec playwright install --with-deps chromium
+
+      - name: Example tests
+        run: pnpm -F @storybook/addon-vue-csf test:ci
+        env:
+          CI: 'true'
