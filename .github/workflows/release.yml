@@ -1,9 +1,10 @@
 name: Release
 
 # Releases are driven by changesets (see CONTRIBUTING.md). On every push to main, this workflow
-# either refreshes the "Version Packages" PR when there are pending changesets, or, when that PR has
-# just been merged, publishes the bumped packages to npm (trusted publishing), tags them as
-# `<package>@<version>` and creates one GitHub release per package.
+# refreshes one "chore: release <package>@<version>" PR per package with pending changesets, and
+# publishes every package whose version isn't on npm yet (i.e. whose version PR was just merged) to
+# npm (trusted publishing), tags it as `<package>@<version>` and creates its GitHub release. Every
+# package gets its own jobs, so one package's changesets or failures never block another's release.
 on:
   push:
     branches: [main]
@@ -14,12 +15,12 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
-  select-mode:
-    name: Select mode
+  plan:
+    name: Plan
     runs-on: ubuntu-latest
     outputs:
-      mode: ${{ steps.select-mode.outputs.mode }}
-      publish-plan-artifact-id: ${{ steps.select-mode.outputs.publish-plan-artifact-id }}
+      packages: ${{ steps.plan.outputs.packages }}
+      publish: ${{ steps.plan.outputs.publish }}
     permissions:
       contents: read
     steps:
@@ -32,15 +33,21 @@ jobs:
           node-version: 22
           cache: true
 
-      - name: Select changesets mode
-        id: select-mode
-        uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      # Replaces `changesets/action/select-mode`, which only publishes once no changesets are
+      # pending, so merging one package's version PR would never publish it.
+      - name: Plan versions and publishes
+        id: plan
+        run: node scripts/release.ts plan
 
   version:
-    name: Update version PR
-    if: needs.select-mode.outputs.mode == 'version'
-    needs: select-mode
+    name: Update version PR (${{ matrix.package }})
+    if: needs.plan.outputs.packages != '[]'
+    needs: plan
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJSON(needs.plan.outputs.packages) }}
     permissions:
       contents: write
       pull-requests: write
@@ -54,25 +61,55 @@ jobs:
           node-version: 22
           cache: true
 
+      # Only this package's changesets, so another package's can't block its release.
       - name: Check changesets
-        run: vp run changeset:check
-
-      - name: Version packages
-        uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
-        with:
-          commit-message: 'chore: version packages'
-          pr-title: 'chore: version packages'
+        run: node scripts/check-changesets.ts --package "$PACKAGE"
         env:
+          PACKAGE: ${{ matrix.package }}
+
+      - name: Version package
+        id: version
+        run: node scripts/release.ts version "$PACKAGE" --body-file "$RUNNER_TEMP/pr-body.md"
+        env:
+          PACKAGE: ${{ matrix.package }}
           # @changesets/changelog-github resolves PR numbers and authors.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # The branch is rebuilt from main on every run, so merging another release never leaves it
+      # stale. Fork PRs can reuse the branch name, so only this repository's PR is updated.
+      - name: Push branch and open or update PR
+        run: |
+          gh auth setup-git
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C "$BRANCH"
+          git add -A
+          git commit -m "$TITLE"
+          git push --force origin "$BRANCH"
+
+          number=$(gh pr list --head "$BRANCH" --base "$BASE" --state open \
+            --json number,isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not))[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$TITLE" --body-file "$RUNNER_TEMP/pr-body.md"
+          else
+            gh pr create --head "$BRANCH" --base "$BASE" --title "$TITLE" --body-file "$RUNNER_TEMP/pr-body.md"
+          fi
+        env:
+          BRANCH: ${{ steps.version.outputs.branch }}
+          TITLE: ${{ steps.version.outputs.title }}
+          BASE: ${{ github.ref_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   pack:
-    name: Build & pack
-    if: needs.select-mode.outputs.mode == 'publish'
-    needs: select-mode
+    name: Build & pack (${{ matrix.package }})
+    if: needs.plan.outputs.publish != '[]'
+    needs: plan
     runs-on: ubuntu-latest
-    outputs:
-      pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.publish) }}
     permissions:
       contents: read
     steps:
@@ -86,25 +123,62 @@ jobs:
           cache: true
 
       - name: Build
-        run: vp run --filter "./packages/*" build
+        run: vp run --fail-if-no-match --filter "$PACKAGE..." build
+        env:
+          PACKAGE: ${{ matrix.package }}
 
       - name: Test
-        run: vp test run
+        run: vp test run --project "$PACKAGE"
+        env:
+          PACKAGE: ${{ matrix.package }}
 
-      - name: Pack packages
-        id: pack
-        uses: changesets/action/pack@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      # Runs the CLI rather than `changesets/action/pack`, whose artifact name is random: the
+      # publish job finds this package's tarball by name.
+      - name: Pack
+        run: |
+          node scripts/release.ts publish-plan "$PACKAGE" --output "$RUNNER_TEMP/publish-plan.json"
+          pnpm changeset pack --from-publish-plan "$RUNNER_TEMP/publish-plan.json" --out-dir "$RUNNER_TEMP/pack"
+        env:
+          PACKAGE: ${{ matrix.package }}
+
+      - name: Upload pack
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          publish-plan-artifact-id: ${{ needs.select-mode.outputs.publish-plan-artifact-id }}
+          name: changeset-pack-${{ matrix.slug }}
+          path: ${{ runner.temp }}/pack
+          if-no-files-found: error
+          retention-days: 30
 
   publish:
-    name: Publish & release
-    needs: pack
+    name: Publish & release (${{ matrix.package }})
+    # Runs even when another package's pack job failed; this package's own pack is checked below.
+    if: ${{ !cancelled() && needs.plan.outputs.publish != '[]' }}
+    needs: [plan, pack]
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.publish) }}
     permissions:
+      actions: read # find this package's pack artifact
       contents: write # push tags and create the GitHub releases
       id-token: write # npm trusted publishing + provenance
     steps:
+      - name: Find pack
+        id: pack
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$NAME" \
+            --jq '.artifacts | max_by(.created_at) | .id // empty')
+          if [ -z "$id" ]; then
+            echo "::error::No $NAME artifact: the pack job for $PACKAGE failed, so it isn't published."
+            exit 1
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+        env:
+          NAME: changeset-pack-${{ matrix.slug }}
+          PACKAGE: ${{ matrix.package }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -118,4 +192,4 @@ jobs:
       - name: Publish to npm
         uses: changesets/action/publish@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
-          pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
+          pack-dir-artifact-id: ${{ steps.pack.outputs.id }}

@@ -43,7 +43,8 @@ or run the package's own scripts from its folder. Packages with examples expose 
 - `packages/*/examples/*` — example apps used to try and e2e-test a package. They are workspace
   packages but are never published and are excluded from the root `build`/`typecheck`.
 - `templates/*` — starting points for `pnpm new`.
-- `scripts/*` — repository tooling (`create-package.ts`, `check-changesets.ts`).
+- `scripts/*` — repository tooling (`create-package.ts`, `check-changesets.ts`, `release.ts`,
+  `changesets.ts`), tested as the `scripts` Vitest project.
 - `.changeset/*` — pending release notes, one file per change (see [Releasing](#releasing)).
 
 ## Adding a package
@@ -118,18 +119,26 @@ Use this to try a change in a real project before it's released.
 Releases are automated with [Changesets](https://github.com/changesets/changesets):
 
 1. Every PR that touches a published package adds a changeset (see above).
-2. When changesets land on `main`, the release workflow opens, or refreshes, a
-   **"chore: version packages"** PR on the `changeset-release/main` branch. It bumps the versions,
-   writes the pending notes into each package's `CHANGELOG.md` and deletes the consumed
-   changesets. It accumulates until a maintainer decides to release.
-3. Merging that PR publishes every bumped package to npm through
-   [trusted publishing](https://docs.npmjs.com/trusted-publishers) (no npm token), tags each
-   one as `<package name>@<version>` (e.g. `@storybook/vite-plugin@0.2.0`) and creates a GitHub
-   release per package from its changelog entry.
+2. When changesets land on `main`, the release workflow opens, or refreshes, one
+   **"chore: release `<package>@<version>`"** PR per package with pending changesets, on a
+   `changeset-release/<package>` branch (e.g. `changeset-release/storybook-vite-plugin`). It bumps
+   that package's version, writes its pending notes into its `CHANGELOG.md` and deletes the
+   consumed changesets; a changeset naming several packages keeps the other packages' entries. Each
+   PR accumulates until a maintainer decides to release that package. The workflow builds
+   these PRs with [`scripts/release.ts`](scripts/release.ts), not the changesets version action, which
+   only supports one PR for all packages.
+3. Merging a version PR publishes that package to npm through
+   [trusted publishing](https://docs.npmjs.com/trusted-publishers) (no npm token), tags it as
+   `<package name>@<version>` (e.g. `@storybook/vite-plugin@0.2.0`) and creates its GitHub release
+   from its changelog entry. Other packages' PRs are rebuilt from the new `main`.
 
-Packages are released independently; only those with changesets get a new version. A package's
-first version can't go through trusted publishing, since npm only allows it on packages that
-already exist, so `pnpm new` prints the one-off manual publish to run beforehand.
+Each package has its own release channel: its version PR, changeset check, build, tests and
+publish only involve that package (and its dependencies for the build), so another package's
+changesets or failures never block it.
+
+A package's first version can't go through trusted publishing, since npm only allows it on
+packages that already exist, so `pnpm new` prints the one-off manual publish to run beforehand.
+Until then, its version PR carries a warning and the release workflow skips publishing it.
 
 To publish pre-release versions (`0.3.0-alpha.1`), use
 [pre mode](https://github.com/changesets/changesets/blob/main/docs/prereleases.md):
