@@ -32,6 +32,10 @@ jobs:
         with:
           node-version: 22
           cache: true
+          # Workspace `prepare` hooks build every package, so one broken package would fail every
+          # release job; each job builds only what it needs.
+          run-install: |
+            args: ['--ignore-scripts']
 
       # Replaces `changesets/action/select-mode`, which only publishes once no changesets are
       # pending, so merging one package's version PR would never publish it.
@@ -60,6 +64,10 @@ jobs:
         with:
           node-version: 22
           cache: true
+          # Workspace `prepare` hooks build every package, so one broken package would fail every
+          # release job; each job builds only what it needs.
+          run-install: |
+            args: ['--ignore-scripts']
 
       # Only this package's changesets, so another package's can't block its release.
       - name: Check changesets
@@ -121,9 +129,15 @@ jobs:
         with:
           node-version: 22
           cache: true
+          # Workspace `prepare` hooks build every package, so one broken package would fail every
+          # release job; each job builds only what it needs.
+          run-install: |
+            args: ['--ignore-scripts']
 
+      # pnpm rather than `vp run`, which loads every package's Vite config, including examples that
+      # import other packages' unbuilt dist.
       - name: Build
-        run: vp run --fail-if-no-match --filter "$PACKAGE..." build
+        run: pnpm --filter "$PACKAGE..." --fail-if-no-match run build
         env:
           PACKAGE: ${{ matrix.package }}
 
@@ -187,6 +201,10 @@ jobs:
         with:
           node-version: 22
           cache: true
+          # Workspace `prepare` hooks build every package, so one broken package would fail every
+          # release job; each job builds only what it needs.
+          run-install: |
+            args: ['--ignore-scripts']
 
       # Publishes the tarballs packed above, so nothing is rebuilt with publish permissions.
       - name: Publish to npm

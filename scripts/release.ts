@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
+  existsSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -72,6 +73,11 @@ const { positionals, values } = parseArgs({
 const [command, packageName] = positionals;
 
 try {
+  // Pre mode's `pre.json` is shared by every package, and its archive in `.changeset/pre/` is keyed
+  // by changeset ID, which split changesets reuse; neither fits per-package releases.
+  if (existsSync(join(CHANGESET_DIR, 'pre.json'))) {
+    throw new Error('Changesets pre mode is not supported; run `pnpm changeset pre exit`.');
+  }
   if (command === 'plan') {
     await plan();
   } else if (command === 'publish-plan' && packageName && values.output) {
@@ -100,10 +106,18 @@ async function plan(): Promise<void> {
     ),
   ];
 
-  // npm only allows trusted publishing on packages that already exist, so a package awaiting its
-  // manual first publish (see CONTRIBUTING.md) would fail every release run.
   const publishPackages: { package: string; slug: string }[] = [];
   for (const entry of readPublishEntries()) {
+    // Its pending changes are on main but not in its version, so packing main would ship them
+    // under that version (e.g. a failed publish retried after more changes landed).
+    if (versionPackages.includes(entry.name)) {
+      warn(
+        `${entry.name}@${entry.version} isn't on npm, but ${entry.name} has pending changesets; skipping it until its version PR is merged.`
+      );
+      continue;
+    }
+    // npm only allows trusted publishing on packages that already exist, so a package awaiting its
+    // manual first publish (see CONTRIBUTING.md) would fail every release run.
     if (await isOnNpm(entry.name)) {
       publishPackages.push({ package: entry.name, slug: toSlug(entry.name) });
     } else {

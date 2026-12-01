@@ -140,7 +140,6 @@ A package's first version can't go through trusted publishing, since npm only al
 packages that already exist, so `pnpm new` prints the one-off manual publish to run beforehand.
 Until then, its version PR carries a warning and the release workflow skips publishing it.
 
-To publish pre-release versions (`0.3.0-alpha.1`), use
-[pre mode](https://github.com/changesets/changesets/blob/main/docs/prereleases.md):
-`pnpm changeset pre enter alpha` on `main`, then `pnpm changeset pre exit` once the pre-release
-cycle is over.
+Changesets [pre mode](https://github.com/changesets/changesets/blob/main/docs/prereleases.md) puts
+every package in pre-release at once, so the release workflow rejects it. To try a change before it's
+released, use its [preview](#previews).
