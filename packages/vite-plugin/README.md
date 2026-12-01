@@ -128,18 +128,15 @@ does not activate under Vitest or when the Storybook CLI drives Vite.
 ### Detecting the Storybook context
 
 The plugin starts Storybook inside your Vite process, and Storybook's builder loads your Vite
-configuration again. `experimental_isRunningInVitePlugin()` returns `true` while that nested load
+configuration again. `isRunningInVitePlugin()` returns `true` while that nested load
 runs, so your own plugins can opt in or out of Storybook:
 
 ```ts
 import { defineConfig, type Plugin } from 'vite';
-import {
-  experimental_isRunningInVitePlugin,
-  experimental_vitePlugin,
-} from '@storybook/vite-plugin';
+import { isRunningInVitePlugin, experimental_vitePlugin } from '@storybook/vite-plugin';
 
 function appOnlyPlugin(): Plugin[] {
-  return experimental_isRunningInVitePlugin() ? [] : [myAppPlugin()];
+  return isRunningInVitePlugin() ? [] : [myAppPlugin()];
 }
 
 export default defineConfig({

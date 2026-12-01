@@ -55,7 +55,7 @@ import { markPluginTelemetry } from './telemetry.ts';
 import type { UserOptions } from './types.ts';
 
 export type { UserOptions as experimental_VitePluginUserOptions } from './types.ts';
-export { isRunningInVitePlugin as experimental_isRunningInVitePlugin } from './self-guard.ts';
+export { isRunningInVitePlugin } from './self-guard.ts';
 
 type StorybookApp = {
   options: Options;
