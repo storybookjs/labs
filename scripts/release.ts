@@ -226,7 +226,9 @@ function readManifest(dir: string): { name?: string; private?: boolean } | undef
 
 /** Unlike `changeset publish-plan`, network errors throw instead of counting as unpublished. */
 async function isOnNpm(name: string): Promise<boolean> {
-  const response = await fetch(`${NPM_REGISTRY}/${name.replace('/', '%2f')}`, { method: 'HEAD' });
+  const response = await fetch(`${NPM_REGISTRY}/${name.replaceAll('/', '%2f')}`, {
+    method: 'HEAD',
+  });
   if (response.status === 404) return false;
   if (!response.ok) throw new Error(`npm registry returned ${response.status} for ${name}.`);
   return true;

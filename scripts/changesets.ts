@@ -48,7 +48,7 @@ export function getChangelogEntry(changelog: string, version: string): string {
  * toSlug('@storybook/vite-plugin') // 'storybook-vite-plugin'
  */
 export function toSlug(name: string): string {
-  return name.replace(/^@/, '').replace('/', '-');
+  return name.replace(/^@/, '').replaceAll('/', '-');
 }
 
 /** Writes a changeset in the format `pnpm changeset` uses. */
