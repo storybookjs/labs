@@ -1,0 +1,50 @@
+{
+  "name": "@storybook/addon-vue-csf-reka-ui-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#.storybook/preview": "./.storybook/preview.ts"
+  },
+  "scripts": {
+    "storybook": "storybook dev --port 6006 --ci",
+    "storybook:build": "storybook build",
+    "test": "vitest run",
+    "typecheck": "vue-tsc --noEmit",
+    "test:ci": "vue-tsc --noEmit && vitest run && storybook build"
+  },
+  "dependencies": {
+    "reka-ui": "2.11.0",
+    "vue": "3.5.43"
+  },
+  "devDependencies": {
+    "@radix-ui/colors": "3.0.0",
+    "@storybook/addon-docs": "11.0.0-beta.1",
+    "@storybook/addon-vitest": "11.0.0-beta.1",
+    "@storybook/addon-vue-csf": "workspace:*",
+    "@storybook/vue3": "11.0.0-beta.1",
+    "@storybook/vue3-vite": "11.0.0-beta.1",
+    "@vitejs/plugin-vue": "6.0.10",
+    "@vitest/browser": "5.0.5",
+    "@vitest/browser-playwright": "5.0.5",
+    "autoprefixer": "10.4.21",
+    "pathe": "^2.0.3",
+    "playwright": "1.63.0",
+    "postcss": "8.5.6",
+    "storybook": "11.0.0-beta.1",
+    "tailwindcss": "3.4.17",
+    "tailwindcss-animate": "1.0.7",
+    "typescript": "5.9.3",
+    "vite": "catalog:dev",
+    "vitest": "5.0.5",
+    "vue-tsc": "3.3.13"
+  },
+  "dependenciesMeta": {
+    "@storybook/addon-vue-csf": {
+      "injected": true
+    }
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
