@@ -10,7 +10,10 @@ import semver from 'semver';
  *   changeset (`changeset status` enforces this; use `pnpm changeset --empty` to opt out);
  * - no release may be a `major` bump or leave `0.x`, since labs packages are experimental.
  *
- * Usage: node scripts/check-changesets.ts [--since <ref>]
+ * With `--package <name>`, only that package's releases are checked, so one package's changesets
+ * can't block another package's release.
+ *
+ * Usage: node scripts/check-changesets.ts [--since <ref>] [--package <name>]
  */
 
 type Release = { name: string; type: 'major' | 'minor' | 'patch' | 'none'; newVersion: string };
@@ -21,7 +24,11 @@ const ROOT_DIR = join(import.meta.dirname, '..');
 const args = process.argv.slice(2);
 const sinceIndex = args.indexOf('--since');
 const since = sinceIndex === -1 ? undefined : args[sinceIndex + 1];
-if (sinceIndex !== -1 && !since) fail('Usage: node scripts/check-changesets.ts [--since <ref>]');
+const packageIndex = args.indexOf('--package');
+const packageName = packageIndex === -1 ? undefined : args[packageIndex + 1];
+if ((sinceIndex !== -1 && !since) || (packageIndex !== -1 && !packageName)) {
+  fail('Usage: node scripts/check-changesets.ts [--since <ref>] [--package <name>]');
+}
 
 // `--output` writes the release plan as JSON instead of printing it.
 const outDir = mkdtempSync(join(tmpdir(), 'changeset-status-'));
@@ -35,7 +42,10 @@ try {
   }
 
   const plan = JSON.parse(readFileSync(outFile, 'utf8')) as ReleasePlan;
-  const errors = plan.releases.flatMap((release) => {
+  const releases = plan.releases.filter(
+    (release) => packageName === undefined || release.name === packageName
+  );
+  const errors = releases.flatMap((release) => {
     if (release.type === 'none') return [];
     const problems: string[] = [];
     if (release.type === 'major') {
@@ -58,7 +68,7 @@ try {
     process.exit(1);
   }
 
-  const releasing = plan.releases.filter((release) => release.type !== 'none');
+  const releasing = releases.filter((release) => release.type !== 'none');
   console.log(
     releasing.length === 0
       ? 'No pending releases.'

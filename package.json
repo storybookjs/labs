@@ -34,6 +34,7 @@
     "@types/semver": "catalog:dev",
     "@changesets/changelog-github": "catalog:dev",
     "@changesets/cli": "catalog:dev",
+    "@changesets/parse": "catalog:dev",
     "pkg-pr-new": "catalog:dev",
     "semver": "catalog:dev",
     "typescript": "catalog:dev",

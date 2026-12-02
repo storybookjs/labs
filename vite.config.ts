@@ -76,7 +76,7 @@ export default defineConfig({
     ],
   },
   test: {
-    projects: ['packages/*'],
+    projects: ['packages/*', { test: { name: 'scripts', include: ['scripts/**/*.test.ts'] } }],
     forceRerunTriggers: [
       ...configDefaults.forceRerunTriggers,
       '**/pnpm-lock.yaml',
