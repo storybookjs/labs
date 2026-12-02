@@ -1,5 +1,11 @@
 # @storybook/vite-plugin
 
+## 0.3.0
+
+### Minor Changes
+
+- [#38](https://github.com/storybookjs/labs/pull/38) [`275bf0d`](https://github.com/storybookjs/labs/commit/275bf0d6e48bbfb19f8012de546f2d8c128e17df) Thanks [@huang-julien](https://github.com/huang-julien)! - Export `isRunningInVitePlugin()` so your own Vite plugins can tell whether Storybook, started by the plugin, is loading the config.
+
 ## 0.2.0
 
 ### Minor Changes
