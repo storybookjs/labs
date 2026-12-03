@@ -15,6 +15,8 @@ updates:
       root-security:
         applies-to: security-updates
         patterns: ['*']
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: npm
     directories:
@@ -30,6 +32,8 @@ updates:
       vite-plugin-security:
         applies-to: security-updates
         patterns: ['*']
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: npm
     directories:
@@ -45,3 +49,5 @@ updates:
       vitest-plugin-sveltekit-security:
         applies-to: security-updates
         patterns: ['*']
+    cooldown:
+      default-days: 7
