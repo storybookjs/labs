@@ -1,0 +1,47 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    exclude-paths:
+      - packages/**
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      root:
+        patterns: ['*']
+      root-security:
+        applies-to: security-updates
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directories:
+      - /packages/vite-plugin
+      - /packages/vite-plugin/examples/*
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(vite-plugin)
+    groups:
+      vite-plugin:
+        patterns: ['*']
+      vite-plugin-security:
+        applies-to: security-updates
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directories:
+      - /packages/vitest-plugin-sveltekit
+      - /packages/vitest-plugin-sveltekit/examples/*
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore(vitest-plugin-sveltekit)
+    groups:
+      vitest-plugin-sveltekit:
+        patterns: ['*']
+      vitest-plugin-sveltekit-security:
+        applies-to: security-updates
+        patterns: ['*']
