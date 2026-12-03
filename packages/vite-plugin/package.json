@@ -58,7 +58,7 @@
     "example:nuxt:storybook:build": "vp run --filter ./examples/nuxt storybook:build"
   },
   "dependencies": {
-    "pathe": "^1.1.2",
+    "pathe": "^2.0.3",
     "polka": "^1.0.0-next.28"
   },
   "peerDependencies": {
@@ -80,9 +80,9 @@
     }
   },
   "devDependencies": {
-    "@angular-devkit/architect": "0.2102.24",
-    "@angular-devkit/core": "21.2.24",
-    "@angular/build": "21.2.24",
+    "@angular-devkit/architect": "0.2203.0",
+    "@angular-devkit/core": "22.3.0",
+    "@angular/build": "22.3.0",
     "storybook": "https://pkg.pr.new/storybook@5170f92",
     "vite": "catalog:dev"
   },

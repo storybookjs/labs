@@ -16,20 +16,20 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "nuxt": "4.6.2",
-    "vue": "^3.5.44",
-    "vue-router": "^5.4.0"
+    "nuxt": "4.7.0",
+    "vue": "^3.5.46",
+    "vue-router": "^5.5.1"
   },
   "devDependencies": {
-    "@playwright/test": "1.58.2",
+    "@playwright/test": "1.65.1",
     "@storybook-vue/nuxt": "https://pkg.pr.new/@storybook-vue/nuxt@abd2784",
     "@storybook/vue3-vite": "https://pkg.pr.new/@storybook/vue3-vite@5170f92",
     "@storybook/vite-plugin": "workspace:*",
     "@types/node": "^22.19.1",
     "storybook": "https://pkg.pr.new/storybook@5170f92",
     "typescript": "5.9.3",
-    "vite": "^8.3.4",
-    "vue-tsc": "^3.3.13"
+    "vite": "^8.3.8",
+    "vue-tsc": "^3.3.14"
   },
   "dependenciesMeta": {
     "@storybook/vite-plugin": {
