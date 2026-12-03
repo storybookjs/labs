@@ -137,8 +137,8 @@ jobs:
 
   changesets:
     name: Changesets
-    # The version PR itself consumes the changesets, so it has none to check.
-    if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
+    # Version PRs consume the changesets, so they have none to check.
+    if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
