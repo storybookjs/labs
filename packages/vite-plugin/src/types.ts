@@ -17,4 +17,11 @@ export type UserOptions = {
    * @default '/__storybook'
    */
   base?: string;
+  /**
+   * Enable or disable the minimal Devtools dock for Storybook.
+   * Disable it if you are using Vite Devtools <= 0.9.1
+   *
+   * @default true
+   */
+  devtools?: boolean;
 };
