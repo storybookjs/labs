@@ -53,7 +53,8 @@ import { normalizeBase } from './base-path.ts';
 import { getSocketPaths } from './socket-paths.ts';
 import { markPluginTelemetry } from './telemetry.ts';
 import type { UserOptions } from './types.ts';
-
+import { minimalDevtoolsDock } from './devtools';
+import { DEFAULT_STORYBOOK_BASE } from './storybook-middleware.ts';
 export type { UserOptions as experimental_VitePluginUserOptions } from './types.ts';
 
 type StorybookApp = {
@@ -80,12 +81,25 @@ const GLOBAL_WITH_CHANNEL = globalThis as typeof globalThis & {
   STORYBOOK_WEBSOCKET_TOKEN?: string;
 };
 
-export function experimental_vitePlugin(options?: UserOptions): PluginOption {
+export function experimental_vitePlugin(_options?: UserOptions): PluginOption {
   // Avoid nested activation and activation through the Storybook CLI.
   if (isPluginDisabled() || optionalEnvToBoolean(process.env.STORYBOOK_CLI)) {
     return [];
   }
-  return main(options);
+  const options = {
+    ..._options,
+    devtools: _options?.devtools ?? true,
+    base: _options?.base ?? DEFAULT_STORYBOOK_BASE,
+  };
+  const plugins = [main(options)];
+  if (options.devtools) {
+    plugins.push(
+      minimalDevtoolsDock({
+        base: options.base,
+      })
+    );
+  }
+  return plugins;
 }
 
 function main(options?: UserOptions): PluginOption {
