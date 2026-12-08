@@ -12,8 +12,16 @@ export default defineNuxtConfig({
   ignore: ['**/*.stories.ts'],
   modules: [
     (_options, nuxt): void => {
+      // The static Storybook that `nuxt build` produces alongside the app.
+      const storybookOutputDir = path.join(nuxt.options.buildDir, 'storybook-static');
       if (!nuxt.options.dev) {
-        return;
+        // Nitro assembles the deployed output, so it publishes Storybook under the same mount.
+        nuxt.options.nitro.publicAssets ??= [];
+        nuxt.options.nitro.publicAssets.push({
+          dir: storybookOutputDir,
+          baseURL: STORYBOOK_BASE,
+          maxAge: 0,
+        });
       }
 
       nuxt.hook('vite:extendConfig', (config: { plugins?: unknown[] }, { isClient }) => {
@@ -22,6 +30,7 @@ export default defineNuxtConfig({
             experimental_vitePlugin({
               configDir: path.join(nuxt.options.rootDir, '.storybook'),
               base: STORYBOOK_BASE,
+              buildWithApp: { outputDir: storybookOutputDir },
             })
           );
         }

@@ -39,6 +39,11 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:5175' },
     },
     {
+      name: 'build',
+      testMatch: /build\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:5177' },
+    },
+    {
       name: 'middleware-host',
       testMatch: /middleware-host\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:5176' },

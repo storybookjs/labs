@@ -25,6 +25,11 @@ export default defineConfig({
       testMatch: /storybook-mode\.spec\.ts/,
       use: { baseURL: 'http://127.0.0.1:5215' },
     },
+    {
+      name: 'build',
+      testMatch: /build\.spec\.ts/,
+      use: { baseURL: 'http://127.0.0.1:5217' },
+    },
   ],
   webServer: [
     {

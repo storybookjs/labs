@@ -19,10 +19,7 @@ export function createPrefixGuard(
       handler(req, res);
       return;
     }
-    if (url === prefix || url.startsWith(`${prefix}?`)) {
-      res.statusCode = 302;
-      res.setHeader('Location', `${prefix}/${url.slice(prefix.length)}`);
-      res.end();
+    if (redirectToTrailingSlash(prefix, url, res)) {
       return;
     }
     if (!url.startsWith(`${prefix}/`)) {
@@ -32,4 +29,26 @@ export function createPrefixGuard(
     req.url = url.slice(prefix.length);
     handler(req, res);
   };
+}
+
+/**
+ * Adds the trailing slash Storybook's relative asset URLs depend on to a request for the mount
+ * path itself, keeping its query string, for hosts that would serve the directory index as is.
+ */
+export function createTrailingSlashRedirect(prefix: string): Connect.NextHandleFunction {
+  return (req, res, next): void => {
+    if (!req.url || !redirectToTrailingSlash(prefix, req.url, res)) {
+      next();
+    }
+  };
+}
+
+function redirectToTrailingSlash(prefix: string, url: string, res: ServerResponse): boolean {
+  if (url !== prefix && !url.startsWith(`${prefix}?`)) {
+    return false;
+  }
+  res.statusCode = 302;
+  res.setHeader('Location', `${prefix}/${url.slice(prefix.length)}`);
+  res.end();
+  return true;
 }
