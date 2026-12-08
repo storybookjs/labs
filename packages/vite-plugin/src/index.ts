@@ -38,6 +38,7 @@ import type {
   ViteBuilder,
 } from 'vite';
 
+import { assertStorybookOutputDir, resolveAppBuildOutputDir } from './build-with-app.ts';
 import { startChangeDetection } from './change-detection.ts';
 import {
   createRuntimeInstanceRecord,
@@ -45,11 +46,11 @@ import {
   registerRuntimeInstance,
   type RuntimeInstanceRegistration,
 } from './instance-registry.ts';
-import { createPrefixGuard } from './prefix-guard.ts';
+import { createPrefixGuard, createTrailingSlashRedirect } from './prefix-guard.ts';
 import type { VitePluginPresetOptions } from './preset.ts';
 import { startPreview } from './preview-lifecycle.ts';
 import { isRunningInVitePlugin, withPluginContext } from './self-guard.ts';
-import { normalizeBase } from './base-path.ts';
+import { normalizeBase, trimTrailingSlashes } from './base-path.ts';
 import { getSocketPaths } from './socket-paths.ts';
 import { markPluginTelemetry } from './telemetry.ts';
 import type { UserOptions } from './types.ts';
@@ -94,6 +95,7 @@ function main(options?: UserOptions): PluginOption {
     base: normalizeBase(options?.base ?? '/__storybook'),
     configDir: resolve(options?.configDir ?? '.storybook'),
     outputDir: options?.outputDir ?? './storybook-static',
+    buildWithApp: options?.buildWithApp ?? false,
   };
   const telemetryOptions = {
     cliOptions: {
@@ -108,6 +110,36 @@ function main(options?: UserOptions): PluginOption {
   let previewApp = polka();
   // One registry record per host server; a Vite restart replaces it.
   let registration: Promise<RuntimeInstanceRegistration | undefined> = Promise.resolve(undefined);
+  // Set for an app build that also builds Storybook; tracks whether the client was written.
+  let appBuild: { written: boolean } | undefined;
+
+  const buildStorybook = async (outputDir: string): Promise<void> => {
+    // Storybook's build sets this for good, which would disable the plugin for later builds and
+    // previews in this process.
+    const { STORYBOOK_CLI } = process.env;
+    try {
+      await withPluginContext(() =>
+        withTelemetry('build', telemetryOptions, () =>
+          buildStaticStandalone({ configDir: finalOptions.configDir, outputDir })
+        )
+      );
+    } finally {
+      if (STORYBOOK_CLI === undefined) {
+        delete process.env.STORYBOOK_CLI;
+      } else {
+        process.env.STORYBOOK_CLI = STORYBOOK_CLI;
+      }
+    }
+  };
+
+  /** Where the app build's Storybook goes, given the client build's root and output directory. */
+  const appBuildOutputDir = (root: string, outDir: string): string =>
+    resolveAppBuildOutputDir({
+      root,
+      outDir,
+      base: finalOptions.base,
+      buildWithApp: finalOptions.buildWithApp || true,
+    });
 
   const loadStorybookApp = (
     channel: Channel,
@@ -155,20 +187,25 @@ function main(options?: UserOptions): PluginOption {
       return { options: sb, app, previewBuilder, storyIndexGeneratorPromise };
     }));
 
-  const applyToStorybookOnly = (_: unknown, env: ConfigEnv): boolean => {
+  const applyToStorybook = (_: unknown, env: ConfigEnv): boolean => {
     // Vitest loads the host config but must not start a nested Storybook server.
     if (process.env.VITEST) {
       return false;
     }
     if (env.isPreview) {
-      return false;
+      // `vite preview` serves the app's output, which holds Storybook when it was built into it.
+      return Boolean(finalOptions.buildWithApp);
     }
-    return env.command === 'serve' || env.mode === 'storybook';
+    if (env.command === 'serve' || env.mode === 'storybook') {
+      return true;
+    }
+    // The app's own build: only the client build carries Storybook along.
+    return Boolean(finalOptions.buildWithApp) && !env.isSsrBuild;
   };
 
   return {
     name: PLUGIN_NAME,
-    apply: applyToStorybookOnly,
+    apply: applyToStorybook,
 
     config(_, { command, mode }): UserConfig {
       if (mode === 'storybook') {
@@ -182,14 +219,7 @@ function main(options?: UserOptions): PluginOption {
       return {
         builder: {
           buildApp: async (builder: ViteBuilder): Promise<void> => {
-            await withPluginContext(() =>
-              withTelemetry('build', telemetryOptions, () =>
-                buildStaticStandalone({
-                  configDir: finalOptions.configDir,
-                  outputDir: resolve(builder.config.root, finalOptions.outputDir),
-                })
-              )
-            );
+            await buildStorybook(resolve(builder.config.root, finalOptions.outputDir));
             // Prevent Vite from falling back to building every host environment.
             for (const environment of Object.values(builder.environments)) {
               environment.isBuilt = true;
@@ -197,6 +227,65 @@ function main(options?: UserOptions): PluginOption {
           },
         },
       };
+    },
+
+    configResolved(config): void {
+      appBuild = undefined;
+      if (config.command !== 'build' || config.mode === 'storybook' || !finalOptions.buildWithApp) {
+        return;
+      }
+      if (config.build.watch) {
+        logger.warn('Storybook is not built alongside the app in watch mode.');
+        return;
+      }
+      // Fails before the app build starts rather than after it. One plugin instance can serve
+      // several environments, each with its own output directory; only the client's counts.
+      const outputDir = appBuildOutputDir(
+        config.root,
+        (config.environments?.client ?? config).build.outDir
+      );
+      if (typeof finalOptions.buildWithApp === 'object' && finalOptions.buildWithApp.outputDir) {
+        assertStorybookOutputDir(outputDir);
+      }
+      appBuild = { written: false };
+    },
+
+    writeBundle(): void {
+      if (appBuild && this.environment.name === 'client') {
+        appBuild.written = true;
+      }
+    },
+
+    closeBundle: {
+      sequential: true,
+      async handler(): Promise<void> {
+        // Also runs for the other environments and for a build that wrote nothing.
+        if (!appBuild?.written || this.environment.name !== 'client') {
+          return;
+        }
+        appBuild.written = false;
+        const { root, build } = this.environment.config;
+        const outputDir = appBuildOutputDir(root, build.outDir);
+        // Vite has emptied and written the app's output by now, so Storybook can nest inside it,
+        // unless the app itself wrote there.
+        assertStorybookOutputDir(outputDir);
+        await buildStorybook(outputDir);
+      },
+    },
+
+    configurePreviewServer(preview): void {
+      const nested =
+        typeof finalOptions.buildWithApp !== 'object' ||
+        finalOptions.buildWithApp.outputDir === undefined;
+      if (!nested || finalOptions.base === '/') {
+        return;
+      }
+      // As in development; the preview server would serve Storybook's index without the slash.
+      preview.middlewares.use(
+        createTrailingSlashRedirect(
+          `${trimTrailingSlashes(preview.config.base)}${finalOptions.base}`
+        )
+      );
     },
 
     async configureServer(host): Promise<void> {

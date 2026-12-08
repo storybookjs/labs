@@ -9,6 +9,7 @@ const STORYBOOK_OPTIONS = {
   configDir: '.storybook',
   base: '/__storybook',
   outputDir: './storybook-static',
+  buildWithApp: false,
 } satisfies experimental_VitePluginUserOptions;
 
 export default defineConfig({

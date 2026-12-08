@@ -1,6 +1,7 @@
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { promisify } from 'node:util';
 
 export type DevServer = {
   stop(): Promise<void>;
@@ -12,6 +13,14 @@ export const VITE_BIN = path.join(
 );
 
 const FIXTURE = path.resolve(import.meta.dirname, '../..');
+
+/** Runs a Vite command, such as a production build, to completion. */
+export async function runVite(args: string[]): Promise<void> {
+  await promisify(execFile)(process.execPath, [VITE_BIN, ...args], {
+    cwd: FIXTURE,
+    env: { ...process.env, STORYBOOK_DISABLE_TELEMETRY: '1' },
+  });
+}
 
 export async function startDevServer(
   args: string[],

@@ -32,16 +32,16 @@ left to Nuxt. `nuxt dev --port <n>` overrides the port.
 
 ## How the plugin is mounted
 
-[nuxt.config.ts](nuxt.config.ts) declares an inline module that does nothing outside
-`nuxt dev`. Its `vite:extendConfig` hook adds `experimental_vitePlugin` to the client Vite
-config only.
+[nuxt.config.ts](nuxt.config.ts) declares an inline module. Its `vite:extendConfig` hook adds
+`experimental_vitePlugin` to the client Vite config only: `nuxt dev` embeds Storybook, and
+`nuxt build` builds it with the app (see [Production build](#production-build)).
 
 Nuxt's client Vite server runs in middleware mode, and Nitro's development app passes every
 request through its middleware stack before the application renderer. The plugin's handler
 claims `/__storybook` and `/__storybook/…` and calls `next()` for everything else, so other
 routes reach Nuxt without URL rewriting. Nuxt sets the client server's `server.hmr.server` to
 its listener, which the plugin uses for its WebSockets. The SSR Vite server never receives the
-plugin, and `nuxt build` and `nuxt typecheck` never register it.
+plugin, and `nuxt typecheck` never registers it.
 
 The plugin starts Storybook while Nuxt creates its client Vite server, so `nuxt dev` reports
 ready only once the manager and the preview have started.
@@ -84,20 +84,21 @@ Run these from the repository root:
 | `pnpm --filter @storybook/vite-plugin-nuxt-example run dev`             | `nuxt dev` with embedded Storybook, port 5213           |
 | `pnpm --filter @storybook/vite-plugin-nuxt-example run storybook`       | `storybook dev` at http://127.0.0.1:5215/               |
 | `pnpm --filter @storybook/vite-plugin-nuxt-example run typecheck`       | `nuxt typecheck`: app, server, Nuxt config, and tooling |
-| `pnpm --filter @storybook/vite-plugin-nuxt-example run build`           | Typecheck and production `nuxt build`                   |
+| `pnpm --filter @storybook/vite-plugin-nuxt-example run build`           | Typecheck and `nuxt build`: the app and Storybook       |
 | `pnpm --filter @storybook/vite-plugin-nuxt-example run storybook:build` | `storybook build`: static Storybook                     |
-| `pnpm --filter @storybook/vite-plugin-nuxt-example run test:e2e`        | Chromium `nuxt dev` and dedicated-mode tests            |
+| `pnpm --filter @storybook/vite-plugin-nuxt-example run test:e2e`        | Chromium `nuxt dev`, dedicated-mode, and build tests    |
 
 Install the shared Playwright Chromium browser with `pnpm exec playwright install chromium` before
 E2E tests. Tests use one worker, disable telemetry, refuse to reuse existing servers, and
-start independent processes on ports 5213 and 5215. Stop manually started servers before
-running them. Tests temporarily edit the story and the shared component and restore their
+start independent processes on ports 5213 and 5215; the build tests run `nuxt build` and start
+its server on port 5217. Stop manually started servers before running them. Tests temporarily edit the story and the shared component and restore their
 original contents in `finally`; avoid editing those files concurrently.
 
 The tests cover the server-rendered page and its hydrated counter, the embedded
 redirect/manager/iframe/index, stable same-port server-channel sockets for both the manager
 and the preview, story-only edits preserving host state, a shared component edit reaching
-both views, and dedicated Storybook root routes. Clicks wait for the page's "Reactive" badge,
+both views, dedicated Storybook root routes, and the built app and Storybook served by the Nitro
+server. Clicks wait for the page's "Reactive" badge,
 which only appears after hydration.
 
 Nuxt applies Vue HMR to the page without a reload, so the counter survives a component edit.
@@ -110,6 +111,22 @@ leaves the story stuck and logs `cannot render when not prepared` in the iframe.
 builder-docgen path therefore logs a deprecation warning on start. The same file keeps
 `.nuxt/` and `.output/` out of the preview watcher, so Nuxt's own rebuilds do not reload the
 preview as well.
+
+## Production build
+
+`nuxt build` ships Storybook with the app. The module passes
+`buildWithApp: { outputDir }` to the plugin, which builds the static Storybook into
+`<buildDir>/storybook-static` once Nuxt's client bundle is written, and registers that directory
+as a Nitro public asset under `/__storybook`. Nitro, which assembles `.output/` after the Vite
+builds, copies it to `.output/public/__storybook`, so `node .output/server/index.mjs` and
+`nuxt generate` serve it at the same path as `nuxt dev`.
+
+The plugin's default location, inside Vite's output directory, would not work here: Nuxt
+publishes its client bundle under `/_nuxt/`. Link to `/__storybook/` with its trailing slash;
+Nitro serves Storybook's index at `/__storybook` too, where its relative asset URLs break.
+
+The Storybook build loads Nuxt a second time, as described under
+[Preview configuration from Nuxt](#preview-configuration-from-nuxt).
 
 ## Dedicated mode
 
@@ -131,8 +148,9 @@ the preview. The nested instance does not disturb the running `nuxt dev`:
 - Outside development, `@nuxt/kit` moves the build directory to
   `node_modules/.cache/nuxt/.nuxt` whenever `.nuxt/` already exists, which `nuxt prepare`
   and `nuxt dev` guarantee. `.nuxt/` is unchanged while the embedded preview boots.
-- The module in [nuxt.config.ts](nuxt.config.ts) returns early when `dev` is false, so the
-  nested instance copies no Storybook plugin into the preview and mounts no second Storybook.
+- The nested instance runs the module in [nuxt.config.ts](nuxt.config.ts) too, but the plugin
+  returns nothing while Storybook is starting or building, so the nested instance copies no
+  Storybook plugin into the preview and neither mounts nor builds a second Storybook.
 
 Because the copied config is a production one, [.storybook/main.ts](.storybook/main.ts)
 restores development behavior for `storybook dev`: it sets `mode` and `process.env.NODE_ENV`
@@ -175,7 +193,8 @@ type rather than comparing two copies of Vite's plugin types.
   relies on the default `experimental.viteEnvironmentApi: false`, which keeps a separate
   client Vite config, and on `@nuxt/cli` 4.0.1 routing upgrades under `/_nuxt/` to Vite.
   Recheck these when upgrading.
-- The registration is development-only. `nuxt build` output contains no Storybook; build and
-  deploy the static Storybook separately.
+- The production build relies on Nuxt bundling the client with `vite.build`, on the default
+  `experimental.viteEnvironmentApi: false`, and on Nitro copying public assets after it, which is
+  Nuxt 4.6.2 behavior. Recheck these when upgrading.
 - This example does not demonstrate SSR of stories, Nuxt layers, a proxy configuration, or
   remote development access. It binds to loopback.

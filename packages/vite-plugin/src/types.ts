@@ -17,4 +17,15 @@ export type UserOptions = {
    * @default '/__storybook'
    */
   base?: string;
+  /**
+   * Whether to build the static Storybook alongside the app's production build.
+   *
+   * `true` writes it inside the app's output at the mount path, `<build.outDir>/<base>` (`dist/__storybook` by default).
+   * Pass `{ outputDir }`, resolved against Vite's project root, for hosts that assemble their own output.
+   *
+   * Only works where the production build runs through Vite.
+   *
+   * @default false
+   */
+  buildWithApp?: boolean | { outputDir?: string };
 };
