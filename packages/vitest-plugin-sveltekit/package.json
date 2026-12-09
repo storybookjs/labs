@@ -42,7 +42,7 @@
     "example:check": "vp run --filter ./examples/kit-app check"
   },
   "dependencies": {
-    "pathe": "^1.1.2"
+    "pathe": "^2.0.3"
   },
   "peerDependencies": {
     "@sveltejs/kit": "^3.2.0",
@@ -57,12 +57,12 @@
     }
   },
   "devDependencies": {
-    "@sveltejs/kit": "3.2.0",
-    "storybook": "11.0.0-beta.3",
-    "svelte": "^5.57.3",
+    "@sveltejs/kit": "3.4.1",
+    "storybook": "11.0.1",
+    "svelte": "^5.60.0",
     "vite": "catalog:dev",
     "vite-plus": "catalog:dev",
-    "vitest": "5.0.5"
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=22.19.0"
