@@ -14,7 +14,8 @@ export const RUNTIME_ID = '@storybook/addon-vue-csf/internal/runtime';
 export const ID = {
   preview: '__vueCsf_preview',
   storyComponents: '__vueCsf_storyComponents',
-  createRuntimeStory: '__vueCsf_createRuntimeStory',
+  readStories: '__vueCsf_readStories',
+  stories: '__vueCsf_stories',
   metaOf: '__vueCsf_metaOf',
   component: '__vueCsf_component',
   info: '__vueCsf_info',

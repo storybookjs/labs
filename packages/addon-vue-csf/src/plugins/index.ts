@@ -13,7 +13,8 @@ export { CSF_PLUGIN_NAME, META_PLUGIN_NAME, MODULES_PLUGIN_NAME } from './shared
  *
  * - `storybook:vue-csf:meta` (`./meta`) moves the `preview.meta()` call of each `.stories.vue`
  *   file out of `<script setup>`, before the Vue plugin compiles the file;
- * - `storybook:vue-csf:modules` (`./modules`) serves the preview proxy modules;
+ * - `storybook:vue-csf:modules` (`./modules`) resolves the runtime and serves the preview proxy
+ *   modules;
  * - `storybook:vue-csf` (`./csf`) turns each compiled `.stories.vue` module into a CSF factories
  *   module, after the Vue plugin.
  *
