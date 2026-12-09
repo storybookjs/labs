@@ -18,6 +18,7 @@
   "exports": {
     ".": "./dist/index.mjs",
     "./preset": "./dist/preset.mjs",
+    "./vite": "./dist/vite.mjs",
     "./package.json": "./package.json"
   },
   "publishConfig": {
