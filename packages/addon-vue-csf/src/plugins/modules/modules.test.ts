@@ -30,9 +30,22 @@ describe('the modules plugin', () => {
     }
   });
 
+  it('resolves the runtime to a file, before Vite (and its dependency optimizer) does', async () => {
+    const plugin = vitePlugin();
+    expect(plugin.enforce).toBe('pre');
+    const resolved = await handler(plugin.resolveId).call(
+      pluginContext,
+      '@storybook/addon-vue-csf/internal/runtime',
+      undefined,
+      {}
+    );
+    expect(resolved).toMatch(/\/dist\/internal\/runtime\.mjs$/);
+    expect(resolved).not.toContain('\\');
+  });
+
   it('leaves other imports to the bundler', async () => {
     const plugin = vitePlugin();
-    for (const id of ['vue', './Button.vue', 'virtual:vue-csf/other']) {
+    for (const id of ['vue', './Button.vue', '@storybook/addon-vue-csf/internal/runtime-other']) {
       expect(
         await handler(plugin.resolveId).call(pluginContext, id, undefined, {})
       ).toBeUndefined();

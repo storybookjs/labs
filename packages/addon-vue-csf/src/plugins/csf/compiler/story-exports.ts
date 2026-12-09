@@ -13,7 +13,7 @@ export interface StoryExportsOptions {
 }
 
 export function runtimeImport(runtimeId: string, metaIsHere: boolean): string {
-  const names = [`createRuntimeStory as ${ID.createRuntimeStory}`];
+  const names = [`readStories as ${ID.readStories}`];
   if (!metaIsHere) names.push(`metaOf as ${ID.metaOf}`);
   return `import { ${names.join(', ')} } from ${JSON.stringify(runtimeId)};\n`;
 }
@@ -21,7 +21,7 @@ export function runtimeImport(runtimeId: string, metaIsHere: boolean): string {
 /**
  * The code appended to the compiled stories module: one `meta.story()` or `Parent.extend()` export
  * per `<Story>`. `name` and `tags` are inlined so core's static parser reads them; the rest comes
- * from `createRuntimeStory`.
+ * from `readStories`, which the module waits for.
  */
 export function storyExports(options: StoryExportsOptions): string {
   const { filename, analysis, metaIsHere } = options;
@@ -59,11 +59,13 @@ export function storyExports(options: StoryExportsOptions): string {
     })};`
   );
 
+  lines.push(`const ${ID.stories} = await ${ID.readStories}(${ID.component}, ${ID.info});`);
+
   for (const story of orderByParents(stories)) {
     const parent = parentOf.get(story);
     const receiver = parent ? `${parent.exportName}.extend` : `${ID.meta}.story`;
     const properties = [
-      `...${ID.createRuntimeStory}(${ID.component}, ${JSON.stringify(story.exportName)}, ${ID.info})`,
+      `...${ID.stories}[${JSON.stringify(story.exportName)}]`,
       // Always set: `.extend()` would otherwise inherit the parent's name.
       `name: ${JSON.stringify(story.name ?? storyNameFromExport(story.exportName))}`,
       `tags: ${JSON.stringify(story.tags)}`,
