@@ -12,19 +12,19 @@
     "test:e2e": "playwright test -c playwright.config.ts"
   },
   "dependencies": {
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@playwright/test": "1.58.2",
+    "@playwright/test": "1.65.1",
     "@storybook/react-vite": "https://pkg.pr.new/@storybook/react-vite@5170f92",
     "@storybook/vite-plugin": "workspace:*",
-    "@types/react": "^19.0.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
-    "@vitejs/plugin-react": "^4.7.0",
+    "@vitejs/plugin-react": "^6.3.0",
     "storybook": "https://pkg.pr.new/storybook@5170f92",
     "typescript": "5.9.3",
-    "vite": "^7.3.1"
+    "vite": "^8.3.8"
   },
   "dependenciesMeta": {
     "@storybook/vite-plugin": {
