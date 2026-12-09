@@ -61,7 +61,12 @@ export interface MetaStatementNodes {
 export function readScript(
   descriptor: SFCDescriptor,
   filename: string
-): { meta: VueCsfMeta; metaStatement: VueCsfMetaStatement } {
+): {
+  meta: VueCsfMeta;
+  metaStatement: VueCsfMetaStatement;
+  /** The names both script blocks import or declare at their top level. */
+  bindings: Set<string>;
+} {
   const { script, scriptSetup } = descriptor;
   if (!scriptSetup) {
     throw new VueCsfError(filename, 'a stories file needs a `<script setup>` block');
@@ -106,8 +111,14 @@ export function readScript(
     start: offset + node.start!,
     end: offset + node.end!,
   });
+  const bindings = new Set([
+    ...imports.flatMap((declaration) => declaration.specifiers.map(({ local }) => local.name)),
+    ...scriptBody.flatMap(declaredValueNames),
+    ...setupDeclared,
+  ]);
   return {
     meta,
+    bindings,
     metaStatement: {
       ...range(statement.statement),
       receiver: range(statement.receiver),
