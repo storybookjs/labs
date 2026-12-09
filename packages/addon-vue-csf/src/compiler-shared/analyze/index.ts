@@ -42,7 +42,7 @@ export function analyzeVueCsf(source: string, filename: string): VueCsfAnalysis 
   }
 
   const { meta, metaStatement, bindings } = readScript(descriptor, filename);
-  const { stories, hasTemplate } = readTemplate(template.ast, meta, filename);
+  const { stories, hasTemplate } = readTemplate(template.ast, meta, bindings, filename);
   checkStories(stories, bindings, filename);
   return { meta, metaStatement, stories, hasTemplate };
 }

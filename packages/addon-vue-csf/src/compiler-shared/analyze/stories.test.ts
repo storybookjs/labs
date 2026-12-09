@@ -18,7 +18,16 @@ describe('export names', () => {
       '<Story name="404" />',
       /Add an `export-name`.*export-name="Story404"/,
     ],
-    ['a reserved word', '<Story name="A" export-name="delete" />', /reserved word/],
+    [
+      'a reserved word',
+      '<Story name="A" export-name="delete" />',
+      /`export-name` "delete" is a reserved word/,
+    ],
+    [
+      'an `export-name` that is not an identifier',
+      '<Story name="A" export-name="a-b" />',
+      /`export-name` "a-b" is not a valid JavaScript identifier/,
+    ],
     [
       'an internal name',
       '<Story export-name="__namedExportsOrder" />',
@@ -118,6 +127,14 @@ describe('extend', () => {
     );
     expect(parentsOf(b!, [a!, b!, c!])).toEqual([a]);
     expect(parentsOf(c!, [a!, b!, c!])).toEqual([a]);
+  });
+
+  it('orders stories that were not checked, even with an extend loop', () => {
+    const loop = [
+      { exportName: 'A', extend: 'B', tags: [], slots: [] },
+      { exportName: 'B', extend: 'A', tags: [], slots: [] },
+    ];
+    expect(orderByParents(loop).map((story) => story.exportName)).toEqual(['B', 'A']);
   });
 
   it.each([

@@ -16,7 +16,7 @@ import { storyNameToExportName } from '../../shared/export-name.ts';
 import { VueCsfError } from '../errors.ts';
 import type { VueCsfMeta } from './script.ts';
 import { staticString, staticStringArray, unwrapTs } from './static-values.ts';
-import { exportNameProblem, suggestExportName, type VueCsfStory } from './stories.ts';
+import type { VueCsfStory } from './stories.ts';
 
 /** The content of a directive argument or expression, which the SFC parser leaves unprocessed. */
 export function simpleExpression(
@@ -61,15 +61,30 @@ export function resolvesTo(node: ElementNode, binding: string | undefined): bool
 export function readTemplate(
   root: RootNode,
   meta: VueCsfMeta,
+  scriptBindings: ReadonlySet<string>,
   filename: string
 ): { stories: VueCsfStory[]; hasTemplate: boolean } {
   const stories: VueCsfStory[] = [];
   let templates = 0;
+  const allowedAtRoot = `<${meta.storyLocal}>${meta.templateLocal ? `, <${meta.templateLocal}>` : ''} and comments`;
 
   const visit = (node: TemplateChildNode, depth: number) => {
     if (node.type === NodeTypes.ELEMENT) {
       const isStory = resolvesTo(node, meta.storyLocal);
       const isTemplate = resolvesTo(node, meta.templateLocal);
+      if (isStory || isTemplate) {
+        // Vue tries the tag as written, then in camelCase, before PascalCase.
+        const local = isStory ? meta.storyLocal : meta.templateLocal!;
+        const other = [node.tag, camelize(node.tag)].find(
+          (name) => name !== local && scriptBindings.has(name)
+        );
+        if (other) {
+          throw new VueCsfError(
+            filename,
+            `<${node.tag}> is not <${local}>: Vue resolves it to \`${other}\`, which the script also imports or declares. Write <${local}>, or rename \`${other}\`.`
+          );
+        }
+      }
       if ((isStory || isTemplate) && depth > 0) {
         throw new VueCsfError(
           filename,
@@ -79,7 +94,7 @@ export function readTemplate(
       if (!isStory && !isTemplate && depth === 0) {
         throw new VueCsfError(
           filename,
-          `<${node.tag}> is at the root of the template, where only <${meta.storyLocal}>${meta.templateLocal ? `, <${meta.templateLocal}>` : ''} and comments are allowed: it would render in every story. Move it into a story.`
+          `<${node.tag}> is at the root of the template, where only ${allowedAtRoot} are allowed: it would render in every story. Move it into a story.`
         );
       }
       if (isStory || isTemplate) {
@@ -102,7 +117,7 @@ export function readTemplate(
       if (!isBlank) {
         throw new VueCsfError(
           filename,
-          'the root of the template can only hold <Story>, <Template> and comments: other content would render in every story'
+          `the root of the template can only hold ${allowedAtRoot}: other content would render in every story`
         );
       }
     }
@@ -155,19 +170,9 @@ function readStory(node: ElementNode, filename: string): VueCsfStory {
   };
 
   const name = readString('name');
-  const explicitExportName = readString('exportName');
-  const exportName = explicitExportName ?? (name ? storyNameToExportName(name) : undefined);
+  const exportName = readString('exportName') ?? (name ? storyNameToExportName(name) : undefined);
   if (!exportName) {
     throw new VueCsfError(filename, 'every <Story> needs a `name` or an `export-name`');
-  }
-  const problem = exportNameProblem(exportName);
-  if (problem) {
-    throw new VueCsfError(
-      filename,
-      explicitExportName === undefined
-        ? `the story name "${name}" gives the export name "${exportName}", which ${problem}. Add an \`export-name\` to the <Story>, e.g. export-name="${suggestExportName(exportName)}".`
-        : `the \`export-name\` "${exportName}" ${problem}`
-    );
   }
 
   let tags: string[] = [];
