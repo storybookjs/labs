@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { compileScript, parse } from 'vue/compiler-sfc';
 import { describe, expect, it } from 'vite-plus/test';
 
+import { expectBefore } from '../__test__/compile.ts';
 import { fixture, handler, otherModules, pluginContext } from '../__test__/helpers.ts';
 import { vueCsfUnplugin } from '../index.ts';
 import { previewProxyId } from '../modules/compiler/preview-proxy.ts';
@@ -31,7 +32,7 @@ describe('the meta plugin', () => {
     // What the Vue plugin compiles from it keeps the meta out of setup().
     const { descriptor } = parse(result.code, { filename: fixture });
     const compiled = compileScript(descriptor, { id: 'abc', inlineTemplate: true }).content;
-    expect(compiled.indexOf('__vueCsf_preview.meta(')).toBeLessThan(compiled.indexOf('setup('));
+    expectBefore(compiled, '__vueCsf_preview.meta(', 'setup(');
   });
 
   it.each(otherModules(fixture))('leaves %s alone', async (id) => {

@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 
 import { analyzeVueCsf, type VueCsfAnalysis } from '../../compiler-shared/analyze/index.ts';
 
@@ -15,12 +15,10 @@ export interface VueCsfPluginContext {
    */
   isStoriesFile: (id: string) => boolean;
   /**
-   * A stories file's analysis. With `source`, the analysis of that text; without, the cached one
-   * when the file's size and modification time are unchanged, or a new one read from disk.
+   * A stories file's analysis: of `source` when given, else the last one made for the file, or
+   * one of the file on disk.
    */
   analyze: (filename: string, source?: string) => Promise<VueCsfAnalysis>;
-  /** Drops the cached analysis of the file a module id belongs to. */
-  forget: (id: string) => void;
 }
 
 /**
@@ -39,10 +37,7 @@ export function createPluginContext(options: VueCsfPluginOptions = {}): VueCsfPl
   // Without `g` and `y`, which make `test` depend on the previous call.
   const include = new RegExp(source, flags.replace(/[gy]/g, ''));
 
-  const analyses = new Map<
-    string,
-    { mtimeMs?: number; size?: number; source: string; analysis: VueCsfAnalysis }
-  >();
+  const analyses = new Map<string, { source: string; analysis: VueCsfAnalysis }>();
 
   return {
     isStoriesFile(id) {
@@ -51,28 +46,11 @@ export function createPluginContext(options: VueCsfPluginOptions = {}): VueCsfPl
     },
     async analyze(filename, source) {
       const cached = analyses.get(filename);
-      if (source !== undefined && cached?.source === source) return cached.analysis;
-      const stats = await stat(filename).catch(() => undefined);
-      if (
-        source === undefined &&
-        cached &&
-        cached.mtimeMs === stats?.mtimeMs &&
-        cached.size === stats?.size
-      ) {
-        return cached.analysis;
-      }
+      if (cached && (source === undefined || cached.source === source)) return cached.analysis;
       const text = source ?? (await readFile(filename, 'utf8'));
       const analysis = analyzeVueCsf(text, filename);
-      analyses.set(filename, {
-        mtimeMs: stats?.mtimeMs,
-        size: stats?.size,
-        source: text,
-        analysis,
-      });
+      analyses.set(filename, { source: text, analysis });
       return analysis;
-    },
-    forget(id) {
-      analyses.delete(parseModuleId(id).file);
     },
   };
 }

@@ -1,0 +1,54 @@
+import type { UnpluginOptions } from 'unplugin';
+
+import type { VueCsfPluginContext } from '../shared/context.ts';
+import { CSF_PLUGIN_NAME, META_PLUGIN_NAME, MODULES_PLUGIN_NAME } from '../shared/names.ts';
+import { transformVueCsf } from './compiler/transform.ts';
+
+const VUE_PLUGIN_NAME = 'vite:vue';
+
+/** Checks that the meta plugin is before `@vitejs/plugin-vue` and this one after it. */
+export function checkPluginOrder(plugins: readonly { name: string }[]): void {
+  const indexOf = (name: string) => plugins.findIndex((plugin) => plugin.name === name);
+  const vue = indexOf(VUE_PLUGIN_NAME);
+  const meta = indexOf(META_PLUGIN_NAME);
+  if (vue === -1) {
+    throw new Error(
+      `[@storybook/addon-vue-csf] \`@vitejs/plugin-vue\` was not found in the Vite config; it compiles \`.stories.vue\` files before ${CSF_PLUGIN_NAME}.`
+    );
+  }
+  if (indexOf(CSF_PLUGIN_NAME) < vue) {
+    throw new Error(
+      `[@storybook/addon-vue-csf] ${CSF_PLUGIN_NAME} must come after \`@vitejs/plugin-vue\` in the Vite plugins.`
+    );
+  }
+  if (meta === -1 || meta > vue) {
+    throw new Error(
+      `[@storybook/addon-vue-csf] ${META_PLUGIN_NAME} must come before \`@vitejs/plugin-vue\` in the Vite plugins: add every plugin \`vueCsfPlugin()\` returns.`
+    );
+  }
+  if (indexOf(MODULES_PLUGIN_NAME) === -1) {
+    throw new Error(
+      `[@storybook/addon-vue-csf] ${MODULES_PLUGIN_NAME} was not found in the Vite plugins: add every plugin \`vueCsfPlugin()\` returns.`
+    );
+  }
+}
+
+/** Turns each stories module the Vue plugin compiled into a CSF factories module. */
+export function csfPlugin(context: VueCsfPluginContext): UnpluginOptions {
+  return {
+    name: CSF_PLUGIN_NAME,
+    vite: {
+      configResolved({ plugins }) {
+        checkPluginOrder(plugins);
+      },
+    },
+    transform: {
+      // The main module only. The analysis is the one the meta plugin made of the same source.
+      filter: { id: /\.vue$/ },
+      async handler(code, id) {
+        if (!context.isStoriesFile(id)) return undefined;
+        return transformVueCsf({ code, filename: id, analysis: await context.analyze(id) });
+      },
+    },
+  };
+}
