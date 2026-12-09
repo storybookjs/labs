@@ -13,6 +13,9 @@ import { VueCsfError } from '../errors.ts';
 import { checkMetaReferences } from './macro.ts';
 import { propertyKey, staticString, staticStringArray, unwrapTs } from './static-values.ts';
 
+/** The prefix of the names the addon generates in a stories file and its compiled module. */
+export const RESERVED_PREFIX = '__vueCsf';
+
 /** What tools read statically from the `preview.meta()` call of a `.stories.vue` file. */
 export interface VueCsfMeta {
   /** Local name of the imported binding `.meta()` is called on (the user's preview). */
@@ -111,11 +114,16 @@ export function readScript(
     start: offset + node.start!,
     end: offset + node.end!,
   });
-  const bindings = new Set([
-    ...imports.flatMap((declaration) => declaration.specifiers.map(({ local }) => local.name)),
+  const importedNames = (body: Statement[]) =>
+    imports
+      .filter((declaration) => body.includes(declaration))
+      .flatMap((declaration) => declaration.specifiers.map(({ local }) => local.name));
+  const plainBindings = new Set([
+    ...importedNames(scriptBody),
     ...scriptBody.flatMap(declaredValueNames),
-    ...setupDeclared,
   ]);
+  const bindings = new Set([...plainBindings, ...importedNames(setupBody), ...setupDeclared]);
+  checkGeneratedNames(meta, plainBindings, bindings, filename);
   return {
     meta,
     bindings,
@@ -128,6 +136,31 @@ export function readScript(
       },
     },
   };
+}
+
+/** The meta call moves to the plain `<script>`, next to generated names: none may be taken. */
+function checkGeneratedNames(
+  meta: VueCsfMeta,
+  plainBindings: ReadonlySet<string>,
+  bindings: ReadonlySet<string>,
+  filename: string
+): void {
+  const reserved = [...bindings].find((name) => name.startsWith(RESERVED_PREFIX));
+  if (reserved) {
+    throw new VueCsfError(
+      filename,
+      `\`${reserved}\` cannot be used: names starting with \`${RESERVED_PREFIX}\` are reserved for the code the addon generates`
+    );
+  }
+  const taken = [meta.storyLocal, meta.templateLocal].find(
+    (name) => name !== undefined && plainBindings.has(name)
+  );
+  if (taken) {
+    throw new VueCsfError(
+      filename,
+      `\`${taken}\` is taken from the meta call and is also a name of the plain \`<script>\`, where the meta call runs. Rename one, e.g. \`const { Story: ${taken}Component } = ${meta.previewLocal}.meta({ … })\`.`
+    );
+  }
 }
 
 /** The value bindings a top-level statement declares (not imports, types or `declare`s). */

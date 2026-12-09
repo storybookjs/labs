@@ -5,6 +5,7 @@ export default defineConfig({
     entry: {
       index: 'src/index.ts',
       preset: 'src/preset.ts',
+      vite: 'src/plugins/vite.ts',
     },
     dts: true,
     exports: { customExports: {} },
