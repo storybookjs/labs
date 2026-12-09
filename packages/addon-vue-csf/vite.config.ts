@@ -4,6 +4,7 @@ export default defineConfig({
   pack: {
     entry: {
       index: 'src/index.ts',
+      preset: 'src/preset.ts',
     },
     dts: true,
     exports: { customExports: {} },
