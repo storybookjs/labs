@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'mlly';
 import { readFileSync } from 'node:fs';
 import { compileScript, parse } from 'vue/compiler-sfc';
+import { expect } from 'vite-plus/test';
 
 import { analyzeVueCsf } from '../../compiler-shared/analyze/index.ts';
 import { moveVueCsfMeta } from '../meta/compiler/move-meta.ts';
@@ -25,6 +26,13 @@ export const simple = (
   lang = ' lang="ts"'
 ): string =>
   `<script setup${lang}>\nimport preview from '#.storybook/preview';\nimport Button from './Button.vue';\n${script}\n</script>\n<template>${template}</template>`;
+
+/** Asserts that both texts are in the code, the first one before the second. */
+export function expectBefore(code: string, first: string, second: string): void {
+  expect(code).toContain(first);
+  expect(code).toContain(second);
+  expect(code.indexOf(first)).toBeLessThan(code.indexOf(second));
+}
 
 /** The stories file after the meta plugin: the meta statement moved to the plain `<script>`. */
 export function moved(sfc: string): TransformVueCsfResult {

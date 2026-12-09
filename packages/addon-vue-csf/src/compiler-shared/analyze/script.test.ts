@@ -212,6 +212,22 @@ describe('the script blocks', () => {
   });
 });
 
+describe('the language of the scripts', () => {
+  it.each([
+    ['tsx in `<script setup>`', sfc(metaScript, undefined, 'tsx'), 'tsx'],
+    ['jsx in `<script setup>`', sfc(metaScript, undefined, 'jsx'), 'jsx'],
+    [
+      'tsx in the plain `<script>`',
+      `<script lang="tsx">\nconst a = 1;\n</script>\n${sfc(metaScript)}`,
+      'tsx',
+    ],
+  ])('rejects %s', (_, source, lang) => {
+    expect(() => analyze(source)).toThrow(
+      new RegExp(`\`lang="${lang}"\` is not supported in a stories file`)
+    );
+  });
+});
+
 describe('names the generated code needs', () => {
   it.each([
     [

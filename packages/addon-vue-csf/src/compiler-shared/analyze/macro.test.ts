@@ -122,12 +122,6 @@ const { Story } = preview.meta({
     expect(() => analyze(source)).toThrow(/cannot reference `later`/);
   });
 
-  it('rejects a component of `<script setup>` used in JSX', () => {
-    const source = withMeta('{ render: () => <Inner /> }', 'const Inner = () => null;', 'tsx');
-    expect(() => analyze(source)).toThrow(/cannot reference `Inner`/);
-    expect(() => analyze(withMeta('{ render: () => <Button /> }', '', 'tsx'))).not.toThrow();
-  });
-
   it('checks a JavaScript file too', () => {
     const source = withMeta('{ args: { label } }', `let label = 'x';`, 'js');
     expect(() => analyze(source)).toThrow(/cannot reference `label`/);
