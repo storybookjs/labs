@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import { analyze, exportNames, metaScript, sfc } from './__test__/helpers.ts';
+
+describe('the stories of the template', () => {
+  it('reads the name, the tags and the slots of each `<Story>`', () => {
+    const { stories, hasTemplate } = analyze(
+      sfc(
+        metaScript,
+        `<Story name="With icon" :tags="['a', 'b']">x<template #badge>y</template></Story><Story export-name="Other" extend="With icon" />`
+      )
+    );
+    expect(hasTemplate).toBe(false);
+    expect(stories).toEqual([
+      {
+        name: 'With icon',
+        exportName: 'WithIcon',
+        extend: undefined,
+        tags: ['a', 'b'],
+        asChild: undefined,
+        slots: ['default', 'badge'],
+      },
+      {
+        name: undefined,
+        exportName: 'Other',
+        extend: 'With icon',
+        tags: [],
+        asChild: undefined,
+        slots: [],
+      },
+    ]);
+  });
+
+  it('keeps `as-child` absent, true and false apart', () => {
+    const { stories } = analyze(
+      sfc(
+        metaScript,
+        '<Story name="A" /><Story name="B" as-child /><Story name="C" :as-child="false" extend="B" /><Story name="D" :as-child="true" />'
+      )
+    );
+    expect(stories.map((story) => story.asChild)).toEqual([undefined, true, false, true]);
+  });
+
+  it('gives one slot when the slot is on the `<Story>` tag', () => {
+    const { stories } = analyze(
+      sfc(
+        metaScript,
+        '<Story name="A" #template="{ args }">x</Story><Story name="B" v-slot>y</Story>'
+      )
+    );
+    expect(stories.map((story) => story.slots)).toEqual([['template'], ['default']]);
+  });
+
+  it('reads `as-child` written in camelCase or without a value', () => {
+    const { stories } = analyze(
+      sfc(metaScript, '<Story name="A" asChild /><Story name="B" as-child="" />')
+    );
+    expect(stories.map((story) => story.asChild)).toEqual([true, true]);
+  });
+
+  it('resolves <Story> tags the way Vue resolves `<script setup>` components', () => {
+    const renamed = `import preview from './preview';\nconst { Story: MyStory } = preview.meta({});`;
+    expect(
+      exportNames(sfc(renamed, '<MyStory name="A" /><my-story name="B" /><myStory name="C" />'))
+    ).toEqual(['A', 'B', 'C']);
+    // `<s>` is the HTML element, not the `S` binding.
+    const short = `import preview from './preview';\nconst { Story: S } = preview.meta({});`;
+    const { stories } = analyze(sfc(short, '<S name="A"><s>struck</s></S>'));
+    expect(stories).toMatchObject([{ exportName: 'A', slots: ['default'] }]);
+  });
+
+  it('tells whether the file has a `<Template>`', () => {
+    const script = `import preview from './preview';\nconst { Story, Template } = preview.meta({});`;
+    expect(analyze(sfc(script, '<Template>x</Template><Story name="A" />')).hasTemplate).toBe(true);
+  });
+
+  it.each([
+    [
+      'a nested story',
+      sfc(metaScript, '<Story name="B"><Story name="A" /></Story>'),
+      /direct child/,
+    ],
+    [
+      'an element at the root',
+      sfc(metaScript, '<Story name="A" /><div>hi</div>'),
+      /<div> is at the root/,
+    ],
+    ['text at the root', sfc(metaScript, '<Story name="A" />text'), /root of the template/],
+    [
+      'a native element named like the binding',
+      sfc(
+        `import preview from './preview';\nconst { Story: S } = preview.meta({});`,
+        '<s name="A" />'
+      ),
+      /<s> is at the root/,
+    ],
+    ['v-if on a story', sfc(metaScript, '<Story v-if="x" name="A" />'), /v-if/],
+    ['v-for on a story', sfc(metaScript, '<Story v-for="x in 2" name="A" />'), /v-for/],
+    [
+      'an empty binding',
+      sfc(metaScript, '<Story :name="" />'),
+      /a\.stories\.vue: `` is not an expression/,
+    ],
+    [
+      'a text value for as-child',
+      sfc(metaScript, '<Story name="A" as-child="false" />'),
+      /cannot have a text value/,
+    ],
+    [
+      'a dynamic slot name',
+      sfc(metaScript, '<Story name="A"><template #[slot]>x</template></Story>'),
+      /dynamic slot name \(`#\[slot\]`\)/,
+    ],
+    [
+      'a dynamic slot name on the tag',
+      sfc(metaScript, '<Story name="A" #[slot]>x</Story>'),
+      /dynamic slot name/,
+    ],
+    [
+      'a template in another file',
+      `<script setup lang="ts">\n${metaScript}\n</script>\n<template src="./a.html" />\n`,
+      /must be plain HTML/,
+    ],
+    ['a dynamic name', sfc(metaScript, '<Story :name="x" />'), /must be static/],
+    ['a name in the short form of v-bind', sfc(metaScript, '<Story :name />'), /must be static/],
+    [
+      'v-bind without an argument',
+      sfc(metaScript, `<Story name="A" v-bind="{ tags: ['x'] }" />`),
+      /`v-bind` without an argument/,
+    ],
+    [
+      'v-bind with a dynamic argument',
+      sfc(metaScript, '<Story name="A" v-bind:[key]="x" />'),
+      /dynamic argument/,
+    ],
+    ['no name', sfc(metaScript, '<Story />'), /`name` or an `export-name`/],
+    [
+      'dynamic story tags',
+      sfc(metaScript, '<Story name="A" :tags="tags" />'),
+      /`tags` of <Story> "A"/,
+    ],
+    [
+      'tags in the short form of v-bind',
+      sfc(metaScript, '<Story name="A" :tags />'),
+      /`tags` of <Story> "A"/,
+    ],
+    [
+      'tags set with v-model',
+      sfc(metaScript, '<Story name="A" v-model:tags="tags" />'),
+      /`v-model` is not allowed on <Story>/,
+    ],
+    [
+      'two `<Template>`',
+      sfc(
+        `import preview from './preview';\nconst { Story, Template } = preview.meta({});`,
+        '<Template>a</Template><Template>b</Template><Story name="A" />'
+      ),
+      /only one <Template>/,
+    ],
+  ])('rejects %s', (_, source, message) => {
+    expect(() => analyze(source)).toThrow(message);
+  });
+});

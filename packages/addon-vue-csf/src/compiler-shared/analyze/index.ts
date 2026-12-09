@@ -2,16 +2,23 @@ import { parse as parseSfc } from 'vue/compiler-sfc';
 
 import { VueCsfError } from '../errors.ts';
 import { readScript, type VueCsfMeta, type VueCsfMetaStatement } from './script.ts';
+import { checkStories, type VueCsfStory } from './stories.ts';
+import { readTemplate } from './template.ts';
 
 export interface VueCsfAnalysis {
   meta: VueCsfMeta;
   /** Where the meta statement is, in the source that was analyzed. */
   metaStatement: VueCsfMetaStatement;
+  /** In template order. */
+  stories: VueCsfStory[];
+  /** Whether the file has a `<Template>`. */
+  hasTemplate: boolean;
 }
 
 /**
- * Reads a `.stories.vue` file without running it: the static parts of the meta call. Enforces the
- * rules that make those parts static and throws a {@link VueCsfError} when one is broken.
+ * Reads a `.stories.vue` file without running it: the static parts of the meta call and every
+ * `<Story>`. Enforces the rules that make those parts static and throws a {@link VueCsfError} when
+ * one is broken.
  */
 export function analyzeVueCsf(source: string, filename: string): VueCsfAnalysis {
   const { descriptor, errors } = parseSfc(source, { filename, ignoreEmpty: false });
@@ -20,5 +27,22 @@ export function analyzeVueCsf(source: string, filename: string): VueCsfAnalysis 
       cause: errors[0],
     });
   }
-  return readScript(descriptor, filename);
+  const { template } = descriptor;
+  if (!template) {
+    throw new VueCsfError(
+      filename,
+      'a stories file needs a `<template>` with its `<Story>` components'
+    );
+  }
+  if ((template.lang && template.lang !== 'html') || template.src || !template.ast) {
+    throw new VueCsfError(
+      filename,
+      'the `<template>` of a stories file must be plain HTML written in the file (no `lang` or `src`), so tools can read its stories'
+    );
+  }
+
+  const { meta, metaStatement, bindings } = readScript(descriptor, filename);
+  const { stories, hasTemplate } = readTemplate(template.ast, meta, filename);
+  checkStories(stories, bindings, filename);
+  return { meta, metaStatement, stories, hasTemplate };
 }
