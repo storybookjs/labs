@@ -69,6 +69,19 @@ describe('the stories of the template', () => {
     expect(stories).toMatchObject([{ exportName: 'A', slots: ['default'] }]);
   });
 
+  it('reads `name` bound with a literal, in any form of v-bind', () => {
+    expect(
+      exportNames(
+        sfc(metaScript, `<Story :name="'A'" /><Story v-bind:name="'B'" /><Story .name="'C'" />`)
+      )
+    ).toEqual(['A', 'B', 'C']);
+  });
+
+  it('keeps a binding that Vue does not pick over the story', () => {
+    const script = `import preview from './preview';\nconst t = 1;\nconst { Story, Template: T } = preview.meta({});`;
+    expect(analyze(sfc(script, '<T>x</T><Story name="A" />')).hasTemplate).toBe(true);
+  });
+
   it('tells whether the file has a `<Template>`', () => {
     const script = `import preview from './preview';\nconst { Story, Template } = preview.meta({});`;
     expect(analyze(sfc(script, '<Template>x</Template><Story name="A" />')).hasTemplate).toBe(true);
@@ -85,7 +98,49 @@ describe('the stories of the template', () => {
       sfc(metaScript, '<Story name="A" /><div>hi</div>'),
       /<div> is at the root/,
     ],
-    ['text at the root', sfc(metaScript, '<Story name="A" />text'), /root of the template/],
+    [
+      'text at the root',
+      sfc(metaScript, '<Story name="A" />text'),
+      /can only hold <Story> and comments/,
+    ],
+    [
+      'text at the root, with the names of the file',
+      sfc(
+        `import preview from './preview';\nconst { Story: S, Template: T } = preview.meta({});`,
+        '<S name="A" />text'
+      ),
+      /can only hold <S>, <T> and comments/,
+    ],
+    [
+      'a tag Vue resolves to another binding',
+      sfc(
+        `import preview from './preview';\nimport story from './story.vue';\nconst { Story } = preview.meta({});`,
+        '<story name="A" />'
+      ),
+      /<story> is not <Story>: Vue resolves it to `story`.*Write <Story>, or rename `story`/,
+    ],
+    [
+      'a kebab-case tag Vue resolves to another binding',
+      sfc(
+        `import preview from './preview';\nconst myStory = 1;\nconst { Story: MyStory } = preview.meta({});`,
+        '<my-story name="A" />'
+      ),
+      /<my-story> is not <MyStory>: Vue resolves it to `myStory`/,
+    ],
+    [
+      'v-else on a story',
+      sfc(metaScript, '<Story v-if="x" name="A" /><Story v-else name="B" />'),
+      /v-if/,
+    ],
+    ['v-show on a story', sfc(metaScript, '<Story v-show="x" name="A" />'), /v-show/],
+    [
+      'a story in the `<Template>`',
+      sfc(
+        `import preview from './preview';\nconst { Story, Template } = preview.meta({});`,
+        '<Template><Story name="A" /></Template>'
+      ),
+      /direct child/,
+    ],
     [
       'a native element named like the binding',
       sfc(

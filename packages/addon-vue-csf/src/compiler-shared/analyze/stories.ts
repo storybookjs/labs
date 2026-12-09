@@ -1,6 +1,7 @@
 import { sanitize, storyNameFromExport } from 'storybook/internal/csf';
 import { capitalize } from 'vue';
 
+import { storyNameToExportName } from '../../shared/export-name.ts';
 import { VueCsfError } from '../errors.ts';
 
 /** What tools read statically from one `<Story>` of a `.stories.vue` file. */
@@ -50,8 +51,8 @@ export function suggestExportName(value: string): string {
 }
 
 /**
- * Checks the stories of a file together: unique names, export names that are free in the module,
- * and valid `extend` chains.
+ * Checks the stories of a file together: valid and unique export names that are free in the
+ * module, unique names, and valid `extend` chains.
  */
 export function checkStories(
   stories: VueCsfStory[],
@@ -60,6 +61,16 @@ export function checkStories(
 ): void {
   const byExportName = new Map<string, VueCsfStory>();
   for (const story of stories) {
+    const { name, exportName } = story;
+    const problem = exportNameProblem(exportName);
+    if (problem) {
+      throw new VueCsfError(
+        filename,
+        name !== undefined && storyNameToExportName(name) === exportName
+          ? `the story name "${name}" gives the export name "${exportName}", which ${problem}. Add an \`export-name\` to the <Story>, e.g. export-name="${suggestExportName(exportName)}".`
+          : `the \`export-name\` "${exportName}" ${problem}`
+      );
+    }
     if (byExportName.has(story.exportName)) {
       throw new VueCsfError(
         filename,
@@ -164,9 +175,10 @@ export function orderByParents(stories: VueCsfStory[]): VueCsfStory[] {
   const done = new Set<string>();
   const add = (story: VueCsfStory) => {
     if (done.has(story.exportName)) return;
+    // Marked before its parent, so an `extend` loop ends.
+    done.add(story.exportName);
     const parent = story.extend === undefined ? undefined : resolveExtend(story.extend, stories);
     if (parent) add(parent);
-    done.add(story.exportName);
     ordered.push(story);
   };
   stories.forEach(add);
