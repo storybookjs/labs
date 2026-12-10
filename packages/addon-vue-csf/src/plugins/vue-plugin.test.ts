@@ -15,7 +15,7 @@ const runtimeStub: Plugin = {
   resolveId: (id) => (id === RUNTIME_ID ? '\0runtime' : undefined),
   load: (id) =>
     id === '\0runtime'
-      ? 'export const createRuntimeStory = () => ({});\nexport const storyComponents = () => ({});\nexport const metaOf = () => ({});'
+      ? 'export const readStories = async () => ({});\nexport const storyComponents = () => ({});\nexport const metaOf = () => ({});'
       : undefined,
 };
 

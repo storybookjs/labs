@@ -1,0 +1,14 @@
+/** Thrown when the stories component fails in the read mount. */
+export class VueCsfExtractionError extends Error {
+  constructor(filename: string | undefined, cause: unknown, explanation?: string) {
+    super(
+      `[@storybook/addon-vue-csf] ${filename ?? 'a stories file'} failed while its stories were read. ` +
+        (explanation ??
+          `The <script setup> block and the props of each <Story> run once outside of any story to ` +
+            `read the stories; they cannot depend on a story or its decorators.`) +
+        ` Cause: ${cause instanceof Error ? cause.message : String(cause)}`,
+      { cause }
+    );
+    this.name = 'VueCsfExtractionError';
+  }
+}

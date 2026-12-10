@@ -6,6 +6,8 @@ export default defineConfig({
       index: 'src/index.ts',
       preset: 'src/preset.ts',
       vite: 'src/plugins/vite.ts',
+      // Imported by the compiled `.stories.vue` modules.
+      'internal/runtime': 'src/runtime/index.ts',
     },
     dts: true,
     exports: { customExports: {} },
