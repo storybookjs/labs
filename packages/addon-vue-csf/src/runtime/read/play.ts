@@ -1,4 +1,4 @@
-import { livePlays } from '../render/canvas.ts';
+import { canvases } from '../render/canvas.ts';
 import type { PlayFunctionLike, StoryContextLike } from '../types.ts';
 
 function mountIsNotSupported(): never {
@@ -7,14 +7,19 @@ function mountIsNotSupported(): never {
   );
 }
 
-/**
- * The `play` of a story: the play function of the instance on its canvas, or the one of the read
- * mount when there is none. Like Svelte CSF, it does not take `mount` from core, so the story is
- * mounted before it runs.
- */
 export function playOnCanvas(readPlay: PlayFunctionLike): PlayFunctionLike {
   return (context: StoryContextLike) => {
-    const play = (context.canvasElement && livePlays.get(context.canvasElement)?.()) || readPlay;
-    return play({ ...context, mount: mountIsNotSupported });
+    const canvas = context.canvasElement ? canvases.get(context.canvasElement) : undefined;
+    // A step gets a context of core's own: it needs the args of the canvas as well.
+    const onCanvas = (given: StoryContextLike): StoryContextLike => ({
+      ...given,
+      ...(canvas?.args && { args: canvas.args() }),
+      ...(given.step && {
+        step: (label: string, run: PlayFunctionLike) =>
+          given.step!(label, (inner) => run(onCanvas(inner))),
+      }),
+      mount: mountIsNotSupported,
+    });
+    return (canvas?.play?.() ?? readPlay)(onCanvas(context));
   };
 }
