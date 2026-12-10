@@ -62,6 +62,12 @@ minimumReleaseAgeExclude:
   - '@vue/shared@3.5.43'
   - vue@3.5.43
   - '@sveltejs/kit@3.2.0'
+  - '@storybook/addon-docs@11.0.4'
+  - '@storybook/addon-vitest@11.0.4'
+  - '@storybook/builder-vite@11.0.4'
+  - '@storybook/vue3-vite@11.0.4'
+  - '@storybook/vue3@11.0.4'
+  - storybook@11.0.4
 
 peerDependencyRules:
   # The Vite+ core alias reports its own version (1.x) to Vitest's `vite` peer.

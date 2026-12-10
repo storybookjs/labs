@@ -212,6 +212,74 @@ describe('the script blocks', () => {
   });
 });
 
+describe('what tools read from the scripts', () => {
+  const source = `<script lang="ts">
+import { shared } from './shared';
+const local = 1;
+</script>
+${sfc(
+  `import { ref as vueRef, type Ref } from 'vue';
+import type { Props } from './types';
+import * as icons from "./icons";
+import preview from './preview';
+import Button from './Button.vue';
+/** A button. */
+// not the description
+const { Story } = preview.meta({ component: Button, 'title': 'T', args: { a: 1 }, [key]: 2 } satisfies object);
+const count = vueRef(0);`.replace('[key]: 2', 'tags: []')
+)}`;
+  const analysis = analyze(source);
+  const text = (range: { start: number; end: number }) => source.slice(range.start, range.end);
+
+  it('gives the value imports of both script blocks, with their place', () => {
+    expect(
+      analysis.imports.map((item) => [text(item), text(item.source), item.specifiers])
+    ).toEqual([
+      [
+        "import { shared } from './shared';",
+        "'./shared'",
+        [{ local: 'shared', imported: 'shared' }],
+      ],
+      [
+        "import { ref as vueRef, type Ref } from 'vue';",
+        "'vue'",
+        [{ local: 'vueRef', imported: 'ref' }],
+      ],
+      ['import * as icons from "./icons";', '"./icons"', [{ local: 'icons', imported: '*' }]],
+      [
+        "import preview from './preview';",
+        "'./preview'",
+        [{ local: 'preview', imported: 'default' }],
+      ],
+      [
+        "import Button from './Button.vue';",
+        "'./Button.vue'",
+        [{ local: 'Button', imported: 'default' }],
+      ],
+    ]);
+    expect(analysis.imports[1]!.source.value).toBe('vue');
+  });
+
+  it('gives the names the scripts import or declare', () => {
+    expect([...analysis.bindings].sort()).toEqual(
+      ['Button', 'Story', 'count', 'icons', 'local', 'preview', 'shared', 'vueRef'].sort()
+    );
+  });
+
+  it('gives the values of the meta object and its JSDoc, with TypeScript around the object', () => {
+    const { properties, jsDoc } = analysis.metaStatement;
+    expect(
+      Object.fromEntries(Object.entries(properties).map(([key, range]) => [key, text(range)]))
+    ).toEqual({
+      component: 'Button',
+      title: "'T'",
+      args: '{ a: 1 }',
+      tags: '[]',
+    });
+    expect(jsDoc).toBe('/** A button. */');
+  });
+});
+
 describe('the language of the scripts', () => {
   it.each([
     ['tsx in `<script setup>`', sfc(metaScript, undefined, 'tsx'), 'tsx'],

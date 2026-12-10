@@ -1,7 +1,12 @@
 import { parse as parseSfc } from 'vue/compiler-sfc';
 
 import { VueCsfError } from '../errors.ts';
-import { readScript, type VueCsfMeta, type VueCsfMetaStatement } from './script.ts';
+import {
+  readScript,
+  type VueCsfImport,
+  type VueCsfMeta,
+  type VueCsfMetaStatement,
+} from './script.ts';
 import { checkStories, type VueCsfStory } from './stories.ts';
 import { readTemplate } from './template.ts';
 
@@ -9,6 +14,10 @@ export interface VueCsfAnalysis {
   meta: VueCsfMeta;
   /** Where the meta statement is, in the source that was analyzed. */
   metaStatement: VueCsfMetaStatement;
+  /** The value imports of both script blocks, in order. */
+  imports: VueCsfImport[];
+  /** The names both script blocks import or declare at their top level. */
+  bindings: Set<string>;
   /** In template order. */
   stories: VueCsfStory[];
   /** Whether the file has a `<Template>`. */
@@ -41,8 +50,8 @@ export function analyzeVueCsf(source: string, filename: string): VueCsfAnalysis 
     );
   }
 
-  const { meta, metaStatement, bindings } = readScript(descriptor, filename);
+  const { meta, metaStatement, bindings, imports } = readScript(descriptor, filename);
   const { stories, hasTemplate } = readTemplate(template.ast, meta, bindings, filename);
   checkStories(stories, bindings, filename);
-  return { meta, metaStatement, stories, hasTemplate };
+  return { meta, metaStatement, imports, bindings, stories, hasTemplate };
 }
