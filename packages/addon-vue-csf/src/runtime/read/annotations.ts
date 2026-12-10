@@ -22,6 +22,19 @@ function camelizeKeys(record: Annotations): Annotations {
   );
 }
 
+type ArgTypes = Record<string, Annotations | undefined>;
+
+/** The arg types written in the preview, the meta and the stories: the last one wins per field. */
+function mergeArgTypes(sources: unknown[]): ArgTypes {
+  const merged: ArgTypes = {};
+  for (const source of sources) {
+    for (const [key, argType] of Object.entries((source ?? {}) as ArgTypes)) {
+      merged[key] = { ...merged[key], ...argType };
+    }
+  }
+  return merged;
+}
+
 export function storyAnnotations(
   registry: Registry,
   component: Component,
@@ -41,6 +54,10 @@ export function storyAnnotations(
     return chain;
   };
   const metaArgs = (meta?.input?.args ?? {}) as Record<string, unknown>;
+  const propsOf = (exportName: string): Annotations => {
+    const registered = registry.stories.get(exportName);
+    return { ...camelizeKeys(registered?.attrs ?? {}), ...registered?.props };
+  };
 
   const stories: Record<string, Annotations> = {};
   for (const story of info.stories) {
@@ -58,6 +75,11 @@ export function storyAnnotations(
     const readKeys = chain.flatMap((link) =>
       Object.keys((registry.stories.get(link.exportName)?.props.args as Annotations) ?? {})
     );
+    const argTypes = mergeArgTypes([
+      meta?.preview?.composed?.argTypes ?? meta?.preview?.input?.argTypes,
+      meta?.input?.argTypes,
+      ...[...chain].reverse().map((link) => propsOf(link.exportName).argTypes),
+    ]);
 
     const {
       name: _name,
@@ -84,6 +106,7 @@ export function storyAnnotations(
         chain: chain.map((link) => link.exportName),
         readKeys,
         metaArgs,
+        argTypes,
         args,
         context,
       });

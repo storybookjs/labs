@@ -5,7 +5,6 @@ export type StoryContextLike = Record<string, unknown> & {
   id?: string;
   args?: Record<string, unknown>;
   initialArgs?: Record<string, unknown>;
-  argTypes?: Record<string, { mapping?: unknown }>;
   component?: Component;
   canvasElement?: object;
   globals?: Record<string, unknown>;
@@ -35,4 +34,5 @@ export interface StaticInfo {
 
 export interface MetaLike {
   input?: Annotations;
+  preview?: { input?: Annotations; composed?: Annotations };
 }
