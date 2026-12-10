@@ -15,6 +15,7 @@ import {
   type App,
   type Component,
   createApp,
+  createCommentVNode,
   defineComponent,
   h,
   inject,
@@ -329,6 +330,20 @@ describe('rendering', () => {
     expect(text(element.querySelector('footer')!)).toBe('arg footer');
   });
 
+  it('uses the <Template> for a story that only holds a comment', async () => {
+    const stories = await extractOne(
+      ({ Story, Template }) => [
+        h(Story, { name: 'A' }, { default: () => [createCommentVNode('note')] }),
+        h(Template, null, { default: () => h('p', 'shared template') }),
+      ],
+      [{ exportName: 'A', name: 'A', slots: [] }],
+      { hasTemplate: true }
+    );
+    expect(text((await renderStory(stories.A!, { args: { title: 'T' } })).element)).toBe(
+      'shared template'
+    );
+  });
+
   it('renders the static markup of an `as-child` story', async () => {
     const stories = await extractOne(
       ({ Story }) => [h(Story, { name: 'A', asChild: true }, { default: () => h('p', 'static') })],
@@ -355,7 +370,7 @@ describe('rendering', () => {
     expect(text(element.querySelector('h2')!)).toBe('T');
   });
 
-  it('mounts the component once when <Template> comes after the stories', async () => {
+  it('does not mount the meta component while a <Template> later in the file registers', async () => {
     let mounts = 0;
     const Counted = defineComponent({
       setup: () => (onMounted(() => mounts++), () => h('i', 'counted')),
@@ -400,7 +415,7 @@ describe('rendering', () => {
 });
 
 describe('play', () => {
-  it('runs the play function of the instance on screen, also along `extend`, and stops at unmount', async () => {
+  it('runs the play function of the instance on screen, also along `extend`', async () => {
     const seen: number[] = [];
     let instances = 0;
     const Stories = storiesComponent(({ Story }) => {

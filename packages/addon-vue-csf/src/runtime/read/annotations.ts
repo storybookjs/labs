@@ -76,6 +76,7 @@ export function storyAnnotations(
         contentExportName: content.exportName,
         playExportName: playStory?.exportName,
         asChild,
+        contentSlots: content.slots,
         hasTemplate: info.hasTemplate ?? false,
         args,
         context,

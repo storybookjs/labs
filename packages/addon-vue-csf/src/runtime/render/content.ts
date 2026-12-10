@@ -13,11 +13,12 @@ export function renderContent(
   state: RendererState['props'],
   template: Slot | undefined
 ): VNodeChild {
-  const { args, context, asChild, hasTemplate } = state;
+  const { args, context, asChild, hasTemplate, contentSlots } = state;
   if (slots.template) return slots.template({ args, context });
   if (asChild) return slots.default?.();
+  // Only the slots the file writes: Vue also makes a default slot of a comment alone.
   const forwarded = Object.fromEntries(
-    Object.entries(slots).filter(([name]) => name !== 'template')
+    Object.entries(slots).filter(([name]) => name !== 'template' && contentSlots.includes(name))
   ) as Record<string, Slot>;
   const component = context.component;
   if (!component) return slots.default?.() ?? template?.({ args, context }) ?? null;
