@@ -50,6 +50,18 @@ export interface VueCsfMetaStatement extends SourceRange {
   receiver: SourceRange;
   /** The destructuring pattern (`{ Story, Template: T }`), with its text as written. */
   pattern: SourceRange & { text: string };
+  /** The values of the meta object's properties that have a static key, by key. */
+  properties: Record<string, SourceRange>;
+  /** The JSDoc comment above the statement, as written. */
+  jsDoc?: string;
+}
+
+/** A value import of one of the script blocks. */
+export interface VueCsfImport extends SourceRange {
+  /** The import source, with its quotes. */
+  source: SourceRange & { value: string };
+  /** What is imported: `default`, `*` for a namespace, or the name of the export. */
+  specifiers: { local: string; imported: string }[];
 }
 
 /** The meta statement's nodes, in the `<script setup>` content. */
@@ -58,6 +70,8 @@ export interface MetaStatementNodes {
   call: CallExpression;
   receiver: Node;
   pattern: ObjectPattern;
+  /** The meta object, without the TypeScript around it. */
+  object: ObjectExpression;
 }
 
 /** Reads the script blocks of a stories file: the meta call and what tools need from it. */
@@ -69,6 +83,7 @@ export function readScript(
   metaStatement: VueCsfMetaStatement;
   /** The names both script blocks import or declare at their top level. */
   bindings: Set<string>;
+  imports: VueCsfImport[];
 } {
   const { script, scriptSetup } = descriptor;
   if (!scriptSetup) {
@@ -122,16 +137,50 @@ export function readScript(
   const importedNames = (body: Statement[]) =>
     imports
       .filter((declaration) => body.includes(declaration))
-      .flatMap((declaration) => declaration.specifiers.map(({ local }) => local.name));
+      .flatMap((declaration) => declaration.specifiers)
+      .filter((specifier) => !('importKind' in specifier && specifier.importKind === 'type'))
+      .map(({ local }) => local.name);
   const plainBindings = new Set([
     ...importedNames(scriptBody),
     ...scriptBody.flatMap(declaredValueNames),
   ]);
   const bindings = new Set([...plainBindings, ...importedNames(setupBody), ...setupDeclared]);
   checkGeneratedNames(meta, plainBindings, bindings, filename);
+  const importsOf = (body: Statement[], from: number): VueCsfImport[] =>
+    imports
+      .filter((declaration) => body.includes(declaration))
+      .map((declaration) => ({
+        start: from + declaration.start!,
+        end: from + declaration.end!,
+        source: {
+          start: from + declaration.source.start!,
+          end: from + declaration.source.end!,
+          value: declaration.source.value,
+        },
+        specifiers: declaration.specifiers
+          .filter((specifier) => !('importKind' in specifier && specifier.importKind === 'type'))
+          .map((specifier) => ({
+            local: specifier.local.name,
+            imported:
+              specifier.type === 'ImportDefaultSpecifier'
+                ? 'default'
+                : specifier.type === 'ImportNamespaceSpecifier'
+                  ? '*'
+                  : specifier.imported.type === 'Identifier'
+                    ? specifier.imported.name
+                    : specifier.imported.value,
+          })),
+      }));
+  const jsDoc = statement.statement.leadingComments?.findLast(
+    (comment) => comment.type === 'CommentBlock' && comment.value.startsWith('*')
+  );
   return {
     meta,
     bindings,
+    imports: [
+      ...(script ? importsOf(scriptBody, script.loc.start.offset) : []),
+      ...importsOf(setupBody, offset),
+    ],
     metaStatement: {
       ...range(statement.statement),
       receiver: range(statement.receiver),
@@ -139,6 +188,14 @@ export function readScript(
         ...range(statement.pattern),
         text: scriptSetup.content.slice(statement.pattern.start!, statement.pattern.end!),
       },
+      properties: Object.fromEntries(
+        statement.object.properties.flatMap((property) => {
+          if (property.type !== 'ObjectProperty') return [];
+          const key = property.computed ? staticString(property.key) : propertyKey(property);
+          return key === undefined ? [] : [[key, range(property.value)]];
+        })
+      ),
+      ...(jsDoc && { jsDoc: `/*${jsDoc.value}*/` }),
     },
   };
 }
@@ -424,7 +481,7 @@ function findMeta(
   readStaticMeta(input, meta, imports, filename);
   return {
     meta,
-    statement: { statement, call, receiver: receiverNode(call)!, pattern },
+    statement: { statement, call, receiver: receiverNode(call)!, pattern, object: input },
   };
 }
 

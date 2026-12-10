@@ -1,0 +1,203 @@
+import type { TemplateChildNode } from '@vue/compiler-dom';
+import { storyNameFromExport } from 'storybook/internal/csf';
+import { camelize, capitalize } from 'vue';
+
+import type { VueCsfAnalysis } from '../../compiler-shared/analyze/index.ts';
+import { parentsOf, type VueCsfStory } from '../../compiler-shared/analyze/stories.ts';
+import { mergeArgs } from './args.ts';
+import type { ScriptImports } from './imports.ts';
+import type { SlotSource, StoryMarkup } from './story-markup.ts';
+import { templateReferences } from './template-references.ts';
+import { indentBlock, quoteAttribute } from './text.ts';
+
+export interface CsfSourceStory {
+  exportName: string;
+  name: string;
+  /**
+   * The snippet, when the addon builds it itself: an `as-child` story, whose static markup the
+   * Vue renderer's args-driven builder would not render.
+   */
+  snippet?: string;
+  /** What the snippet of this story cannot reproduce, as sentences. */
+  warnings: string[];
+}
+
+/** Vue's built-in components, which a template uses without importing them. */
+const BUILT_IN_COMPONENTS = new Set([
+  'Transition',
+  'TransitionGroup',
+  'KeepAlive',
+  'Teleport',
+  'Suspense',
+  'BaseTransition',
+  'Component',
+]);
+
+export interface StorySourceContext {
+  analysis: VueCsfAnalysis;
+  markups: Map<string, StoryMarkup>;
+  /** The content of the file's `<Template>`. */
+  template?: SlotSource;
+  imports: ScriptImports;
+}
+
+interface Render {
+  template: string;
+  nodes: TemplateChildNode[];
+  /** The props pattern of the slot the template comes from (`{ args }`). */
+  param?: string;
+  /** The props pattern the template declares around its nodes (`v-slot="{ n }"` on the <Story>). */
+  scope?: string;
+}
+
+/** What a story renders, as a template: the runtime's order. */
+function renderOf(
+  content: StoryMarkup,
+  asChild: boolean,
+  context: StorySourceContext,
+  warnings: string[]
+): Render | undefined {
+  const componentLocal = context.analysis.meta.component?.local;
+  const ownTemplate = content.slots.get('template');
+  if (ownTemplate) return { ...ownTemplate, template: ownTemplate.content };
+  if (asChild) {
+    return { template: content.slots.get('default')?.content ?? '', nodes: content.innerNodes };
+  }
+  if (content.inner !== undefined && content.slots.size > 0) {
+    // The content goes to the slot the <Story> names, with its props (`v-slot="{ n }"`).
+    const { ownSlot } = content;
+    const inner =
+      ownSlot && (ownSlot.param !== undefined || ownSlot.name !== 'default')
+        ? `<template #${ownSlot.name}${ownSlot.param === undefined ? '' : `=${quoteAttribute(ownSlot.param)}`}>\n${indentBlock(content.inner)}\n</template>`
+        : content.inner;
+    if (componentLocal) {
+      return {
+        template: `<${componentLocal} v-bind="args">\n${indentBlock(inner)}\n</${componentLocal}>`,
+        nodes: content.innerNodes,
+        scope: ownSlot?.param,
+      };
+    }
+    warnings.push('The meta has no imported `component` to forward the slots to.');
+    return { template: inner, nodes: content.innerNodes, scope: ownSlot?.param };
+  }
+  const { template } = context;
+  return template && { ...template, template: template.content };
+}
+
+/** The export of a story in the CSF text, and what docs need to know about it. */
+export function storySource(
+  story: VueCsfStory,
+  context: StorySourceContext
+): { lines: string[]; info: CsfSourceStory } {
+  const { analysis, markups, imports } = context;
+  const markup = markups.get(story.exportName)!;
+  const chain = [
+    markup,
+    ...parentsOf(story, analysis.stories).map((parent) => markups.get(parent.exportName)!),
+  ];
+  const warnings: string[] = [];
+  const content = chain.find((link) => link.slots.size > 0) ?? markup;
+  const asChild = chain.find((link) => link.story.asChild !== undefined)?.story.asChild ?? false;
+  // A slot written on the <Story> overrides the slot arg of the same name.
+  const forwardedSlots =
+    content.slots.has('template') || asChild
+      ? []
+      : [...content.slots.keys()].map((slot) => `${JSON.stringify(slot)}: undefined`);
+  const args = mergeArgs([
+    ...chain.map((link) => link.args).reverse(),
+    ...(forwardedSlots.length ? [`{ ${forwardedSlots.join(', ')} }`] : []),
+  ]);
+
+  const componentLocal = analysis.meta.component?.local;
+  const isImported = (name: string) => imports.byLocal.has(name);
+  // What the scripts declare themselves: the CSF text does not have it.
+  const isScriptLocal = (name: string) =>
+    analysis.bindings.has(name) &&
+    !isImported(name) &&
+    name !== analysis.meta.storyLocal &&
+    name !== analysis.meta.templateLocal;
+
+  let renderSource = '';
+  let snippet: string | undefined;
+  const render = renderOf(content, asChild, context, warnings);
+  if (render) {
+    if (
+      render.param !== undefined &&
+      !/^\{\s*args\s*(,\s*context\s*)?\}$/.test(render.param.trim())
+    ) {
+      warnings.push(
+        `The template's props are named \`${render.param.trim()}\`; the snippet reads only \`{ args }\`.`
+      );
+    }
+    // Of the props of its slot, the snippet only has `args`.
+    const used = templateReferences(
+      render.nodes,
+      render.param === undefined ? render.scope : '{ args }'
+    );
+    const components = new Set<string>(
+      render.template.startsWith(`<${componentLocal} v-bind="args">`) && componentLocal
+        ? [componentLocal]
+        : []
+    );
+    /** Imports the template uses that are not components: `<NS.Thing>` namespaces, values. */
+    const values = new Set<string>();
+    const notImported: string[] = [];
+    /** Components the scripts declare themselves. */
+    const localComponents = new Set<string>();
+    for (const tag of used.componentTags) {
+      if (BUILT_IN_COMPONENTS.has(capitalize(camelize(tag)))) continue;
+      const namespace = tag.includes('.') ? tag.slice(0, tag.indexOf('.')) : undefined;
+      const names = namespace ? [namespace] : [tag, camelize(tag), capitalize(camelize(tag))];
+      const imported = names.find(isImported);
+      const local = names.find(isScriptLocal);
+      if (imported) (namespace ? values : components).add(imported);
+      else if (local) localComponents.add(local);
+      else notImported.push(`<${tag}>`);
+    }
+    for (const name of used.identifiers) {
+      if (isImported(name) && !components.has(name)) values.add(name);
+    }
+    const locals = [
+      ...localComponents,
+      ...[...used.identifiers].filter(
+        (name) =>
+          !localComponents.has(name) &&
+          (isScriptLocal(name) || (name === 'context' && render.param !== undefined))
+      ),
+    ];
+    if (locals.length > 0) {
+      warnings.push(
+        `The snippet uses ${locals.map((name) => `\`${name}\``).join(', ')} from the stories file, which it does not declare.`
+      );
+    }
+    if (notImported.length > 0) {
+      warnings.push(
+        `${notImported.join(', ')} ${notImported.length === 1 ? 'is' : 'are'} not imported in the stories file.`
+      );
+    }
+    if (asChild && !content.slots.has('template')) {
+      const statements = [...components, ...values]
+        .map((local) => imports.byLocal.get(local)!)
+        .sort();
+      const markupBlock = `<template>\n${indentBlock(render.template.trim())}\n</template>`;
+      snippet = statements.length
+        ? `<script lang="ts" setup>\n${statements.join('\n')}\n</script>\n\n${markupBlock}`
+        : markupBlock;
+    }
+    renderSource = `, render: (args) => ({ components: { ${[...components].join(', ')} }, setup() { return { ${['args', ...values].join(', ')} }; }, template: ${JSON.stringify(render.template.trim())} })`;
+  }
+
+  const name = story.name ?? storyNameFromExport(story.exportName);
+  return {
+    lines: [
+      ...(markup.comment ? [`/** ${markup.comment.replaceAll('*/', '*\\/')} */`] : []),
+      `export const ${story.exportName} = { name: ${JSON.stringify(name)}, args: ${args}${renderSource} };`,
+    ],
+    info: {
+      exportName: story.exportName,
+      name,
+      warnings,
+      ...(snippet !== undefined && { snippet }),
+    },
+  };
+}
