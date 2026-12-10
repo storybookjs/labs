@@ -30,7 +30,7 @@
     "autoprefixer": "10.4.21",
     "pathe": "^2.0.3",
     "playwright": "1.63.0",
-    "postcss": "8.5.6",
+    "postcss": "8.5.23",
     "storybook": "11.0.0-beta.1",
     "tailwindcss": "3.4.17",
     "tailwindcss-animate": "1.0.7",
