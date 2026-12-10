@@ -2,9 +2,29 @@ import { readFile } from 'node:fs/promises';
 
 import { analyzeVueCsf, type VueCsfAnalysis } from '../../compiler-shared/analyze/index.ts';
 
+export interface VueCsfTemplateCompilationOptions {
+  /**
+   * Files and packages where the `template` of every component a function returns is compiled.
+   */
+  include?: (string | RegExp)[];
+}
+
 export interface VueCsfPluginOptions {
-  /** Stories files to compile. Defaults to `/\.stories\.vue$/`. */
+  /** Stories files to compile.
+   * @default /\.stories\.vue$/
+   */
   include?: RegExp;
+  /**
+   * Enable Vue's runtime compiler.
+   * @default true
+   */
+  runtimeCompiler?: boolean;
+  /**
+   * Compatibility for the case when Vue's runtime compiler is disabled with `runtimeCompiler: false`.
+   * This option allows specifying what parts of the components should be compiled when the runtime compiler is disabled.
+   * @default false
+   */
+  templateCompilation?: false | VueCsfTemplateCompilationOptions;
 }
 
 /** What the plugins of one `vueCsfPlugin()` call share. */
