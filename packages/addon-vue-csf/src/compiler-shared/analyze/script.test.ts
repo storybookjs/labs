@@ -211,3 +211,46 @@ describe('the script blocks', () => {
     expect(() => analyze(source)).toThrow(message);
   });
 });
+
+describe('names the generated code needs', () => {
+  it.each([
+    [
+      'a variable',
+      sfc(
+        `import preview from './preview';\nconst __vueCsf_meta = 1;\nconst { Story } = preview.meta({});`
+      ),
+      '__vueCsf_meta',
+    ],
+    [
+      'an import',
+      sfc(
+        `import preview from './preview';\nimport __vueCsfThing from './x';\nconst { Story } = preview.meta({});`
+      ),
+      '__vueCsfThing',
+    ],
+    [
+      'a name of the plain `<script>`',
+      `<script lang="ts">\nconst __vueCsf_preview = 1;\n</script>\n${sfc(metaScript)}`,
+      '__vueCsf_preview',
+    ],
+  ])('rejects %s that starts with the reserved prefix', (_, source, name) => {
+    expect(() => analyze(source)).toThrow(
+      new RegExp(`\`${name}\` cannot be used: names starting with \`__vueCsf\` are reserved`)
+    );
+  });
+
+  it.each([
+    ['declares', `const Story = 'shared';`],
+    ['imports', `import { Story } from './other';`],
+  ])('rejects a plain `<script>` that %s the name taken from the meta call', (_, plain) => {
+    const source = `<script lang="ts">\n${plain}\n</script>\n${sfc(metaScript)}`;
+    expect(() => analyze(source)).toThrow(
+      /`Story` is taken from the meta call and is also a name of the plain `<script>`.*const \{ Story: StoryComponent \} = preview\.meta/
+    );
+  });
+
+  it('allows the plain `<script>` to declare the name when the meta call renames it', () => {
+    const source = `<script lang="ts">\nconst Story = 'shared';\n</script>\n${sfc(`import preview from './preview';\nconst { Story: S } = preview.meta({});`, '<S name="A" />')}`;
+    expect(() => analyze(source)).not.toThrow();
+  });
+});
