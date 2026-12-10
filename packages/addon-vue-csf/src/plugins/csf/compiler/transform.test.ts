@@ -65,7 +65,7 @@ describe('transformVueCsf', () => {
     const appendix = code.slice(code.indexOf('const __vueCsf_info = '));
     expect(appendix).toMatchInlineSnapshot(`
       "const __vueCsf_info = {"filename":"Button.stories.vue","hasTemplate":true,"stories":[{"exportName":"Primary","name":"Primary","slots":[]},{"exportName":"WithIcon","name":"With icon","slots":["default","badge"]},{"exportName":"Counter","name":"Counter","slots":["template"]},{"exportName":"Guidelines","asChild":true,"slots":["default"]},{"exportName":"PrimaryDisabled","name":"Primary disabled","extend":"Primary","slots":[]}]};
-      const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info);
+      const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
       export const Primary = __vueCsf_meta.story({ ...__vueCsf_stories["Primary"], name: "Primary", tags: ["a","b"] });
       export const WithIcon = __vueCsf_meta.story({ ...__vueCsf_stories["WithIcon"], name: "With icon", tags: [] });
       export const Counter = __vueCsf_meta.story({ ...__vueCsf_stories["Counter"], name: "Counter", tags: [] });

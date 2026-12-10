@@ -10,7 +10,10 @@ import {
   storyComponents,
   VueCsfExtractionError,
 } from '@storybook/addon-vue-csf/internal/runtime';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Channel } from 'storybook/internal/channels';
+import { RESET_STORY_ARGS, UPDATE_STORY_ARGS } from 'storybook/internal/core-events';
+import { addons } from 'storybook/internal/preview-api';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   type App,
   type Component,
@@ -70,17 +73,23 @@ afterEach(() => {
 /** Renders one story the way `@storybook/vue3` would: `render(args, context)`. */
 async function renderStory(
   annotations: Annotations,
-  { args = {} as Annotations, component = Card as Component | undefined } = {}
+  {
+    args = {} as Annotations,
+    component = Card as Component | undefined,
+    initialArgs = undefined as Annotations | undefined,
+    id = `story-${++storyIds}`,
+  } = {}
 ) {
   const playFunction = annotations.play as PlayFunction | undefined;
   const reactiveArgs = reactive({ ...args });
   const element = document.createElement('div');
   document.body.append(element);
   const context: Annotations = {
-    id: `story-${++storyIds}`,
+    id,
     component,
     playFunction,
     canvasElement: element,
+    initialArgs,
     args: reactiveArgs,
   };
   const render = annotations.render as (args: Annotations, context: Annotations) => Component;
@@ -340,6 +349,9 @@ describe('rendering', () => {
     expect(text((await renderStory(stories.A!, { args: { title: 'T' } })).element)).toBe(
       'shared template'
     );
+    // Without a meta component too.
+    const rendered = await renderStory(stories.A!, { component: undefined });
+    expect(text(rendered.element)).toBe('shared template');
   });
 
   it('renders the static markup of an `as-child` story', async () => {
@@ -506,6 +518,185 @@ describe('play', () => {
     await expect((stories.A!.play as PlayFunction)(context)).rejects.toThrow(
       /cannot call `mount`.*Use `beforeEach`/
     );
+  });
+});
+
+describe('live args', () => {
+  let updates: { storyId: string; updatedArgs: Annotations }[];
+  beforeEach(() => {
+    const channel = new Channel({});
+    addons.setChannel(channel);
+    updates = [];
+    channel.on(UPDATE_STORY_ARGS, (payload) => updates.push(payload));
+  });
+
+  /** A counter story: `count` and an inline `onClick` in its args, `count` in its content. */
+  const counterStories = (play?: PlayFunction) => {
+    const Stories = defineComponent({
+      setup() {
+        const count = ref(0);
+        const { Story } = components;
+        return () => [
+          h(
+            Story,
+            {
+              name: 'A',
+              args: { label: 'Clicks', count: count.value, onClick: () => count.value++ },
+              play,
+            },
+            {
+              template: ({ args }: Annotations) =>
+                h(
+                  'button',
+                  { onClick: (args as { onClick: () => void }).onClick },
+                  `${(args as { label: string }).label}: ${(args as { count: number }).count}`
+                ),
+            }
+          ),
+          h(Story, { name: 'B', extend: 'A', args: { label: 'B' } }),
+        ];
+      },
+    });
+    return readStories(Stories, {
+      stories: [
+        { exportName: 'A', name: 'A', slots: ['template'] },
+        { exportName: 'B', name: 'B', extend: 'A', slots: [] },
+      ],
+    });
+  };
+  /** Renders a story with the args Storybook has for it: the ones of the read mount. */
+  const render = (story: Annotations) =>
+    renderStory(story, { args: story.args as Annotations, initialArgs: story.args as Annotations });
+  const click = async (button: HTMLButtonElement) => {
+    button.click();
+    await nextTick();
+    await nextTick();
+  };
+
+  it('calls the callback of the canvas, and tells Storybook the data it changed, never the callback', async () => {
+    const stories = await counterStories();
+    const rendered = await render(stories.A!);
+    const button = rendered.element.querySelector('button')!;
+    expect(text(button)).toBe('Clicks: 0');
+    expect(updates).toEqual([]);
+
+    await click(button);
+    expect(text(button)).toBe('Clicks: 1');
+    await click(button);
+    expect(text(button)).toBe('Clicks: 2');
+    expect(updates).toEqual([
+      { storyId: rendered.context.id, updatedArgs: { count: 1 } },
+      { storyId: rendered.context.id, updatedArgs: { count: 2 } },
+    ]);
+  });
+
+  it('gives each canvas of a story its own callback', async () => {
+    const stories = await counterStories();
+    const first = (await render(stories.A!)).element.querySelector('button')!;
+    const second = (await render(stories.A!)).element.querySelector('button')!;
+    await click(first);
+    expect([text(first), text(second)]).toEqual(['Clicks: 1', 'Clicks: 0']);
+    await click(second);
+    await click(second);
+    expect([text(first), text(second)]).toEqual(['Clicks: 1', 'Clicks: 2']);
+  });
+
+  it('shares the data of a story between its canvases, as Storybook does, not the callbacks', async () => {
+    const stories = await counterStories();
+    const story = {
+      args: stories.A!.args as Annotations,
+      initialArgs: stories.A!.args as Annotations,
+    };
+    const canvases = [
+      await renderStory(stories.A!, { ...story, id: 'same' }),
+      await renderStory(stories.A!, { ...story, id: 'same' }),
+    ];
+    // What core does with an update: every canvas of the story gets the args.
+    addons.getChannel().on(UPDATE_STORY_ARGS, ({ updatedArgs }) => {
+      for (const canvas of canvases) Object.assign(canvas.args, updatedArgs);
+    });
+    const [first, second] = canvases.map((canvas) => canvas.element.querySelector('button')!);
+    await click(first!);
+    await nextTick();
+    expect([text(first!), text(second!)]).toEqual(['Clicks: 1', 'Clicks: 1']);
+    // The second canvas has its own count, which was 0.
+    await click(second!);
+    await nextTick();
+    expect([text(first!), text(second!)]).toEqual(['Clicks: 1', 'Clicks: 1']);
+    await click(second!);
+    await nextTick();
+    expect([text(first!), text(second!)]).toEqual(['Clicks: 2', 'Clicks: 2']);
+    expect(updates.map((update) => update.updatedArgs)).toEqual([{ count: 1 }, { count: 2 }]);
+  });
+
+  it('tells "Reset controls" from an edit that puts the first value back', async () => {
+    const stories = await counterStories();
+    const rendered = await render(stories.A!);
+    const button = rendered.element.querySelector('button')!;
+    const channel = addons.getChannel();
+    channel.on(UPDATE_STORY_ARGS, ({ updatedArgs }) => Object.assign(rendered.args, updatedArgs));
+    await click(button);
+    await nextTick();
+    expect(text(button)).toBe('Clicks: 1');
+
+    // An edit in Controls back to the first value stays.
+    rendered.args.count = 0;
+    await nextTick();
+    expect(text(button)).toBe('Clicks: 0');
+
+    // "Reset controls" gives the arg back to the story.
+    rendered.args.count = 7;
+    await nextTick();
+    channel.emit(RESET_STORY_ARGS, { storyId: rendered.context.id });
+    rendered.args.count = 0;
+    await nextTick();
+    await nextTick();
+    expect(text(button)).toBe('Clicks: 1');
+  });
+
+  it('gives the play function the args of its canvas', async () => {
+    const stories = await counterStories(({ args }) => (args as { onClick: () => void }).onClick());
+    const rendered = await render(stories.A!);
+    await (stories.A!.play as PlayFunction)(rendered.context);
+    await nextTick();
+    expect(text(rendered.element.querySelector('button')!)).toBe('Clicks: 1');
+  });
+
+  it('gives the steps of the play function the args of its canvas too', async () => {
+    const stories = await counterStories(async ({ step }) => {
+      await (step as (label: string, run: PlayFunction) => Promise<void>)('click', ({ args }) =>
+        (args as { onClick: () => void }).onClick()
+      );
+    });
+    const rendered = await render(stories.A!);
+    const step = (_label: string, run: PlayFunction) => run(rendered.context);
+    await (stories.A!.play as PlayFunction)({ ...rendered.context, step });
+    await nextTick();
+    expect(text(rendered.element.querySelector('button')!)).toBe('Clicks: 1');
+  });
+
+  it('shows a value changed in Controls, until the script changes it', async () => {
+    const stories = await counterStories();
+    const rendered = await render(stories.A!);
+    const button = rendered.element.querySelector('button')!;
+    rendered.args.count = 5;
+    rendered.args.label = 'Edited';
+    await nextTick();
+    expect(text(button)).toBe('Edited: 5');
+    await click(button);
+    expect(text(button)).toBe('Edited: 1');
+  });
+
+  it('takes the args of the story a story extends from its canvas too', async () => {
+    const stories = await counterStories();
+    const rendered = await render({
+      ...stories.B!,
+      args: { ...(stories.A!.args as object), label: 'B' },
+    });
+    const button = rendered.element.querySelector('button')!;
+    expect(text(button)).toBe('B: 0');
+    await click(button);
+    expect(text(button)).toBe('B: 1');
   });
 });
 

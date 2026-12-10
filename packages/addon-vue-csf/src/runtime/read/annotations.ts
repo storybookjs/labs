@@ -4,6 +4,7 @@ import { VueCsfExtractionError } from '../errors.ts';
 import { StoryContainer } from '../render/components/story-container.ts';
 import type {
   Annotations,
+  MetaLike,
   PlayFunctionLike,
   StaticInfo,
   StaticStory,
@@ -21,15 +22,11 @@ function camelizeKeys(record: Annotations): Annotations {
   );
 }
 
-/**
- * The annotations of each story, by export name: the props read from its `<Story>`, its `render`
- * and its `play`. A story takes its content, its `as-child` and its play function from the
- * nearest story of its `extend` chain that has one.
- */
 export function storyAnnotations(
   registry: Registry,
   component: Component,
-  info: StaticInfo
+  info: StaticInfo,
+  meta?: MetaLike
 ): Record<string, Annotations> {
   const byExportName = new Map(info.stories.map((story) => [story.exportName, story]));
   const chainOf = (exportName: string) => {
@@ -43,6 +40,8 @@ export function storyAnnotations(
     }
     return chain;
   };
+  const metaArgs = (meta?.input?.args ?? {}) as Record<string, unknown>;
+
   const stories: Record<string, Annotations> = {};
   for (const story of info.stories) {
     const registered = registry.stories.get(story.exportName);
@@ -56,6 +55,10 @@ export function storyAnnotations(
     const content = chain.find((link) => link.slots.length > 0) ?? story;
     const playStory = chain.find((link) => registry.stories.get(link.exportName)?.props.play);
     const asChild = chain.find((link) => link.asChild !== undefined)?.asChild ?? false;
+    const readKeys = chain.flatMap((link) =>
+      Object.keys((registry.stories.get(link.exportName)?.props.args as Annotations) ?? {})
+    );
+
     const {
       name: _name,
       exportName: _exportName,
@@ -78,12 +81,13 @@ export function storyAnnotations(
         asChild,
         contentSlots: content.slots,
         hasTemplate: info.hasTemplate ?? false,
+        chain: chain.map((link) => link.exportName),
+        readKeys,
+        metaArgs,
         args,
         context,
       });
 
-    // A story without a play function of its own or in its chain keeps the meta's, which core
-    // applies: the meta is module-level code and has no instance to run in.
     if (playStory) {
       annotations.play = playOnCanvas(
         registry.stories.get(playStory.exportName)!.props.play as PlayFunctionLike

@@ -2,18 +2,25 @@ import { onBeforeUnmount } from 'vue';
 
 import type { PlayFunctionLike, StoryContextLike } from '../types.ts';
 
-/** The play function of the instance on each canvas, read when the play function runs. */
-export const livePlays: WeakMap<object, () => PlayFunctionLike | undefined> = new WeakMap();
+/** What the instance on each canvas has of its own, read when the play function runs. */
+export interface Canvas {
+  play?: () => PlayFunctionLike | undefined;
+  args?: () => Record<string, unknown>;
+}
+export const canvases: WeakMap<object, Canvas> = new WeakMap();
 
-/** Registers the play function of the instance on a canvas, until it unmounts. Call in `setup()`. */
-export function setLivePlay(
+/** Registers a part of the instance on a canvas, until it unmounts. Call in `setup()`. */
+export function setOnCanvas<Key extends keyof Canvas>(
   context: StoryContextLike,
-  play: () => PlayFunctionLike | undefined
+  key: Key,
+  value: NonNullable<Canvas[Key]>
 ): void {
-  const canvas = context.canvasElement;
-  if (!canvas) return;
-  livePlays.set(canvas, play);
+  const element = context.canvasElement;
+  if (!element) return;
+  const canvas = canvases.get(element) ?? {};
+  canvases.set(element, canvas);
+  canvas[key] = value;
   onBeforeUnmount(() => {
-    if (livePlays.get(canvas) === play) livePlays.delete(canvas);
+    if (canvas[key] === value) delete canvas[key];
   });
 }
