@@ -59,7 +59,9 @@ export function storyExports(options: StoryExportsOptions): string {
     })};`
   );
 
-  lines.push(`const ${ID.stories} = await ${ID.readStories}(${ID.component}, ${ID.info});`);
+  lines.push(
+    `const ${ID.stories} = await ${ID.readStories}(${ID.component}, ${ID.info}, ${ID.meta});`
+  );
 
   for (const story of orderByParents(stories)) {
     const parent = parentOf.get(story);

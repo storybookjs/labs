@@ -4,8 +4,11 @@ export type Annotations = Record<string, unknown>;
 export type StoryContextLike = Record<string, unknown> & {
   id?: string;
   args?: Record<string, unknown>;
+  initialArgs?: Record<string, unknown>;
   component?: Component;
   canvasElement?: object;
+  globals?: Record<string, unknown>;
+  step?: (label: string, play: PlayFunctionLike) => unknown;
 };
 export type PlayFunctionLike = (context: StoryContextLike) => unknown;
 
@@ -31,4 +34,5 @@ export interface StaticInfo {
 
 export interface MetaLike {
   input?: Annotations;
+  preview?: { input?: Annotations; composed?: Annotations };
 }
