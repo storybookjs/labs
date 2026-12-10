@@ -92,6 +92,12 @@ async function renderStory(
     initialArgs,
     args: reactiveArgs,
   };
+  // As Storybook does since 11.0: reading `argTypes` from the story context throws.
+  Object.defineProperty(context, 'argTypes', {
+    get() {
+      throw new Error('`argTypes` is not part of the story context');
+    },
+  });
   const render = annotations.render as (args: Annotations, context: Annotations) => Component;
   const app = createApp({ render: () => h(render(reactiveArgs, context)) });
   app.mount(element);
@@ -685,6 +691,34 @@ describe('live args', () => {
     expect(text(button)).toBe('Edited: 5');
     await click(button);
     expect(text(button)).toBe('Edited: 1');
+  });
+
+  it('leaves an arg to Storybook when the meta or the story maps it', async () => {
+    const Stories = storiesComponent(({ Story }) => [
+      h(Story, { name: 'A', args: { title: 'short', size: 'large' } }),
+      h(Story, {
+        name: 'B',
+        extend: 'A',
+        argTypes: { size: { mapping: { large: 2 } } },
+      }),
+    ]);
+    const stories = await readStories(
+      Stories,
+      {
+        stories: [
+          { exportName: 'A', name: 'A', slots: [] },
+          { exportName: 'B', name: 'B', extend: 'A', slots: [] },
+        ],
+      },
+      { input: { component: Card, argTypes: { title: { mapping: { short: 'Mapped title' } } } } }
+    );
+    // What core passes to render: the mapped values.
+    const { element } = await renderStory(stories.B, {
+      args: { title: 'Mapped title', size: 2 },
+      initialArgs: { title: 'short', size: 'large' },
+    });
+    expect(text(element)).toContain('Mapped title');
+    expect(updates).toEqual([]);
   });
 
   it('takes the args of the story a story extends from its canvas too', async () => {

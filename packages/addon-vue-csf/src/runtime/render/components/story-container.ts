@@ -20,7 +20,7 @@ import {
 
 import { setOnCanvas } from '../canvas.ts';
 import { RENDERER, type RendererState } from '../renderer.ts';
-import { type LiveArgsState, mergeLiveArgs } from '../live-args.ts';
+import { type LiveArgsState, mergeLiveArgs, type MergeLiveArgsOptions } from '../live-args.ts';
 import type { StoryContextLike } from '../../types.ts';
 
 /**
@@ -40,6 +40,8 @@ export const StoryContainer: Component = defineComponent({
     chain: { type: Array as PropType<string[]>, default: () => [] },
     readKeys: { type: Array as PropType<string[]>, default: () => [] },
     metaArgs: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },
+    // The story context has no `argTypes`: these are the ones written in the annotations.
+    argTypes: { type: Object as PropType<MergeLiveArgsOptions['argTypes']>, default: () => ({}) },
     args: { type: Object as PropType<Record<string, unknown>>, required: true },
     context: { type: Object as PropType<StoryContextLike>, required: true },
   },
@@ -61,7 +63,7 @@ export const StoryContainer: Component = defineComponent({
         liveArgs: live,
         readKeys: new Set(props.readKeys),
         metaArgs: props.metaArgs,
-        argTypes: props.context.argTypes,
+        argTypes: props.argTypes,
         globals: props.context.globals,
         resetKeys,
         state,
