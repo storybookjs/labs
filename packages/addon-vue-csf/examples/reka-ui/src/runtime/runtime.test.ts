@@ -255,7 +255,7 @@ describe('rendering', () => {
     expect(text(element.querySelector('h2')!)).toBe('two');
   });
 
-  it('follows the precedence #template > forwarded slots > slot args > <Template> > component', async () => {
+  it('follows the precedence #template > forwarded slots > <Template> > component with its slot args', async () => {
     const Stories = (render: (Story: Component) => VNodeChild[]) =>
       storiesComponent(({ Story, Template }) => [
         ...render(Story),
@@ -303,19 +303,17 @@ describe('rendering', () => {
     const withSlotArg = await renderStory(bare, {
       args: { title: 'T', default: 'slot arg' },
     });
-    expect(text(withSlotArg.element.querySelector('main')!)).toBe('slot arg');
-
-    expect(text((await renderStory(bare, { args: { title: 'T' } })).element)).toBe('template T');
+    expect(text(withSlotArg.element)).toBe('template T');
 
     const noTemplate = await extractOne(
       ({ Story }) => [h(Story, { name: 'A' })],
       [{ exportName: 'A', name: 'A', slots: [] }]
     );
-    expect(
-      text(
-        (await renderStory(noTemplate.A!, { args: { title: 'T' } })).element.querySelector('h2')!
-      )
-    ).toBe('T');
+    const { element } = await renderStory(noTemplate.A!, {
+      args: { title: 'T', default: 'slot arg' },
+    });
+    expect(text(element.querySelector('h2')!)).toBe('T');
+    expect(text(element.querySelector('main')!)).toBe('slot arg');
   });
 
   it('forwards the slots of <Story> together with the slot args, the slots winning', async () => {
