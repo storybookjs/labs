@@ -74,13 +74,18 @@ export function readScript(
   if (!scriptSetup) {
     throw new VueCsfError(filename, 'a stories file needs a `<script setup>` block');
   }
+  for (const lang of [script?.lang, scriptSetup.lang]) {
+    if (lang && lang !== 'js' && lang !== 'ts') {
+      throw new VueCsfError(
+        filename,
+        `\`lang="${lang}"\` is not supported in a stories file: write its scripts in JavaScript or with \`lang="ts"\``
+      );
+    }
+  }
   const parse = (content: string, lang: string | undefined) =>
     babelParse(content, {
       sourceType: 'module',
-      plugins:
-        lang === 'ts' || lang === 'tsx'
-          ? ['typescript', ...(lang === 'tsx' ? ['jsx' as const] : [])]
-          : [],
+      plugins: lang === 'ts' ? ['typescript'] : [],
     }).program.body;
 
   const scriptBody = script ? parse(script.content, script.lang) : [];
@@ -164,7 +169,7 @@ function checkGeneratedNames(
 }
 
 /** The value bindings a top-level statement declares (not imports, types or `declare`s). */
-function declaredValueNames(statement: Statement): string[] {
+export function declaredValueNames(statement: Statement): string[] {
   const target =
     statement.type === 'ExportNamedDeclaration' && statement.declaration
       ? statement.declaration

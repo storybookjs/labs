@@ -22,6 +22,10 @@ export const pluginContext: {
 export const storiesFile = (name: string): string =>
   `<script setup>\nimport preview from '#.storybook/preview';\nconst { Story } = preview.meta({});\n</script>\n<template><Story name="${name}" /></template>\n`;
 
+/** The main module `@vitejs/plugin-vue` makes of a stories file in a build. */
+export const mainModule = (file: string): string =>
+  `import _sfc_main from "${file}?vue&type=script&setup=true";\nexport default _sfc_main;\n`;
+
 /** Module ids the plugins must leave alone. */
 export const otherModules = (file: string): string[] => [
   `${file}?raw`,
