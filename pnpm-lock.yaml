@@ -115,6 +115,9 @@ importers:
       '@vitejs/plugin-vue':
         specifier: 6.0.10
         version: 6.0.10(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@7.0.2))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.97.3)(terser@5.51.2)(typescript@7.0.2)(vue-tsc@3.3.13(typescript@7.0.2))(yaml@2.9.1))(vue@3.5.43(typescript@7.0.2))
+      '@vue/compiler-dom':
+        specifier: 3.5.43
+        version: 3.5.43
       storybook:
         specifier: 11.0.0-beta.1
         version: 11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0)(vite-plus@1.4.0(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(@volar/typescript@2.4.28(typescript@7.0.2))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.64.1)(sass@1.97.3)(svelte@5.57.3)(terser@5.51.2)(typescript@7.0.2)(vue-tsc@3.3.13(typescript@7.0.2))(yaml@2.9.1))
@@ -151,7 +154,7 @@ importers:
         version: 11.0.0-beta.1(@vitest/browser-playwright@5.0.5)(@vitest/browser@5.0.5(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@5.9.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.97.3)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.13(typescript@5.9.3))(yaml@2.9.1))(vitest@5.0.5))(react@19.3.0)(storybook@11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0))(vitest@5.0.5)
       '@storybook/addon-vue-csf':
         specifier: workspace:*
-        version: file:packages/addon-vue-csf(@oxc-project/types@0.156.0)(@storybook/vue3@11.0.0-beta.1(storybook@11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0))(typescript@5.9.3)(vue@3.5.43(typescript@5.9.3)))(@vitejs/plugin-vue@6.0.10(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@5.9.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.97.3)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.13(typescript@5.9.3))(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3)))(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@5.9.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.97.3)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.13(typescript@5.9.3))(yaml@2.9.1))(esbuild@0.28.2)(oxc-parser@0.155.0)(rolldown@1.2.15)(rollup@4.65.0)(storybook@11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0))(vue@3.5.43(typescript@5.9.3))
+        version: file:packages/addon-vue-csf(@oxc-project/types@0.156.0)(@storybook/vue3@11.0.0-beta.1(storybook@11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0))(typescript@5.9.3)(vue@3.5.43(typescript@5.9.3)))(@vitejs/plugin-vue@6.0.10(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@5.9.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.97.3)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.13(typescript@5.9.3))(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3)))(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@5.9.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.97.3)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.13(typescript@5.9.3))(yaml@2.9.1))(@vue/compiler-dom@3.5.44)(esbuild@0.28.2)(oxc-parser@0.155.0)(rolldown@1.2.15)(rollup@4.65.0)(storybook@11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0))(vue@3.5.43(typescript@5.9.3))
       '@storybook/vue3':
         specifier: 11.0.0-beta.1
         version: 11.0.0-beta.1(storybook@11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0))(typescript@5.9.3)(vue@3.5.43(typescript@5.9.3))
@@ -3627,6 +3630,7 @@ packages:
     peerDependencies:
       '@storybook/vue3': ^11.0.0-beta.1 || >=11.1.0-0 <12.0.0-0
       '@vitejs/plugin-vue': ^5.2.0 || ^6.0.0
+      '@vue/compiler-dom': ^3.5.0
       storybook: ^11.0.0-beta.1 || >=11.1.0-0 <12.0.0-0
       vite: ^6.3.0 || ^7.0.0 || ^8.0.0
       vue: ^3.5.0
@@ -9354,7 +9358,7 @@ snapshots:
     dependencies:
       '@dxup/unimport': 0.1.2
       '@nuxt/kit': 4.6.2(@nuxt/schema@4.6.2)(confbox@0.3.1)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.3)(mlly@1.8.2)(oxc-parser@0.133.0)(rolldown@1.2.15)(unplugin@3.4.0(esbuild@0.28.2)(rolldown@1.2.15)(rollup@4.65.0)(vite@8.3.5(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.97.3)(terser@5.51.2)(yaml@2.9.1)))
-      '@vue/compiler-dom': 3.5.44
+      '@vue/compiler-dom': 3.5.43
       chokidar: 5.0.0
       knitwork: 1.3.0
       magic-string: 1.4.3
@@ -11627,10 +11631,11 @@ snapshots:
     transitivePeerDependencies:
       - react
 
-  '@storybook/addon-vue-csf@file:packages/addon-vue-csf(@oxc-project/types@0.156.0)(@storybook/vue3@11.0.0-beta.1(storybook@11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0))(typescript@5.9.3)(vue@3.5.43(typescript@5.9.3)))(@vitejs/plugin-vue@6.0.10(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@5.9.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.97.3)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.13(typescript@5.9.3))(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3)))(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@5.9.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.97.3)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.13(typescript@5.9.3))(yaml@2.9.1))(esbuild@0.28.2)(oxc-parser@0.155.0)(rolldown@1.2.15)(rollup@4.65.0)(storybook@11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0))(vue@3.5.43(typescript@5.9.3))':
+  '@storybook/addon-vue-csf@file:packages/addon-vue-csf(@oxc-project/types@0.156.0)(@storybook/vue3@11.0.0-beta.1(storybook@11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0))(typescript@5.9.3)(vue@3.5.43(typescript@5.9.3)))(@vitejs/plugin-vue@6.0.10(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@5.9.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.97.3)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.13(typescript@5.9.3))(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3)))(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@5.9.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.97.3)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.13(typescript@5.9.3))(yaml@2.9.1))(@vue/compiler-dom@3.5.44)(esbuild@0.28.2)(oxc-parser@0.155.0)(rolldown@1.2.15)(rollup@4.65.0)(storybook@11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0))(vue@3.5.43(typescript@5.9.3))':
     dependencies:
       '@storybook/vue3': 11.0.0-beta.1(storybook@11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0))(typescript@5.9.3)(vue@3.5.43(typescript@5.9.3))
       '@vitejs/plugin-vue': 6.0.10(@voidzero-dev/vite-plus-core@1.4.0(@types/node@26.6.5)(@volar/typescript@2.4.28(typescript@5.9.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.97.3)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.13(typescript@5.9.3))(yaml@2.9.1))(vue@3.5.43(typescript@5.9.3))
+      '@vue/compiler-dom': 3.5.44
       mlly: 1.8.2
       ohash: 2.0.12
       oxc-walker: 1.1.1(@oxc-project/types@0.156.0)(oxc-parser@0.155.0)(rolldown@1.2.15)
@@ -11895,7 +11900,7 @@ snapshots:
     dependencies:
       '@storybook/global': 5.0.0
       '@types/pug': 2.0.10
-      '@vue/compiler-dom': 3.5.44
+      '@vue/compiler-dom': 3.5.43
       '@vue/language-core': 3.3.13
       storybook: 11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0)(vite-plus@1.4.0(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(@volar/typescript@2.4.28(typescript@7.0.2))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.64.1)(sass@1.97.3)(svelte@5.57.3)(terser@5.51.2)(typescript@7.0.2)(vue-tsc@3.3.13(typescript@7.0.2))(yaml@2.9.1))
       type-fest: 5.10.0
@@ -11909,7 +11914,7 @@ snapshots:
     dependencies:
       '@storybook/global': 5.0.0
       '@types/pug': 2.0.10
-      '@vue/compiler-dom': 3.5.44
+      '@vue/compiler-dom': 3.5.43
       '@vue/language-core': 3.3.13
       storybook: 11.0.0-beta.1(@types/react@19.3.0)(react@19.3.0)(vite-plus@1.4.0(@types/node@26.6.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(@volar/typescript@2.4.28(typescript@7.0.2))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.64.1)(sass@1.97.3)(svelte@5.57.3)(terser@5.51.2)(typescript@7.0.2)(vue-tsc@3.3.13(typescript@7.0.2))(yaml@2.9.1))
       type-fest: 5.10.0
@@ -11923,7 +11928,7 @@ snapshots:
     dependencies:
       '@storybook/global': 5.0.0
       '@types/pug': 2.0.10
-      '@vue/compiler-dom': 3.5.44
+      '@vue/compiler-dom': 3.5.43
       '@vue/language-core': 3.3.13
       storybook: https://pkg.pr.new/storybook@5170f92(@types/react@19.3.0)(react@19.3.0)(vite-plus@1.4.0(@types/node@22.20.5)(@vitest/browser-playwright@5.0.5)(@vitest/ui@5.0.5)(@volar/typescript@2.4.28(typescript@5.9.3))(@vue/language-core@3.3.13)(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.64.1)(sass@1.97.3)(svelte@5.57.3)(terser@5.51.2)(typescript@5.9.3)(vue-tsc@3.3.13(typescript@5.9.3))(yaml@2.9.1))
       type-fest: 5.10.0
@@ -12951,7 +12956,7 @@ snapshots:
   '@vue/language-core@3.3.13':
     dependencies:
       '@volar/language-core': 2.4.28
-      '@vue/compiler-dom': 3.5.44
+      '@vue/compiler-dom': 3.5.43
       '@vue/shared': 3.5.44
       alien-signals: 3.2.1
       muggle-string: 0.4.1
@@ -18036,7 +18041,7 @@ snapshots:
     dependencies:
       '@babel/parser': 7.29.11
       '@babel/types': 7.29.11
-      '@vue/compiler-dom': 3.5.44
+      '@vue/compiler-dom': 3.5.43
       '@vue/compiler-sfc': 3.5.44
       ast-types: 0.16.3
       esm-resolve: 1.0.11
@@ -18052,7 +18057,7 @@ snapshots:
     dependencies:
       '@babel/parser': 7.29.11
       '@babel/types': 7.29.11
-      '@vue/compiler-dom': 3.5.44
+      '@vue/compiler-dom': 3.5.43
       '@vue/compiler-sfc': 3.5.44
       ast-types: 0.16.3
       esm-resolve: 1.0.11
@@ -18068,7 +18073,7 @@ snapshots:
     dependencies:
       '@babel/parser': 7.29.11
       '@babel/types': 7.29.11
-      '@vue/compiler-dom': 3.5.44
+      '@vue/compiler-dom': 3.5.43
       '@vue/compiler-sfc': 3.5.44
       ast-types: 0.16.3
       esm-resolve: 1.0.11

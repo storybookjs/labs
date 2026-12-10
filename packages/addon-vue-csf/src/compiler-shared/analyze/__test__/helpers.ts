@@ -9,3 +9,6 @@ export const metaScript = `import preview from '#.storybook/preview';\nconst { S
 
 export const analyze = (source: string): ReturnType<typeof analyzeVueCsf> =>
   analyzeVueCsf(source, 'a.stories.vue');
+
+export const exportNames = (source: string): string[] =>
+  analyze(source).stories.map((story) => story.exportName);
