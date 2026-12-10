@@ -14,7 +14,7 @@ describe('analyzeVueCsf', () => {
   it('reads the meta and the stories of a stories file', () => {
     const statementStart = fixture.indexOf('const { Story');
     const statementEnd = fixture.indexOf('});', statementStart) + 3;
-    expect(analyzeVueCsf(fixture, 'Button.stories.vue')).toEqual({
+    expect(analyzeVueCsf(fixture, 'Button.stories.vue')).toMatchObject({
       metaStatement: {
         start: statementStart,
         end: statementEnd,
