@@ -17,6 +17,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./dist/index.mjs",
+    "./preset": "./dist/preset.mjs",
     "./package.json": "./package.json"
   },
   "publishConfig": {
