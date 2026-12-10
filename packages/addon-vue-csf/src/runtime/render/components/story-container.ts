@@ -15,6 +15,7 @@ export const StoryContainer: Component = defineComponent({
     contentExportName: { type: String, required: true },
     playExportName: String,
     asChild: Boolean,
+    contentSlots: { type: Array as PropType<string[]>, default: () => [] },
     hasTemplate: Boolean,
     args: { type: Object as PropType<Record<string, unknown>>, required: true },
     context: { type: Object as PropType<StoryContextLike>, required: true },

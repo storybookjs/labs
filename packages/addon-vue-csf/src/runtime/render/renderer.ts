@@ -9,6 +9,8 @@ export interface RendererState {
     contentExportName: string;
     playExportName?: string;
     asChild: boolean;
+    /** The slots written on the `<Story>` that holds the content. */
+    contentSlots: string[];
     hasTemplate: boolean;
     args: Record<string, unknown>;
     context: StoryContextLike;
