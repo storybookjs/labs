@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite';
-import { isPluginDisabled } from '../self-guard';
+import { isRunningInVitePlugin } from '../self-guard';
 
 interface Options {
   base: string;
@@ -11,7 +11,7 @@ export function minimalDevtoolsDock(options: Options): Plugin {
     apply: 'serve',
     devtools: {
       setup(context) {
-        if (isPluginDisabled()) return;
+        if (!isRunningInVitePlugin()) return;
         context.docks.register({
           type: 'iframe',
           id: 'storybook',
