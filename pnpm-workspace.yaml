@@ -7,18 +7,18 @@ cleanupUnusedCatalogs: true
 
 catalogs:
   dev:
-    '@changesets/changelog-github': ^1.0.1
-    '@changesets/cli': ^3.0.3
-    '@changesets/parse': ^1.0.0
-    '@clack/prompts': ^1.8.1
-    '@types/node': ^26.6.5
+    '@changesets/changelog-github': ^2.0.1
+    '@changesets/cli': ^3.1.0
+    '@changesets/parse': ^1.1.0
+    '@clack/prompts': ^1.9.0
+    '@types/node': ^26.6.11
     '@types/semver': ^7.8.0
-    pkg-pr-new: ^0.0.92
-    semver: ^7.8.5
+    pkg-pr-new: ^0.0.95
+    semver: ^7.8.6
     typescript: ^7.0.2
     # Vite+ core, for packages that build or test with `vp`.
     vite: npm:@voidzero-dev/vite-plus-core@1.4.0
-    vite-plus: 1.4.0
+    vite-plus: 1.9.0
 
 # The nuxt-storybook canary's `^11.0.0-alpha.5` ranges would pull a second Storybook from npm.
 overrides:
