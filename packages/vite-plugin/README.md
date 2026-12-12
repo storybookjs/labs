@@ -23,6 +23,7 @@ import {
 const storybookOptions: experimental_VitePluginUserOptions = {
   configDir: '.storybook',
   base: '/__storybook',
+  devtools: true,
 };
 
 export default defineConfig({
@@ -192,6 +193,7 @@ no effect. Run `storybook build` for the static Storybook.
 | `outputDir`    | `./storybook-static` | Static output from `vite build --mode storybook`, resolved against Vite's project root. Absolute paths are accepted.                                                                                                                                                                  |
 | `base`         | `/__storybook`       | Embedded dev mount path. Whitespace is trimmed, a leading slash is added, and trailing slashes are removed; `storybook/` becomes `/storybook`. `/` or an empty value mounts at the root. Dedicated mode always uses `/`.                                                              |
 | `buildWithApp` | `false`              | `true` also builds the static Storybook during `vite build`, into `<build.outDir>/<base>`. `{ outputDir }` writes it elsewhere, resolved against Vite's project root. See [Building Storybook with the app](#building-storybook-with-the-app). Not supported with Angular or Next.js. |
+| `devtools`     | `true`               | Adds a Storybook dock to [Vite DevTools](https://github.com/vitejs/devtools) that opens the embedded Storybook. Require Vite Devtools 0.9.2+                                                                                                                                          |
 
 Storybook's configuration, static assets, addons, manager, story index, and preview continue
 to be handled by its own builders and presets. Dev addon bundles use Storybook's cache, not

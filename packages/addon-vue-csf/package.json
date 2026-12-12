@@ -1,7 +1,6 @@
 {
   "name": "@storybook/addon-vue-csf",
   "version": "0.0.0",
-  "private": true,
   "description": "Write Storybook stories for Vue as single-file components",
   "license": "MIT",
   "repository": {

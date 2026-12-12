@@ -1,5 +1,13 @@
 # @storybook/vite-plugin
 
+## 0.4.0
+
+### Minor Changes
+
+- [#52](https://github.com/storybookjs/labs/pull/52) [`4d3b172`](https://github.com/storybookjs/labs/commit/4d3b172e88f55451049577e17493292b801abbc3) Thanks [@huang-julien](https://github.com/huang-julien)! - Add a `buildWithApp` option that builds the static Storybook during the app's production build. `true` writes it inside the app's output at the mount path (`dist/__storybook` by default), so one deployment serves the app and Storybook at the same URLs as the dev server; `{ outputDir }` writes it elsewhere for frameworks that assemble their own output, such as Nuxt. Not supported with Angular or Next.js, whose production builds do not run through Vite.
+
+- [#51](https://github.com/storybookjs/labs/pull/51) [`c8df7cc`](https://github.com/storybookjs/labs/commit/c8df7ccda73e2937faeb576dabc026790f888d86) Thanks [@huang-julien](https://github.com/huang-julien)! - Add a Storybook dock to Vite DevTools, which opens Storybook in an iframe at the plugin's `base` path. It is on by default; Is buggy with vite-devtools <= 0.9.1
+
 ## 0.3.0
 
 ### Minor Changes

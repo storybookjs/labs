@@ -1,6 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "types": ["@vitejs/devtools"],
     "declaration": true,
     "isolatedDeclarations": true,
     // Destructures `getBuilders()` tuples, which this flag would type as possibly undefined.
