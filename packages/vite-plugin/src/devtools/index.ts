@@ -11,7 +11,7 @@ export function minimalDevtoolsDock(options: Options): Plugin {
     apply: 'serve',
     devtools: {
       setup(context) {
-        if (!isRunningInVitePlugin()) return;
+        if (isRunningInVitePlugin()) return;
         context.docks.register({
           type: 'iframe',
           id: 'storybook',
