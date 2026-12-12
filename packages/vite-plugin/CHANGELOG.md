@@ -1,5 +1,11 @@
 # @storybook/vite-plugin
 
+## 0.4.1
+
+### Patch Changes
+
+- [#72](https://github.com/storybookjs/labs/pull/72) [`914ac3e`](https://github.com/storybookjs/labs/commit/914ac3ebaf8feb9e320aca5bab1ed3d418a9fac4) Thanks [@huang-julien](https://github.com/huang-julien)! - Fix the devtools not showing up by inverting the skip conditions
+
 ## 0.4.0
 
 ### Minor Changes
