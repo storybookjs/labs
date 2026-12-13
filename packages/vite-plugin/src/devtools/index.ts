@@ -16,7 +16,7 @@ export function minimalDevtoolsDock(options: Options): Plugin {
           type: 'iframe',
           id: 'storybook',
           title: 'Storybook',
-          icon: 'logos:storybook-icon',
+          icon: 'simple-icons:storybook',
           url: options.base,
         });
       },
