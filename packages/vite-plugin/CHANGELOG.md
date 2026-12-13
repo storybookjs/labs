@@ -1,5 +1,11 @@
 # @storybook/vite-plugin
 
+## 0.4.2
+
+### Patch Changes
+
+- [#74](https://github.com/storybookjs/labs/pull/74) [`eb86076`](https://github.com/storybookjs/labs/commit/eb860769e17254e7b47ff71031a9b5f7ac1a8186) Thanks [@huang-julien](https://github.com/huang-julien)! - use simple-icons due to iconify using DOMPurify
+
 ## 0.4.1
 
 ### Patch Changes
