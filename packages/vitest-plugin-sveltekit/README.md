@@ -20,7 +20,7 @@ To see it in use, open the [example app](https://vitest-plugin-sveltekit.netlify
 Requirements:
 
 - Node 22.19 or later
-- `@sveltejs/kit` 3.2.0 exactly, with the [patch](#sveltekit-patch)
+- `@sveltejs/kit` 3.5.2 or 3.5.3, with the [patch](#sveltekit-patch)
 - Svelte 5.57 or later
 - Vite 8
 - `storybook` 11 (alpha). It is a required peer dependency, also when you use only Vitest.
@@ -720,27 +720,84 @@ the `$app/state` and `$app/navigation` mocks of `@storybook/sveltekit`.
 ## SvelteKit patch
 
 The plugin uses entries that a proposed change to SvelteKit adds for tools like this one. Until
-SvelteKit releases them, use the patch from this repository. The patch is for one SvelteKit
-version, so pin that version exactly. With a range such as `^3.2.0`, your lockfile can keep
-another version, and then pnpm applies no patch.
+SvelteKit releases them, use the patch from this repository. One patch file works for SvelteKit
+3.5.2 and 3.5.3. pnpm applies it only to those versions, so pin one of them exactly. With a range
+such as `^3.5.2`, your lockfile can get another version, and then pnpm applies no patch.
 
-1. Pin `"@sveltejs/kit": "3.2.0"` in the `devDependencies` of `package.json`.
+1. Pin `"@sveltejs/kit": "3.5.3"` (or `"3.5.2"`) in the `devDependencies` of `package.json`.
 2. Copy
-   [`patches/@sveltejs__kit@3.2.0.patch`](https://github.com/storybookjs/labs/blob/main/patches/@sveltejs__kit@3.2.0.patch)
+   [`patches/@sveltejs__kit@3.5.3.patch`](https://github.com/storybookjs/labs/blob/main/patches/@sveltejs__kit@3.5.3.patch)
    to the `patches/` folder of your project.
-3. Add it to `pnpm-workspace.yaml`. If you set `minimumReleaseAge`, also exclude SvelteKit until
-   the version is old enough:
+3. Add it to `pnpm-workspace.yaml`. The key is a version range, so the same file patches both
+   versions. If you set `minimumReleaseAge`, also exclude your SvelteKit version until it is old
+   enough:
 
    ```yaml
    patchedDependencies:
-     '@sveltejs/kit@3.2.0': patches/@sveltejs__kit@3.2.0.patch
+     '@sveltejs/kit@>=3.5.2 <=3.5.3': patches/@sveltejs__kit@3.5.3.patch
    minimumReleaseAgeExclude:
-     - '@sveltejs/kit@3.2.0'
+     - '@sveltejs/kit@3.5.3'
    ```
 
-4. Run `pnpm install`. With npm or yarn, apply the same file with `patch-package`.
+4. Run `pnpm install`.
+
+With npm or yarn, use [`patch-package`](https://github.com/ds300/patch-package). It needs the
+paths from the project root and its own file name, so convert the file first:
+
+```sh
+sed -E -e 's#^diff --git a/([^ ]+) b/#diff --git a/node_modules/@sveltejs/kit/\1 b/node_modules/@sveltejs/kit/#' \
+  -e 's#^(---|\+\+\+) ([ab])/#\1 \2/node_modules/@sveltejs/kit/#' \
+  @sveltejs__kit@3.5.3.patch > patches/@sveltejs+kit+3.5.3.patch
+```
+
+`patch-package` has no version ranges. On SvelteKit 3.5.2 it applies the 3.5.3 file and shows a
+warning about the version.
 
 ## Development
 
 From the repository root, run `pnpm --filter vitest-plugin-sveltekit build`. Then see
 [`examples/kit-app`](./examples/kit-app/README.md) for the example app and its tests.
+
+### Update the SvelteKit patch
+
+The patch is two pull requests to SvelteKit, applied to a published Kit version:
+
+- PR A, [sveltejs/kit#17742](https://github.com/sveltejs/kit/pull/17742), branch
+  `remote-client-env`: `@sveltejs/kit/internal/client`, `internal/remote-client` and
+  `internal/remote-server`.
+- PR B, [sveltejs/kit#17741](https://github.com/sveltejs/kit/pull/17741), branch
+  `with-request-event`: `withRequestEvent` in `$app/server`.
+
+`scripts/kit-patch.ts` builds the patch. You need a clone of Kit with both branches and the
+upstream `main`:
+
+```sh
+git -C ../kit fetch origin
+git -C ../kit fetch upstream
+pnpm kit-patch 3.5.3 --kit-repo ../kit --also 3.5.2
+```
+
+The script does these steps:
+
+1. It downloads `@sveltejs/kit@3.5.3` from npm.
+2. It takes the diff of each branch against its merge base with `upstream/main`. It keeps only the
+   files that the npm package has: `src` (without tests) and `types`.
+3. It applies PR A, then PR B. If a hunk does not apply, the script lists each failed hunk and
+   stops. Then merge `upstream/main` into the branch and try again.
+4. It applies the `package.json` change of each PR as JSON: it adds, changes or removes the same
+   keys. A text diff does not apply, because pnpm rewrites `package.json` when it publishes Kit.
+5. It writes `patches/@sveltejs__kit@3.5.3.patch`, in the format of `pnpm patch-commit`.
+6. With `--also`, it checks that the new file applies to those Kit versions too.
+
+Options: `--remote-client-env <ref>` and `--with-request-event <ref>` (the defaults are
+`origin/<branch>`), `--upstream <ref>` and `--out <file>`. The script does not fetch.
+
+Then update these:
+
+- `patchedDependencies` and `minimumReleaseAgeExclude` in `pnpm-workspace.yaml`. If one file covers
+  more than one version, use a version range as the key.
+- The Kit version in `package.json` (`peerDependencies` and `devDependencies`) and in
+  `examples/kit-app/package.json`.
+- The [SvelteKit patch](#sveltekit-patch) section and the requirements.
+
+Run `pnpm install`, then the package and example tests.
