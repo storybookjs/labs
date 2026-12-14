@@ -37,6 +37,39 @@ describe('vitestPluginSvelteKit', () => {
     expect(transform(plugin, 'export const a = 1;', `${root}/src/a.remote.ts`)).toBeUndefined();
   });
 
+  describe('SvelteKit build constants', () => {
+    type ConfigHook = (
+      config: object,
+      env: { command: 'build' | 'serve' }
+    ) => { define?: Record<string, string> };
+    const configHook = (config: object, command: 'build' | 'serve') =>
+      (vitestPluginSvelteKit().config as ConfigHook)({ root, ...config }, { command });
+
+    it('defines them in a build, where `vite-plugin-sveltekit-compile` is gone', () => {
+      vi.stubEnv('STORYBOOK', 'true');
+      expect(configHook({}, 'build').define).toEqual({
+        __SVELTEKIT_HAS_SERVER_LOAD__: 'true',
+        __SVELTEKIT_HAS_UNIVERSAL_LOAD__: 'true',
+        __SVELTEKIT_HAS_REROUTE__: 'true',
+      });
+    });
+
+    it('keeps the values in the config', () => {
+      vi.stubEnv('STORYBOOK', 'true');
+      const define = configHook({ define: { __SVELTEKIT_HAS_REROUTE__: 'false' } }, 'build').define;
+      expect(define).not.toHaveProperty('__SVELTEKIT_HAS_REROUTE__');
+      expect(define).toHaveProperty('__SVELTEKIT_HAS_UNIVERSAL_LOAD__', 'true');
+    });
+
+    it('leaves dev to SvelteKit, and a build without the plugin alone', () => {
+      vi.stubEnv('STORYBOOK', 'true');
+      expect(configHook({}, 'serve').define).toBeUndefined();
+      vi.stubEnv('STORYBOOK', '');
+      vi.stubEnv('VITEST', '');
+      expect(configHook({ plugins: [] }, 'build').define).toBeUndefined();
+    });
+  });
+
   it('in Vitest, keeps the remote plugin out of the browser and removes the app plugins', () => {
     vi.stubEnv('VITEST', 'true');
     const remote = named('vite-plugin-sveltekit-remote');
@@ -291,14 +324,21 @@ describe('vitestPluginSvelteKit', () => {
     });
 
     const fixture = path.resolve(import.meta.dirname, '../test/fixtures/server-deps');
-    type ConfigHook = (config: object) => { optimizeDeps: { include: string[] } };
+    type ConfigHook = (
+      config: object,
+      env: { command: 'serve' }
+    ) => { optimizeDeps: { include: string[] } };
+    const serve = { command: 'serve' } as const;
 
     it('pre-bundles the packages the server code imports', () => {
       const plugin = vitestPluginSvelteKit({ server: true });
-      const config = (plugin.config as ConfigHook)({
-        root: fixture,
-        optimizeDeps: { exclude: ['pkg-e'] },
-      });
+      const config = (plugin.config as ConfigHook)(
+        {
+          root: fixture,
+          optimizeDeps: { exclude: ['pkg-e'] },
+        },
+        serve
+      );
 
       expect(config.optimizeDeps.include).toEqual(
         expect.arrayContaining(['pkg-a', 'pkg-b/sub', 'pkg-d/count', 'pkg-hooks'])
@@ -309,7 +349,10 @@ describe('vitestPluginSvelteKit', () => {
     it('does not walk the server code when the plugin is off', () => {
       vi.stubEnv('VITEST', '');
       const plugin = vitestPluginSvelteKit({ server: true });
-      const config = (plugin.config as ConfigHook)({ root: fixture, plugins: [named('vite:x')] });
+      const config = (plugin.config as ConfigHook)(
+        { root: fixture, plugins: [named('vite:x')] },
+        serve
+      );
 
       expect(config.optimizeDeps.include).not.toContain('pkg-a');
     });
@@ -317,10 +360,13 @@ describe('vitestPluginSvelteKit', () => {
     it('detects Storybook from the plugins in the config', () => {
       vi.stubEnv('VITEST', '');
       const plugin = vitestPluginSvelteKit({ server: true });
-      const config = (plugin.config as ConfigHook)({
-        root: fixture,
-        plugins: [[named('storybook:sveltekit-mock-modules')], false],
-      });
+      const config = (plugin.config as ConfigHook)(
+        {
+          root: fixture,
+          plugins: [[named('storybook:sveltekit-mock-modules')], false],
+        },
+        serve
+      );
 
       expect(config.optimizeDeps.include).toContain('pkg-a');
     });
