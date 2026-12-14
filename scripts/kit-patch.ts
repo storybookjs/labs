@@ -78,6 +78,8 @@ function main(): void {
     const ref = values[pr.option];
     const head = git(repo, ['rev-parse', '--verify', `${ref}^{commit}`]).trim();
     const base = git(repo, ['merge-base', head, values.upstream]).trim();
+    const what = `${pr.name} (${ref} at ${head.slice(0, 12)})`;
+    const manifestChanged = applyManifest(repo, base, head, patched, what);
     const diff = git(repo, [
       'diff',
       '--no-color',
@@ -88,12 +90,14 @@ function main(): void {
       '--',
       ...files,
     ]);
-    if (!diff.trim()) {
-      throw new Failure(`${pr.name} (${ref}) changes no published file of @sveltejs/kit.`);
+    if (!diff.trim() && !manifestChanged) {
+      throw new Failure(`${what} changes no published file of @sveltejs/kit.`);
     }
-    const diffFile = join(work, `${pr.option}.diff`);
-    writeFileSync(diffFile, diff);
-    apply(diffFile, patched, `${pr.name} (${ref} at ${head.slice(0, 12)})`, work);
+    if (diff.trim()) {
+      const diffFile = join(work, `${pr.option}.diff`);
+      writeFileSync(diffFile, diff);
+      apply(diffFile, patched, what, work);
+    }
     return { ...pr, ref, head, base };
   });
 
@@ -103,8 +107,8 @@ function main(): void {
     `Made by scripts/kit-patch.ts in https://github.com/storybookjs/labs. Each PR is its diff`,
     `against its merge base with ${values.upstream}:`,
     ...applied.map(
-      ({ name, url, ref, head, base }) =>
-        `- ${name}: ${url}, ${ref} at ${head.slice(0, 12)}, merge base ${base.slice(0, 12)}`
+      ({ name, url, option, head, base }) =>
+        `- ${name}: ${url}, branch ${option} at ${head.slice(0, 12)} (merge base ${base.slice(0, 12)})`
     ),
     '',
     '',
@@ -142,21 +146,103 @@ function unpack(version: string, work: string): string {
 
 /**
  * Git pathspecs for the files the published package has: its `files` field, as in
- * `["src", "!src/**\/*.spec.js", "types"]`, plus `package.json`. Tests and fixtures stay out.
+ * `["src", "!src/**\/*.spec.js", "types"]`. Tests and fixtures stay out. `package.json` is not
+ * here: see `applyManifest`.
  */
 function packageFiles(dir: string): string[] {
   const { files } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as {
     files: string[];
   };
   const inPackage = (file: string) => `${KIT_PACKAGE_DIR}/${file}`;
-  return [
-    inPackage('package.json'),
-    ...files.flatMap((entry) => {
-      if (!entry.startsWith('!')) return [inPackage(entry)];
-      const pattern = inPackage(entry.slice(1));
-      return [`:(exclude,glob)${pattern}`, `:(exclude,glob)${pattern}/**`];
-    }),
-  ];
+  return files.flatMap((entry) => {
+    if (!entry.startsWith('!')) return [inPackage(entry)];
+    const pattern = inPackage(entry.slice(1));
+    return [`:(exclude,glob)${pattern}`, `:(exclude,glob)${pattern}/**`];
+  });
+}
+
+type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+type JsonObject = { [key: string]: Json };
+
+/**
+ * Applies a PR's `package.json` change to the published one. pnpm rewrites `package.json` when it
+ * publishes (indentation, key order, catalog versions), so a text diff from the repository does
+ * not apply. This takes the keys the PR adds, changes or removes, and makes the same change in
+ * the published file. A key the PR changes must have the same value in the published file as in
+ * the repository before the PR; otherwise it stops. Returns whether the PR changes the file.
+ */
+function applyManifest(repo: string, base: string, head: string, dir: string, what: string) {
+  const show = (commit: string) =>
+    JSON.parse(git(repo, ['show', `${commit}:${KIT_PACKAGE_DIR}/package.json`])) as JsonObject;
+  const before = show(base);
+  const after = show(head);
+  if (same(before, after)) return false;
+
+  const file = join(dir, 'package.json');
+  const text = readFileSync(file, 'utf8');
+  const published = JSON.parse(text) as JsonObject;
+  const conflicts: string[] = [];
+  const merged = mergeJson(published, before, after, 'package.json', conflicts);
+  if (conflicts.length > 0) {
+    throw new Failure(
+      [
+        `${what} does not apply: the published package.json differs where the PR changes it:`,
+        ...conflicts.map((path) => `  ${path}`),
+      ].join('\n')
+    );
+  }
+  const indent = /^([ \t]+)"/m.exec(text)?.[1] ?? '  ';
+  writeFileSync(file, JSON.stringify(merged, null, indent) + (text.endsWith('\n') ? '\n' : ''));
+  return true;
+}
+
+/** `published` with the change from `before` to `after`. Keeps the key order of `published`. */
+function mergeJson(
+  published: JsonObject,
+  before: JsonObject,
+  after: JsonObject,
+  path: string,
+  conflicts: string[]
+): JsonObject {
+  const entries: [string, Json][] = [];
+  for (const [key, value] of Object.entries(published)) {
+    const at = `${path} > ${key}`;
+    const inBefore = Object.hasOwn(before, key);
+    const inAfter = Object.hasOwn(after, key);
+    if (!inBefore && !inAfter) {
+      entries.push([key, value]);
+    } else if (inBefore && inAfter && same(before[key]!, after[key]!)) {
+      entries.push([key, value]);
+    } else if (isObject(value) && isObject(before[key]) && isObject(after[key])) {
+      entries.push([key, mergeJson(value, before[key], after[key], at, conflicts)]);
+    } else if (!inBefore || !same(value, before[key]!)) {
+      conflicts.push(at);
+    } else if (inAfter) {
+      entries.push([key, after[key]!]);
+    }
+    // Else the PR removes the key.
+  }
+  // Keys the PR adds go after the key that comes before them in the PR.
+  const afterKeys = Object.keys(after);
+  afterKeys.forEach((key, index) => {
+    if (Object.hasOwn(published, key)) return;
+    if (Object.hasOwn(before, key)) {
+      conflicts.push(`${path} > ${key}`);
+      return;
+    }
+    const previous = afterKeys.slice(0, index).findLast((k) => entries.some(([e]) => e === k));
+    const position = previous ? entries.findIndex(([e]) => e === previous) + 1 : 0;
+    entries.splice(position, 0, [key, after[key]!]);
+  });
+  return Object.fromEntries(entries);
+}
+
+function isObject(value: Json | undefined): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function same(a: Json, b: Json): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 /**
@@ -227,10 +313,16 @@ function diffFolders(cwd: string, a: string, b: string): string {
   if (result.status !== 1 || result.stderr) {
     throw new Failure(`git diff --no-index failed (exit ${result.status}):\n${result.stderr}`);
   }
+  // Only in the header lines. A new file has the patched folder on both sides, and a deleted one
+  // the original folder.
+  const folder = new RegExp(`(^| )([ab])/(?:${escapeRegExp(a)}|${escapeRegExp(b)})/`, 'g');
   return result.stdout
-    .replaceAll(`a/${a}/`, 'a/')
-    .replaceAll(`b/${b}/`, 'b/')
+    .replace(/^(?:diff --git|---|\+\+\+) .*$/gm, (line) => line.replace(folder, '$1$2/'))
     .replace(/\n\\ No newline at end of file\n$/, '\n');
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function findFiles(dir: string, extension: string): string[] {
