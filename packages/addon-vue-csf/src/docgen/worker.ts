@@ -1,7 +1,10 @@
 import { getComponentIdFromEntry, getStoryImportPathFromEntry } from 'storybook/internal/common';
 import type { DocgenMiddleware, DocgenPayload } from 'storybook/internal/types';
 
+import { resolve } from 'pathe';
+
 import { type CsfCacheFile, writeCsfCacheFile } from './cache/index.ts';
+import { toImportPath } from './cache/paths.ts';
 import { csfCacheError } from './cache/restore.ts';
 import { VUE_CSF_STORY_FILE_TEST, withStoryFile } from './entry.ts';
 
@@ -48,7 +51,8 @@ function restoreDocgen(
           name,
           restoreError({
             ...subcomponent,
-            path: restore(subcomponent.path),
+            // The renderer writes it from the CSF file: the same file, from the project.
+            path: toImportPath(resolve(subcomponent.path), process.cwd()),
             ...(subcomponent.import !== undefined && { import: restore(subcomponent.import) }),
           }),
         ])

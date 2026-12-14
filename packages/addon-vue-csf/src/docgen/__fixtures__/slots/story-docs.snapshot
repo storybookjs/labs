@@ -1,0 +1,89 @@
+{
+  "id": "slots",
+  "name": "SlotsCard",
+  "path": "./slots/input.stories.vue",
+  "stories": {
+    "fixtures-slots--default-slot": {
+      "description": "The content of the story goes to the default slot.",
+      "id": "fixtures-slots--default-slot",
+      "name": "Default slot",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import SlotsCard from './SlotsCard.vue';
+</script>
+
+<template>
+  <SlotsCard⟦attr heading ~" "⟫ heading="Card"⟧⟦props * except=["heading","default","footer"] separator=" " ~" "⟫⟧>
+    <p>A <strong>rich</strong> body.</p>
+  </SlotsCard>
+</template>",
+    },
+    "fixtures-slots--extended": {
+      "description": "The content of the story it extends.",
+      "id": "fixtures-slots--extended",
+      "name": "Extended",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import SlotsCard from './SlotsCard.vue';
+</script>
+
+<template>
+  <SlotsCard⟦attr heading ~" "⟫ heading="Extended"⟧⟦props * except=["heading","default","footer"] separator=" " ~" "⟫⟧>
+    <p>Body</p>
+    <template #footer="{ year }">Copyright {{ year }}</template>
+  </SlotsCard>
+</template>",
+    },
+    "fixtures-slots--named-slots": {
+      "description": "Named and scoped slots are written as on the component.",
+      "id": "fixtures-slots--named-slots",
+      "name": "Named slots",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import SlotsCard from './SlotsCard.vue';
+</script>
+
+<template>
+  <SlotsCard⟦attr heading ~" "⟫ heading="With a footer"⟧⟦props * except=["heading","default","footer"] separator=" " ~" "⟫⟧>
+    <p>Body</p>
+    <template #footer="{ year }">Copyright {{ year }}</template>
+  </SlotsCard>
+</template>",
+    },
+    "fixtures-slots--slot-args": {
+      "description": "Slots given as args.",
+      "id": "fixtures-slots--slot-args",
+      "name": "Slot args",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import SlotsCard from './SlotsCard.vue';
+</script>
+
+<template>
+  <SlotsCard⟦attr heading ~" "⟫ heading="Card"⟧⟦props * except=["heading","default","footer"] separator=" " ~" "⟫⟧>
+    ⟦text default slot=true⟫Body⟧
+    <template #footer>
+      ⟦text footer slot=true⟫Footer⟧
+    </template>
+  </SlotsCard>
+</template>",
+    },
+    "fixtures-slots--slot-on-the-story": {
+      "description": "A slot named on the story itself.",
+      "id": "fixtures-slots--slot-on-the-story",
+      "name": "Slot on the story",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import SlotsCard from './SlotsCard.vue';
+</script>
+
+<template>
+  <SlotsCard⟦attr heading ~" "⟫ heading="Card"⟧⟦props * except=["heading","default","footer"] separator=" " ~" "⟫⟧>
+    <template #footer="{ year }">
+      Since {{ year }}
+    </template>
+  </SlotsCard>
+</template>",
+    },
+  },
+}

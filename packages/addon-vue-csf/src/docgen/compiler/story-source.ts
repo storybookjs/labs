@@ -117,7 +117,7 @@ export function storySource(
     name !== analysis.meta.storyLocal &&
     name !== analysis.meta.templateLocal;
 
-  let renderSource = '';
+  let renderSource: string[] = [];
   let snippet: string | undefined;
   const render = renderOf(content, asChild, context, warnings);
   if (render) {
@@ -184,14 +184,26 @@ export function storySource(
         ? `<script lang="ts" setup>\n${statements.join('\n')}\n</script>\n\n${markupBlock}`
         : markupBlock;
     }
-    renderSource = `, render: (args) => ({ components: { ${[...components].join(', ')} }, setup() { return { ${['args', ...values].join(', ')} }; }, template: ${JSON.stringify(render.template.trim())} })`;
+    renderSource = [
+      '  render: (args) => ({',
+      `    components: { ${[...components].join(', ')} },`,
+      '    setup() {',
+      `      return { ${['args', ...values].join(', ')} };`,
+      '    },',
+      `    template: ${JSON.stringify(render.template.trim())},`,
+      '  }),',
+    ];
   }
 
   const name = story.name ?? storyNameFromExport(story.exportName);
   return {
     lines: [
       ...(markup.comment ? [`/** ${markup.comment.replaceAll('*/', '*\\/')} */`] : []),
-      `export const ${story.exportName} = { name: ${JSON.stringify(name)}, args: ${args}${renderSource} };`,
+      `export const ${story.exportName} = {`,
+      `  name: ${JSON.stringify(name)},`,
+      `  args: ${args},`,
+      ...renderSource,
+      '};',
     ],
     info: {
       exportName: story.exportName,

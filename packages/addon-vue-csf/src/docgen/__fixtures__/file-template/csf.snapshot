@@ -1,0 +1,59 @@
+import TemplateBadge from './TemplateBadge.vue';
+
+/** A badge, shown in a sentence by the `<Template>` of the file. */
+export default {
+  title: "Fixtures/File template",
+  component: TemplateBadge,
+};
+
+/** Rendered by the template of the file. */
+export const Default = {
+  name: "Default",
+  args: {  },
+  render: (args) => ({
+    components: { TemplateBadge },
+    setup() {
+      return { args };
+    },
+    template: "<p>Status: <TemplateBadge v-bind=\"args\">Ready</TemplateBadge></p>",
+  }),
+};
+
+/** The template of the file, with the args of the story. */
+export const Success = {
+  name: "Success",
+  args: { tone: 'success' },
+  render: (args) => ({
+    components: { TemplateBadge },
+    setup() {
+      return { args };
+    },
+    template: "<p>Status: <TemplateBadge v-bind=\"args\">Ready</TemplateBadge></p>",
+  }),
+};
+
+/** A story with content of its own does not use the template of the file. */
+export const OwnContent = {
+  name: "Own content",
+  args: { tone: 'danger', "default": undefined },
+  render: (args) => ({
+    components: { TemplateBadge },
+    setup() {
+      return { args };
+    },
+    template: "<TemplateBadge v-bind=\"args\">\n  Failed\n</TemplateBadge>",
+  }),
+};
+
+/** Neither does a story with its own template. */
+export const OwnTemplate = {
+  name: "Own template",
+  args: {  },
+  render: (args) => ({
+    components: { TemplateBadge },
+    setup() {
+      return { args };
+    },
+    template: "<TemplateBadge v-bind=\"args\">Custom</TemplateBadge>",
+  }),
+};

@@ -1,0 +1,66 @@
+import SlotsCard from './SlotsCard.vue';
+
+/** A card with a default and a scoped slot. */
+export default {
+  title: "Fixtures/Slots",
+  component: SlotsCard,
+  args: { heading: 'Card' },
+};
+
+/** Slots given as args. */
+export const SlotArgs = {
+  name: "Slot args",
+  args: { default: 'Body', footer: 'Footer' },
+};
+
+/** The content of the story goes to the default slot. */
+export const DefaultSlot = {
+  name: "Default slot",
+  args: { "default": undefined },
+  render: (args) => ({
+    components: { SlotsCard },
+    setup() {
+      return { args };
+    },
+    template: "<SlotsCard v-bind=\"args\">\n  <p>A <strong>rich</strong> body.</p>\n</SlotsCard>",
+  }),
+};
+
+/** Named and scoped slots are written as on the component. */
+export const NamedSlots = {
+  name: "Named slots",
+  args: { heading: 'With a footer', "footer": undefined, "default": undefined },
+  render: (args) => ({
+    components: { SlotsCard },
+    setup() {
+      return { args };
+    },
+    template: "<SlotsCard v-bind=\"args\">\n  <p>Body</p>\n  <template #footer=\"{ year }\">Copyright {{ year }}</template>\n</SlotsCard>",
+  }),
+};
+
+/** A slot named on the story itself. */
+export const SlotOnTheStory = {
+  name: "Slot on the story",
+  args: { "footer": undefined },
+  render: (args) => ({
+    components: { SlotsCard },
+    setup() {
+      return { args };
+    },
+    template: "<SlotsCard v-bind=\"args\">\n  <template #footer=\"{ year }\">\n    Since {{ year }}\n  </template>\n</SlotsCard>",
+  }),
+};
+
+/** The content of the story it extends. */
+export const Extended = {
+  name: "Extended",
+  args: { heading: 'Extended', "footer": undefined, "default": undefined },
+  render: (args) => ({
+    components: { SlotsCard },
+    setup() {
+      return { args };
+    },
+    template: "<SlotsCard v-bind=\"args\">\n  <p>Body</p>\n  <template #footer=\"{ year }\">Copyright {{ year }}</template>\n</SlotsCard>",
+  }),
+};

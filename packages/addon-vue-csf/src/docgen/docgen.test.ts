@@ -99,7 +99,7 @@ describe('the docgen worker', () => {
         /^\.\/node_modules\/\.cache\/test\/addon-vue-csf\/[\w-]+\/src\/Card\.stories\.vue\.stories\.ts$/
       );
       expect(readFileSync(join(root, handed), 'utf8')).toContain(
-        `import Card from '${root}/src/Card.vue';\n\n/** A card. */\nexport default { component: Card };`
+        `import Card from '${root}/src/Card.vue';\n\n/** A card. */\nexport default {\n  component: Card,\n};`
       );
       expect(payload?.path).toBe('./src/Card.stories.vue');
       expect(payload?.error?.message).toBe(

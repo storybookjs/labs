@@ -1,0 +1,74 @@
+{
+  "apiDescription": "## Props
+
+```
+export type SlotsCardProps = {
+  heading: string;
+}
+```
+
+## Slots
+
+Each slot is typed with the props it passes to its content.
+
+```
+export type SlotsCardSlots = {
+  /** The body of the card. */
+  default: any;
+  /** Shown under the body, with the year. */
+  footer: { year: number; };
+}
+```",
+  "argTypes": {
+    "default": {
+      "description": "The body of the card.",
+      "name": "default",
+      "table": {
+        "category": "slots",
+        "type": {
+          "summary": "any",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "any",
+      },
+    },
+    "footer": {
+      "description": "Shown under the body, with the year.",
+      "name": "footer",
+      "table": {
+        "category": "slots",
+        "type": {
+          "summary": "{ year: number; }",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "{ year: number; }",
+      },
+    },
+    "heading": {
+      "description": "",
+      "name": "heading",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": true,
+      },
+    },
+  },
+  "description": "A card with a default and a scoped slot.",
+  "id": "slots",
+  "jsDocTags": {},
+  "name": "SlotsCard",
+  "path": "./slots/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

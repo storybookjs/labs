@@ -1,0 +1,61 @@
+<!-- Slot args -->
+<script lang="ts" setup>
+import SlotsCard from './SlotsCard.vue';
+</script>
+
+<template>
+  <SlotsCard heading="Card">
+    Body
+    <template #footer>
+      Footer
+    </template>
+  </SlotsCard>
+</template>
+
+<!-- Default slot -->
+<script lang="ts" setup>
+import SlotsCard from './SlotsCard.vue';
+</script>
+
+<template>
+  <SlotsCard heading="Card">
+    <p>A <strong>rich</strong> body.</p>
+  </SlotsCard>
+</template>
+
+<!-- Named slots -->
+<script lang="ts" setup>
+import SlotsCard from './SlotsCard.vue';
+</script>
+
+<template>
+  <SlotsCard heading="With a footer">
+    <p>Body</p>
+    <template #footer="{ year }">Copyright {{ year }}</template>
+  </SlotsCard>
+</template>
+
+<!-- Slot on the story -->
+<script lang="ts" setup>
+import SlotsCard from './SlotsCard.vue';
+</script>
+
+<template>
+  <SlotsCard heading="Card">
+    <template #footer="{ year }">
+      Since {{ year }}
+    </template>
+  </SlotsCard>
+</template>
+
+<!-- Extended -->
+<script lang="ts" setup>
+import SlotsCard from './SlotsCard.vue';
+</script>
+
+<template>
+  <SlotsCard heading="Extended">
+    <p>Body</p>
+    <template #footer="{ year }">Copyright {{ year }}</template>
+  </SlotsCard>
+</template>

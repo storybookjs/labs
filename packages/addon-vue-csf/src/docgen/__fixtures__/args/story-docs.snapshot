@@ -1,0 +1,46 @@
+{
+  "id": "args",
+  "name": "ArgsButton",
+  "path": "./args/input.stories.vue",
+  "stories": {
+    "fixtures-args--default": {
+      "description": "The args of the meta.",
+      "id": "fixtures-args--default",
+      "name": "Default",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ArgsButton from './ArgsButton.vue';
+</script>
+
+<template>
+  <ArgsButton⟦attr label ~" "⟫ label="Button"⟧⟦props * except=["label"] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+    "fixtures-args--large": {
+      "description": "A story sets args of its own.",
+      "id": "fixtures-args--large",
+      "name": "Large",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ArgsButton from './ArgsButton.vue';
+</script>
+
+<template>
+  <ArgsButton⟦attr label ~" "⟫ label="Large button"⟧⟦attr size ~" "⟫ size="large"⟧⟦props * except=["label","size"] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+    "fixtures-args--large-disabled": {
+      "description": "The args of the story it extends, with its own on top.",
+      "id": "fixtures-args--large-disabled",
+      "name": "Large disabled",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ArgsButton from './ArgsButton.vue';
+</script>
+
+<template>
+  <ArgsButton⟦attr disabled ~" "⟫ disabled⟧⟦attr label ~" "⟫ label="Large button"⟧⟦attr size ~" "⟫ size="large"⟧⟦props * except=["label","size","disabled"] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+  },
+}

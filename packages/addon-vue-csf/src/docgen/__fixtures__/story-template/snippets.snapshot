@@ -1,0 +1,23 @@
+<!-- In a form -->
+<script lang="ts" setup>
+import TemplateField from './TemplateField.vue';
+</script>
+
+<template>
+  <form class="stack">
+    <TemplateField error="Required" label="Name" />
+    <button type="submit">Save</button>
+  </form>
+</template>
+
+<!-- Two fields -->
+<script lang="ts" setup>
+import TemplateField from './TemplateField.vue';
+</script>
+
+<template>
+  <fieldset>
+    <TemplateField label="Name" />
+    <TemplateField label="Email" error="Taken" />
+  </fieldset>
+</template>

@@ -1,0 +1,58 @@
+{
+  "apiDescription": "## Props
+
+```
+export type StateCounterProps = {
+  count: number;
+}
+```
+
+## Events
+
+```
+export type StateCounterEvents = {
+  increment: [];
+}
+```",
+  "argTypes": {
+    "count": {
+      "description": "",
+      "name": "count",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "number",
+        },
+      },
+      "type": {
+        "name": "number",
+        "required": true,
+      },
+    },
+    "increment": {
+      "control": {
+        "disable": true,
+      },
+      "description": "",
+      "name": "increment",
+      "table": {
+        "category": "events",
+        "type": {
+          "summary": "[]",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "[]",
+      },
+    },
+  },
+  "description": "A counter, in stories that use what the scripts declare.",
+  "id": "script-state",
+  "jsDocTags": {},
+  "name": "StateCounter",
+  "path": "./script-state/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

@@ -1,0 +1,26 @@
+<!-- Default -->
+<script lang="ts" setup>
+import ArgsButton from './ArgsButton.vue';
+</script>
+
+<template>
+  <ArgsButton label="Button" />
+</template>
+
+<!-- Large -->
+<script lang="ts" setup>
+import ArgsButton from './ArgsButton.vue';
+</script>
+
+<template>
+  <ArgsButton label="Large button" size="large" />
+</template>
+
+<!-- Large disabled -->
+<script lang="ts" setup>
+import ArgsButton from './ArgsButton.vue';
+</script>
+
+<template>
+  <ArgsButton disabled label="Large button" size="large" />
+</template>

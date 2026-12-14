@@ -37,13 +37,73 @@ describe('sfcToCsfSource', () => {
       "import { ref } from 'vue';
       import Button from '/project/src/Button.vue';
 
-      export default { title: "Atoms/Button", component: Button, args: { label: 'Button' }, tags: ['autodocs'] };
-      export const Primary = { name: "Primary", args: { variant: 'primary' }, render: (args) => ({ components: { Button }, setup() { return { args }; }, template: "<Button v-bind=\\"args\\" />" }) };
+      export default {
+        title: "Atoms/Button",
+        component: Button,
+        args: { label: 'Button' },
+        tags: ['autodocs'],
+      };
+
+      export const Primary = {
+        name: "Primary",
+        args: { variant: 'primary' },
+        render: (args) => ({
+          components: { Button },
+          setup() {
+            return { args };
+          },
+          template: "<Button v-bind=\\"args\\" />",
+        }),
+      };
+
       /** children are forwarded to the component's slots */
-      export const WithIcon = { name: "With icon", args: { variant: 'primary', "badge": undefined, "default": undefined }, render: (args) => ({ components: { Button }, setup() { return { args }; }, template: "<Button v-bind=\\"args\\">\\n  <i>*</i> Star\\n  <template #badge=\\"{ value }\\">{{ value }}</template>\\n</Button>" }) };
-      export const Counter = { name: "Counter", args: {  }, render: (args) => ({ components: { Button }, setup() { return { args }; }, template: "<Button v-bind=\\"args\\" @click=\\"count++\\">Clicked {{ count }}</Button>" }) };
-      export const Guidelines = { name: "Guidelines", args: {  }, render: (args) => ({ components: {  }, setup() { return { args }; }, template: "<p>Use one primary button per view.</p>" }) };
-      export const PrimaryDisabled = { name: "Primary disabled", args: { variant: 'primary', disabled: true }, render: (args) => ({ components: { Button }, setup() { return { args }; }, template: "<Button v-bind=\\"args\\" />" }) };
+      export const WithIcon = {
+        name: "With icon",
+        args: { variant: 'primary', "badge": undefined, "default": undefined },
+        render: (args) => ({
+          components: { Button },
+          setup() {
+            return { args };
+          },
+          template: "<Button v-bind=\\"args\\">\\n  <i>*</i> Star\\n  <template #badge=\\"{ value }\\">{{ value }}</template>\\n</Button>",
+        }),
+      };
+
+      export const Counter = {
+        name: "Counter",
+        args: {  },
+        render: (args) => ({
+          components: { Button },
+          setup() {
+            return { args };
+          },
+          template: "<Button v-bind=\\"args\\" @click=\\"count++\\">Clicked {{ count }}</Button>",
+        }),
+      };
+
+      export const Guidelines = {
+        name: "Guidelines",
+        args: {  },
+        render: (args) => ({
+          components: {  },
+          setup() {
+            return { args };
+          },
+          template: "<p>Use one primary button per view.</p>",
+        }),
+      };
+
+      export const PrimaryDisabled = {
+        name: "Primary disabled",
+        args: { variant: 'primary', disabled: true },
+        render: (args) => ({
+          components: { Button },
+          setup() {
+            return { args };
+          },
+          template: "<Button v-bind=\\"args\\" />",
+        }),
+      };
       "
     `);
     const csf = loadCsf(code, {
@@ -109,10 +169,20 @@ describe('sfcToCsfSource', () => {
       "import Card from './Card.vue';
 
       /** A card. */
-      export default { component: Card };
+      export default {
+        component: Card,
+      };
+
       /** The first story. */
-      export const A = { name: "A", args: {  } };
-      export const B = { name: "B", args: {  } };
+      export const A = {
+        name: "A",
+        args: {  },
+      };
+
+      export const B = {
+        name: "B",
+        args: {  },
+      };
       "
     `);
   });
@@ -127,9 +197,14 @@ describe('sfcToCsfSource', () => {
         )
       ).toMatchInlineSnapshot(`
         "
-        export default {  };
+        export default {
+        };
+
         /** Described. */
-        export const Prod = { name: "Prod", args: {  } };
+        export const Prod = {
+          name: "Prod",
+          args: {  },
+        };
         "
       `);
     } finally {
@@ -153,15 +228,36 @@ describe('sfcToCsfSource', () => {
       )
     ).toMatchInlineSnapshot(`
       "
-      export default {  };
+      export default {
+      };
+
       /** Line one.
       Line two. */
-      export const A = { name: "A", args: {  } };
+      export const A = {
+        name: "A",
+        args: {  },
+      };
+
       /** Kept. */
-      export const B = { name: "B", args: {  } };
-      export const C = { name: "C", args: {  } };
-      export const D = { name: "D", args: {  } };
-      export const E = { name: "E", args: {  } };
+      export const B = {
+        name: "B",
+        args: {  },
+      };
+
+      export const C = {
+        name: "C",
+        args: {  },
+      };
+
+      export const D = {
+        name: "D",
+        args: {  },
+      };
+
+      export const E = {
+        name: "E",
+        args: {  },
+      };
       "
     `);
   });
@@ -178,8 +274,15 @@ describe('sfcToCsfSource', () => {
       ).toMatchInlineSnapshot(`
         "import Card from './Card.vue';
 
-        export default { component: Card, title: "Cards" };
-        export const A = { name: "A", args: {  } };
+        export default {
+          component: Card,
+          title: "Cards",
+        };
+
+        export const A = {
+          name: "A",
+          args: {  },
+        };
         "
       `);
     });
@@ -195,8 +298,16 @@ describe('sfcToCsfSource', () => {
       ).toMatchInlineSnapshot(`
         "import Card from './Card.vue';
 
-        export default { title: "Quoted", component: Card, tags: ['x'] };
-        export const A = { name: "A", args: {  } };
+        export default {
+          title: "Quoted",
+          component: Card,
+          tags: ['x'],
+        };
+
+        export const A = {
+          name: "A",
+          args: {  },
+        };
         "
       `);
     });
@@ -212,8 +323,16 @@ describe('sfcToCsfSource', () => {
       ).toMatchInlineSnapshot(`
         "import Card from './Card.vue';
 
-        export default { component: Card, title: "Tpl/Card", id: "fixed" };
-        export const A = { name: "A", args: {  } };
+        export default {
+          component: Card,
+          title: "Tpl/Card",
+          id: "fixed",
+        };
+
+        export const A = {
+          name: "A",
+          args: {  },
+        };
         "
       `);
     });
@@ -233,8 +352,14 @@ describe('sfcToCsfSource', () => {
         "import Card from './Card.vue';
         import { shared } from './shared.ts';
 
-        export default { component: Card };
-        export const A = { name: "A", args: {  } };
+        export default {
+          component: Card,
+        };
+
+        export const A = {
+          name: "A",
+          args: {  },
+        };
         "
       `);
     });
@@ -251,8 +376,14 @@ describe('sfcToCsfSource', () => {
         "import Card from './Card.vue';
         import { sizes as allSizes } from './Card.vue';
 
-        export default { component: Card };
-        export const Primary = { name: "Primary", args: {  } };
+        export default {
+          component: Card,
+        };
+
+        export const Primary = {
+          name: "Primary",
+          args: {  },
+        };
         "
       `);
     });
@@ -266,8 +397,21 @@ describe('sfcToCsfSource', () => {
       expect(code).toMatchInlineSnapshot(`
         "import Card from "/project/src/it's/Card.vue";
 
-        export default { component: Card };
-        export const A = { name: "A", args: {  }, render: (args) => ({ components: { Card }, setup() { return { args }; }, template: "<Card />" }) };
+        export default {
+          component: Card,
+        };
+
+        export const A = {
+          name: "A",
+          args: {  },
+          render: (args) => ({
+            components: { Card },
+            setup() {
+              return { args };
+            },
+            template: "<Card />",
+          }),
+        };
         "
       `);
       expect(stories[0]!.snippet).toMatchInlineSnapshot(`
@@ -290,9 +434,33 @@ describe('sfcToCsfSource', () => {
         "import Card from './Card.vue';
         import { label } from './labels.ts';
 
-        export default { component: Card };
-        export const Static = { name: "Static", args: {  }, render: (args) => ({ components: {  }, setup() { return { args, label }; }, template: "<b>{{ label }}</b>" }) };
-        export const Slot = { name: "Slot", args: { "default": undefined }, render: (args) => ({ components: { Card }, setup() { return { args, label }; }, template: "<Card v-bind=\\"args\\">\\n  <i>{{ label }}</i>\\n</Card>" }) };
+        export default {
+          component: Card,
+        };
+
+        export const Static = {
+          name: "Static",
+          args: {  },
+          render: (args) => ({
+            components: {  },
+            setup() {
+              return { args, label };
+            },
+            template: "<b>{{ label }}</b>",
+          }),
+        };
+
+        export const Slot = {
+          name: "Slot",
+          args: { "default": undefined },
+          render: (args) => ({
+            components: { Card },
+            setup() {
+              return { args, label };
+            },
+            template: "<Card v-bind=\\"args\\">\\n  <i>{{ label }}</i>\\n</Card>",
+          }),
+        };
         "
       `);
       expect(storiesOf(source)).toMatchInlineSnapshot(`
@@ -329,9 +497,34 @@ describe('sfcToCsfSource', () => {
       ).toMatchInlineSnapshot(`
         "import Card from './Card.vue';
 
-        export default { component: Card, args: { a: 1 } };
-        export const A = { name: "A", args: { a: 2, b: 'x', "default": undefined }, render: (args) => ({ components: { Card }, setup() { return { args }; }, template: "<Card v-bind=\\"args\\">\\n  <b>slot</b>\\n</Card>" }) };
-        export const B = { name: "B", args: { a: 2, b: 'y', ...more, "default": undefined }, render: (args) => ({ components: { Card }, setup() { return { args }; }, template: "<Card v-bind=\\"args\\">\\n  <b>slot</b>\\n</Card>" }) };
+        export default {
+          component: Card,
+          args: { a: 1 },
+        };
+
+        export const A = {
+          name: "A",
+          args: { a: 2, b: 'x', "default": undefined },
+          render: (args) => ({
+            components: { Card },
+            setup() {
+              return { args };
+            },
+            template: "<Card v-bind=\\"args\\">\\n  <b>slot</b>\\n</Card>",
+          }),
+        };
+
+        export const B = {
+          name: "B",
+          args: { a: 2, b: 'y', ...more, "default": undefined },
+          render: (args) => ({
+            components: { Card },
+            setup() {
+              return { args };
+            },
+            template: "<Card v-bind=\\"args\\">\\n  <b>slot</b>\\n</Card>",
+          }),
+        };
         "
       `);
     });
@@ -347,8 +540,21 @@ describe('sfcToCsfSource', () => {
       ).toMatchInlineSnapshot(`
         "import Card from './Card.vue';
 
-        export default { component: Card };
-        export const A = { name: "A", args: {  }, render: (args) => ({ components: { Card }, setup() { return { args }; }, template: "<Card v-bind=\\"args\\" class=\\"x\\" />" }) };
+        export default {
+          component: Card,
+        };
+
+        export const A = {
+          name: "A",
+          args: {  },
+          render: (args) => ({
+            components: { Card },
+            setup() {
+              return { args };
+            },
+            template: "<Card v-bind=\\"args\\" class=\\"x\\" />",
+          }),
+        };
         "
       `);
     });
@@ -364,10 +570,45 @@ describe('sfcToCsfSource', () => {
       ).toMatchInlineSnapshot(`
         "import Card from './Card.vue';
 
-        export default { component: Card };
-        export const Scoped = { name: "Scoped", args: { "default": undefined }, render: (args) => ({ components: { Card }, setup() { return { args }; }, template: "<Card v-bind=\\"args\\">\\n  <template #default=\\"{ n }\\">\\n    {{ n }}\\n  </template>\\n</Card>" }) };
-        export const Named = { name: "Named", args: { "footer": undefined }, render: (args) => ({ components: { Card }, setup() { return { args }; }, template: "<Card v-bind=\\"args\\">\\n  <template #footer>\\n    F\\n  </template>\\n</Card>" }) };
-        export const Quoted = { name: "Quoted", args: { "default": undefined }, render: (args) => ({ components: { Card }, setup() { return { args }; }, template: "<Card v-bind=\\"args\\">\\n  <template #default='{ n = \\"x\\" }'>\\n    {{ n }}\\n  </template>\\n</Card>" }) };
+        export default {
+          component: Card,
+        };
+
+        export const Scoped = {
+          name: "Scoped",
+          args: { "default": undefined },
+          render: (args) => ({
+            components: { Card },
+            setup() {
+              return { args };
+            },
+            template: "<Card v-bind=\\"args\\">\\n  <template #default=\\"{ n }\\">\\n    {{ n }}\\n  </template>\\n</Card>",
+          }),
+        };
+
+        export const Named = {
+          name: "Named",
+          args: { "footer": undefined },
+          render: (args) => ({
+            components: { Card },
+            setup() {
+              return { args };
+            },
+            template: "<Card v-bind=\\"args\\">\\n  <template #footer>\\n    F\\n  </template>\\n</Card>",
+          }),
+        };
+
+        export const Quoted = {
+          name: "Quoted",
+          args: { "default": undefined },
+          render: (args) => ({
+            components: { Card },
+            setup() {
+              return { args };
+            },
+            template: "<Card v-bind=\\"args\\">\\n  <template #default='{ n = \\"x\\" }'>\\n    {{ n }}\\n  </template>\\n</Card>",
+          }),
+        };
         "
       `);
     });

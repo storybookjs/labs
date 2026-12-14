@@ -47,15 +47,17 @@ export function sfcToCsfSource(
     '',
     // The JSDoc above the meta call describes the component.
     ...(metaStatement.jsDoc ? [metaStatement.jsDoc] : []),
-    `export default { ${properties.join(', ')} };`,
+    'export default {',
+    ...properties.map((property) => `  ${property},`),
+    '};',
+    '',
   ];
   const stories: CsfSourceStory[] = [];
   for (const story of analysis.stories) {
     const { lines: storyLines, info } = storySource(story, context);
-    lines.push(...storyLines);
+    lines.push(...storyLines, '');
     stories.push(info);
   }
-  lines.push('');
   return {
     code: lines.join('\n'),
     stories,
