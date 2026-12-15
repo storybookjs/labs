@@ -26,7 +26,8 @@
     "fmt": "vp fmt",
     "fmt:check": "vp fmt --check",
     "changeset": "changeset",
-    "changeset:check": "node scripts/check-changesets.ts"
+    "changeset:check": "node scripts/check-changesets.ts",
+    "kit-patch": "node scripts/kit-patch.ts"
   },
   "devDependencies": {
     "@clack/prompts": "catalog:dev",

@@ -34,7 +34,7 @@
     "@storybook/svelte": "11.0.0-beta.3",
     "@storybook/sveltekit": "11.0.0-beta.3",
     "@sveltejs/adapter-netlify": "^7.0.1",
-    "@sveltejs/kit": "3.2.0",
+    "@sveltejs/kit": "3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@types/pg": "^8.23.1",
     "@types/react": "19.3.0",

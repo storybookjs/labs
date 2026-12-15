@@ -81,6 +81,18 @@ const KIT_REMOTE_PLUGIN = 'vite-plugin-sveltekit-remote';
 const CALL_PREFIX = '\0vitest-plugin-sveltekit/remote-call/';
 /** SvelteKit plugins that `@storybook/sveltekit` removes, and that this plugin removes too. */
 const KIT_APP_PLUGINS = ['vite-plugin-sveltekit-compile', 'vite-plugin-sveltekit-guard'];
+/**
+ * Build constants that `vite-plugin-sveltekit-compile` defines in a build, from what it finds in
+ * the app's routes. That plugin is gone here, and since SvelteKit 3.5
+ * `src/runtime/client/fetcher.js` reads two of them when it loads, so a build without them throws
+ * a `ReferenceError` (`storybook build`). They get the values SvelteKit uses in dev, so a build
+ * works as `storybook dev` does.
+ */
+const KIT_BUILD_DEFINES = {
+  __SVELTEKIT_HAS_SERVER_LOAD__: 'true',
+  __SVELTEKIT_HAS_UNIVERSAL_LOAD__: 'true',
+  __SVELTEKIT_HAS_REROUTE__: 'true',
+};
 /** Blocks `$app/server` and `$app/env/private` in the preview; server mode needs them there. */
 const STORYBOOK_SERVER_GUARD = 'storybook:sveltekit-guard-server-modules';
 
@@ -142,7 +154,7 @@ export function vitestPluginSvelteKit(options: VitestPluginSvelteKitOptions = {}
     name: 'vitest-plugin-sveltekit',
     enforce: 'pre',
 
-    config(userConfig) {
+    config(userConfig, { command }) {
       // `configResolved` decides again, from the resolved plugin list.
       enabled = isEnabled(options, userConfig.plugins ?? []);
       const include = [
@@ -164,6 +176,13 @@ export function vitestPluginSvelteKit(options: VitestPluginSvelteKitOptions = {}
       }
 
       return {
+        // In dev, SvelteKit defines them itself. Values in the user's config stay.
+        define:
+          enabled && command === 'build'
+            ? Object.fromEntries(
+                Object.entries(KIT_BUILD_DEFINES).filter(([name]) => !userConfig.define?.[name])
+              )
+            : undefined,
         optimizeDeps: {
           // The runtime imports a virtual module, which the dependency optimizer cannot resolve.
           exclude: [PACKAGE_NAME],
