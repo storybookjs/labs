@@ -1,12 +1,4 @@
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  utimesSync,
-  writeFileSync,
-} from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 import { dirname, join } from 'pathe';
@@ -245,26 +237,6 @@ describe('writeCsfCacheFile', () => {
       expect(outside.importPath).toBe('../a/X.stories.vue');
     } finally {
       process.chdir(cwd);
-    }
-  });
-
-  it('follows the stories file when it changes, also to a text of the same size', async () => {
-    const { root, restore } = project();
-    try {
-      const file = join(root, 'src/Card.stories.vue');
-      const rename = (from: string, to: string) =>
-        writeFileSync(file, readFileSync(file, 'utf8').replace(`name="${from}"`, `name="${to}"`));
-      await writeCsfCacheFile('./src/Card.stories.vue');
-      rename('A', 'Longer');
-      const longer = await writeCsfCacheFile('./src/Card.stories.vue');
-      expect(readFileSync(longer.cacheFile, 'utf8')).toContain('export const Longer = ');
-
-      rename('Longer', 'Second');
-      utimesSync(file, new Date(), new Date(Date.now() + 5000));
-      const second = await writeCsfCacheFile('./src/Card.stories.vue');
-      expect(readFileSync(second.cacheFile, 'utf8')).toContain('export const Second = ');
-    } finally {
-      restore();
     }
   });
 });

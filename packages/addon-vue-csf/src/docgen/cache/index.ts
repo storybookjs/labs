@@ -1,8 +1,8 @@
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 
 import { dirname, isAbsolute, normalize, resolve } from 'pathe';
 
-import { type CsfSource, type CsfSourceStory, sfcToCsfSource } from '../compiler/csf-source.ts';
+import { type CsfSourceStory, sfcToCsfSource } from '../compiler/csf-source.ts';
 import { quoteString } from '../compiler/text.ts';
 import { cacheFileFor, cacheImportSource, toImportPath } from './paths.ts';
 import { createRestore, type Restore } from './restore.ts';
@@ -19,9 +19,6 @@ export interface CsfCacheFile extends Restore {
 }
 
 const pending = new Map<string, Promise<unknown>>();
-
-/** The CSF text of each stories file, while the file has the same size and times. */
-const analyses = new Map<string, { key: string; csf: CsfSource; originals: Map<string, string> }>();
 
 /** Writes `code` to `file` unless it has it. A reader never sees half of it. */
 async function publish(file: string, code: string): Promise<void> {
@@ -44,30 +41,20 @@ async function publish(file: string, code: string): Promise<void> {
   }
 }
 
-/** The stories file is read again only when its size or times change. */
 export async function writeCsfCacheFile(
   importPath: string,
   cwd: string = process.cwd()
 ): Promise<CsfCacheFile> {
   const storiesFile = isAbsolute(importPath) ? importPath : resolve(cwd, importPath);
-  const stats = await stat(storiesFile);
-  const key = `${stats.size}:${stats.mtimeMs}:${stats.ctimeMs}`;
   const cacheFile = cacheFileFor(storiesFile, cwd);
-  let analysis = analyses.get(storiesFile);
-  if (analysis?.key !== key) {
-    const source = await readFile(storiesFile, 'utf8');
-    const originals = new Map<string, string>();
-    const csf = sfcToCsfSource(source, storiesFile, {
-      rewriteImport: (specifier) => {
-        const rewritten = cacheImportSource(specifier, storiesFile, cacheFile);
-        if (rewritten !== specifier) originals.set(rewritten, specifier);
-        return rewritten;
-      },
-    });
-    analysis = { key, csf, originals };
-    analyses.set(storiesFile, analysis);
-  }
-  const { csf, originals } = analysis;
+  const originals = new Map<string, string>();
+  const csf = sfcToCsfSource(await readFile(storiesFile, 'utf8'), storiesFile, {
+    rewriteImport: (specifier) => {
+      const rewritten = cacheImportSource(specifier, storiesFile, cacheFile);
+      if (rewritten !== specifier) originals.set(rewritten, specifier);
+      return rewritten;
+    },
+  });
 
   await publish(cacheFile, csf.code);
 
