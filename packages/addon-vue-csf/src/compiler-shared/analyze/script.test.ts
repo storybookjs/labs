@@ -1,0 +1,213 @@
+import { describe, expect, it } from 'vite-plus/test';
+
+import { analyze, metaScript, sfc } from './__test__/helpers.ts';
+
+const withMeta = (input: string, before = '') =>
+  sfc(
+    `import preview from './preview';\nimport Button from './Button.vue';\n${before}\nconst { Story } = preview.meta(${input});`
+  );
+
+describe('the meta call', () => {
+  it('is recognised by its shape, whatever the import path', () => {
+    const { meta } = analyze(
+      sfc(
+        `import { sb as config } from '~/storybook';\nconst { Story: S } = config.type<{ args: { x: 1 } }>().meta({});`,
+        '<S name="A" />'
+      )
+    );
+    expect(meta).toMatchObject({
+      previewLocal: 'config',
+      previewSource: '~/storybook',
+      previewImported: 'sb',
+      storyLocal: 'S',
+    });
+  });
+
+  it('is the one `Story` is destructured from', () => {
+    // Another imported `.meta()` (a schema library, say) is not the meta call.
+    const source = sfc(
+      `import preview from './preview';\nimport { schema } from 'some-schema';\nconst described = schema.meta({ description: 'x' });\nconst { Story } = preview.meta({ title: 'T' });\nfunction later() { const { Story } = schema.meta({}); return Story; }`
+    );
+    expect(analyze(source).meta).toMatchObject({ previewLocal: 'preview', title: 'T' });
+  });
+
+  it('can be on a preview imported in the plain `<script>`', () => {
+    const source = `<script lang="ts">\nimport preview from './preview';\n</script>\n${sfc('const { Story } = preview.meta({});')}`;
+    expect(analyze(source).meta).toMatchObject({ previewLocal: 'preview' });
+  });
+
+  it('gives the place of its statement, receiver and pattern in the file', () => {
+    const source = sfc(
+      `import preview from './preview';\n// é ü 日本\nconst { Story, Template: T } = preview.meta({});`,
+      '<Story name="A" />'
+    );
+    const { metaStatement } = analyze(source);
+    const text = (range: { start: number; end: number }) => source.slice(range.start, range.end);
+    expect(text(metaStatement)).toBe('const { Story, Template: T } = preview.meta({});');
+    expect(text(metaStatement.receiver)).toBe('preview');
+    expect(metaStatement.pattern.text).toBe('{ Story, Template: T }');
+    expect(text(metaStatement.pattern)).toBe('{ Story, Template: T }');
+  });
+
+  it.each([
+    ['no meta call', sfc(`import preview from './preview';`), /no `preview.meta\(\)` call/],
+    [
+      'a meta call on a local',
+      sfc(`const preview = {};\nconst { Story } = preview.meta({});`),
+      /no `preview.meta\(\)` call/,
+    ],
+    [
+      'a meta call on a local that hides an import of the plain script',
+      `<script lang="ts">\nimport preview from './preview';\n</script>\n${sfc('const preview = { meta: () => ({}) };\nconst { Story } = preview.meta({});')}`,
+      /no `preview.meta\(\)` call/,
+    ],
+    [
+      'a meta call on a type-only import',
+      sfc(`import { type preview } from './preview';\nconst { Story } = preview.meta({});`),
+      /no `preview.meta\(\)` call/,
+    ],
+    [
+      'two meta calls taking Story',
+      sfc(`${metaScript}\nconst { Story: B } = preview.meta({});`),
+      /only one/,
+    ],
+    [
+      'a second meta call that takes nothing',
+      sfc(`${metaScript}\npreview.meta({});`),
+      /only one `preview.meta\(\)` call/,
+    ],
+    [
+      'a second meta call inside a function',
+      sfc(`${metaScript}\nfunction other() { return preview.meta({}); }`),
+      /only one `preview.meta\(\)` call/,
+    ],
+    [
+      'no Story destructured',
+      sfc(`import preview from './preview';\nconst meta = preview.meta({});`),
+      /destructure `Story`/,
+    ],
+    [
+      'a meta declared with let',
+      sfc(`import preview from './preview';\nlet { Story } = preview.meta({});`),
+      /with `const`/,
+    ],
+    [
+      'another variable in the meta statement',
+      sfc(`import preview from './preview';\nconst a = 1, { Story } = preview.meta({});`),
+      /on its own/,
+    ],
+    [
+      'something else taken from the meta call',
+      sfc(`import preview from './preview';\nconst { Story, input } = preview.meta({});`),
+      /only `Story` and `Template`/,
+    ],
+    [
+      'a rest element taken from the meta call',
+      sfc(`import preview from './preview';\nconst { Story, ...rest } = preview.meta({});`),
+      /only `Story` and `Template`/,
+    ],
+    ['a second argument', withMeta('{}, Button'), /takes one argument/],
+    [
+      'no argument',
+      sfc(`import preview from './preview';\nconst { Story } = preview.meta();`),
+      /must be an object literal/,
+    ],
+  ])('rejects %s', (_, source, message) => {
+    expect(() => analyze(source)).toThrow(message);
+  });
+});
+
+describe('the static fields of the meta', () => {
+  it('reads `title`, `id`, `tags` and an imported `component`', () => {
+    const { meta } = analyze(
+      withMeta(`{ title: 'Atoms/Button', id: 'button', tags: ['a', \`b\`], component: Button }`)
+    );
+    expect(meta).toMatchObject({
+      title: 'Atoms/Button',
+      id: 'button',
+      tags: ['a', 'b'],
+      component: { local: 'Button', source: './Button.vue', imported: 'default' },
+    });
+  });
+
+  it('reads a key written as a string, also in brackets', () => {
+    expect(analyze(withMeta(`{ 'title': 'A', ['tags']: ['x'] }`)).meta).toMatchObject({
+      title: 'A',
+      tags: ['x'],
+    });
+  });
+
+  it('accepts a `component` declared in the plain `<script>`, without its import', () => {
+    const source = `<script lang="ts">\nconst Local = {};\n</script>\n${sfc(`${metaScript.replace('({})', '({ component: Local })')}`)}`;
+    expect(analyze(source).meta.component).toBeUndefined();
+  });
+
+  it.each([
+    [
+      'a dynamic title',
+      withMeta('{ title: t }', `declare const t: string;`),
+      /`title` must be a string literal/,
+    ],
+    [
+      'a title getter',
+      withMeta(`{ get title() { return 'X'; } }`),
+      /`title` must be a plain value/,
+    ],
+    ['a tags method', withMeta(`{ tags() { return []; } }`), /`tags` must be a plain value/],
+    ['dynamic meta tags', withMeta('{ tags: [x] }'), /`tags` must be an array of string literals/],
+    ['a dynamic id', withMeta('{ id: `a${1}` }'), /`id` must be a string literal/],
+    [
+      'a component that is not a name',
+      withMeta('{ component: true ? Button : Button }'),
+      /`component` must be the name of a component/,
+    ],
+    ['a spread in the meta', withMeta('{ ...shared }'), /cannot use a spread/],
+    ['a computed key', withMeta(`{ ['ta' + 'gs']: ['!test'] }`), /cannot use a computed key/],
+    [
+      'excludeStories',
+      withMeta(`{ excludeStories: ['Hidden'] }`),
+      /`excludeStories` is not supported/,
+    ],
+    ['includeStories', withMeta(`{ includeStories: /x/ }`), /`includeStories` is not supported/],
+  ])('rejects %s', (_, source, message) => {
+    expect(() => analyze(source)).toThrow(message);
+  });
+});
+
+describe('the script blocks', () => {
+  it('allows a plain `<script>` without exports, and its `export default` options', () => {
+    const source = `<script lang="ts">\nconst shared = { n: 1 };\nexport default { inheritAttrs: false };\nexport type Shared = typeof shared;\n</script>\n${sfc(metaScript)}`;
+    expect(() => analyze(source)).not.toThrow();
+  });
+
+  it('allows await inside functions', () => {
+    expect(() =>
+      analyze(sfc(`${metaScript}\nconst load = async () => await fetch('x');`))
+    ).not.toThrow();
+  });
+
+  it('reads a JavaScript script', () => {
+    expect(analyze(sfc(metaScript, undefined, 'js')).meta.storyLocal).toBe('Story');
+  });
+
+  it.each([
+    [
+      'an export in the plain script',
+      `<script lang="ts">\nexport const shared = { n: 1 };\n</script>\n${sfc(metaScript)}`,
+      /plain `<script>` of a stories file cannot export/,
+    ],
+    [
+      'a re-export in the plain script',
+      `<script>\nexport * from './x';\n</script>\n${sfc(metaScript)}`,
+      /cannot export/,
+    ],
+    ['top-level await', sfc(`${metaScript}\nconst data = await fetch('x');`), /top-level `await`/],
+    [
+      'top-level for await',
+      sfc(`${metaScript}\nfor await (const x of []) {}`),
+      /top-level `await`/,
+    ],
+  ])('rejects %s', (_, source, message) => {
+    expect(() => analyze(source)).toThrow(message);
+  });
+});

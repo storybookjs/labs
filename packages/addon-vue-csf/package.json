@@ -37,6 +37,7 @@
   "dependencies": {
     "mlly": "^1.8.2",
     "ohash": "^2.0.12",
+    "oxc-walker": "^1.1.1",
     "pathe": "^2.0.3",
     "ufo": "^1.6.4",
     "unplugin": "^3.4.0"
