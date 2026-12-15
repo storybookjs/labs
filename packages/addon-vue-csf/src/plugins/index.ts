@@ -1,0 +1,24 @@
+import { createUnplugin, type UnpluginInstance } from 'unplugin';
+
+import { metaPlugin } from './meta/index.ts';
+import { modulesPlugin } from './modules/index.ts';
+import { createPluginContext, type VueCsfPluginOptions } from './shared/context.ts';
+
+export type { VueCsfPluginOptions } from './shared/context.ts';
+export { META_PLUGIN_NAME, MODULES_PLUGIN_NAME } from './shared/names.ts';
+
+/**
+ * The plugins of Vue Native CSF, as an unplugin:
+ *
+ * - `storybook:vue-csf:meta` (`./meta`) moves the `preview.meta()` call of each `.stories.vue`
+ *   file out of `<script setup>`, before the Vue plugin compiles the file;
+ * - `storybook:vue-csf:modules` (`./modules`) serves the preview proxy modules.
+ *
+ * Only the Vite build is supported and tested (`./vite.ts`). The stories are compiled by
+ * `@vitejs/plugin-vue`, and the plugins rely on its place in the plugin list.
+ */
+export const vueCsfUnplugin: UnpluginInstance<VueCsfPluginOptions | undefined, true> =
+  createUnplugin((options) => {
+    const context = createPluginContext(options);
+    return [metaPlugin(context), modulesPlugin()];
+  });
