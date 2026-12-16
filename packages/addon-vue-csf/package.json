@@ -17,6 +17,7 @@
   "sideEffects": false,
   "exports": {
     ".": "./dist/index.mjs",
+    "./internal/runtime": "./dist/internal/runtime.mjs",
     "./preset": "./dist/preset.mjs",
     "./vite": "./dist/vite.mjs",
     "./package.json": "./package.json"
