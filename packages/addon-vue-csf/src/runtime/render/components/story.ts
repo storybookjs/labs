@@ -1,7 +1,7 @@
 import { type Component, defineComponent, inject, type PropType } from 'vue';
 
 import { storyNameToExportName } from '../../../shared/export-name.ts';
-import { setLivePlay } from '../canvas.ts';
+import { setOnCanvas } from '../canvas.ts';
 import { REGISTRY } from '../../read/registry.ts';
 import { renderContent } from '../content.ts';
 import { RENDERER } from '../renderer.ts';
@@ -18,8 +18,9 @@ const storyProps = {
 } as const;
 
 /**
- * `<Story>`. In the read mount, it registers its props and renders nothing (it never calls its
- * slots). In a story, it renders only when it holds the active story's content.
+ * `<Story>` returned by preview.meta
+ * In the read mount, it registers its props and renders nothing.
+ * In a story, it gives its `args` to the canvas and renders only when it holds the active story's content.
  */
 export const Story: Component = defineComponent({
   name: 'Story',
@@ -38,13 +39,20 @@ export const Story: Component = defineComponent({
     if (!renderer) return () => null;
 
     if (renderer.props.playExportName === exportName) {
-      setLivePlay(renderer.props.context, () => props.play);
+      setOnCanvas(renderer.props.context, 'play', () => props.play);
+    }
+
+    if (renderer.props.chain.includes(exportName)) {
+      renderer.liveArgs.set(exportName, () => props.args);
     }
 
     return () => {
       const state = renderer.props;
       if (state.contentExportName !== exportName) return null;
-      return renderContent(slots, state, renderer.template.value);
+      // A story of the chain later in the file has not given its args yet: it will, and this
+      // renders again.
+      if (!state.chain.every((name) => renderer.liveArgs.has(name))) return null;
+      return renderContent(slots, state, renderer.args.value, renderer.template.value);
     };
   },
 });

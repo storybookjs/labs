@@ -11,9 +11,10 @@ import { getSlotArgs } from './slots.ts';
 export function renderContent(
   slots: Slots,
   state: RendererState['props'],
+  args: Record<string, unknown>,
   template: Slot | undefined
 ): VNodeChild {
-  const { args, context, asChild, hasTemplate, contentSlots } = state;
+  const { context, asChild, hasTemplate, contentSlots } = state;
   if (slots.template) return slots.template({ args, context });
   if (asChild) return slots.default?.();
   // Only the slots the file writes: Vue also makes a default slot of a comment alone.
@@ -21,7 +22,7 @@ export function renderContent(
     Object.entries(slots).filter(([name]) => name !== 'template' && contentSlots.includes(name))
   ) as Record<string, Slot>;
   const component = context.component;
-  if (!component) return slots.default?.() ?? template?.({ args, context }) ?? null;
+  if (!component) return forwarded.default?.() ?? template?.({ args, context }) ?? null;
   if (Object.keys(forwarded).length === 0) {
     if (template) return template({ args, context });
     if (hasTemplate) return null;
