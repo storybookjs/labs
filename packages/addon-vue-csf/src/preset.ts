@@ -1,6 +1,16 @@
-import type { Indexer, Options } from 'storybook/internal/types';
+import type {
+  DocgenProviderDescriptor,
+  Indexer,
+  Options,
+  StoryDocsProvider,
+} from 'storybook/internal/types';
 import type { InlineConfig, Plugin } from 'vite';
 
+import {
+  createVueCsfStoryDocsProvider,
+  DOCGEN_WORKER,
+  type SnippetHook,
+} from './docgen/story-docs.ts';
 import { createVueCsfIndexer } from './indexer.ts';
 import {
   CSF_PLUGIN_NAME,
@@ -23,6 +33,11 @@ export interface VueCsfAddonOptions {
   runtimeCompiler?: boolean;
   /** What is compiled with `runtimeCompiler: false`. Set to `false` to compile nothing. */
   templateCompilation?: false | VueCsfTemplateCompilationOptions;
+  /**
+   * Adjusts or replaces each story's snippet (e.g. drops the import of an auto-imported
+   * component). Runs in the main process, where story snippets are built.
+   */
+  snippet?: SnippetHook;
 }
 
 // The plugin of `@storybook/vue3-vite` that aliases `vue` to its build with the runtime compiler.
@@ -45,3 +60,13 @@ export const experimental_indexers = async (existing: Indexer[] = []): Promise<I
   createVueCsfIndexer(),
   ...existing,
 ];
+
+export const experimental_docgenProvider = async (
+  existing: DocgenProviderDescriptor[] = []
+): Promise<DocgenProviderDescriptor[]> => [...existing, { moduleSpecifier: DOCGEN_WORKER }];
+
+export const experimental_storyDocsProvider = async (
+  nextStoryDocs: StoryDocsProvider,
+  options: Options & VueCsfAddonOptions
+): Promise<StoryDocsProvider> =>
+  createVueCsfStoryDocsProvider(options.snippet)(nextStoryDocs, options);

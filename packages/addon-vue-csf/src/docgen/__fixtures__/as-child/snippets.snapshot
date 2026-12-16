@@ -1,0 +1,17 @@
+<!-- Composed -->
+<script lang="ts" setup>
+import ChildItem from './ChildItem.vue';
+import ChildList from './ChildList.vue';
+</script>
+
+<template>
+  <ChildList>
+    <ChildItem done>Write the stories</ChildItem>
+    <ChildItem>Read the docs</ChildItem>
+  </ChildList>
+</template>
+
+<!-- Plain markup -->
+<template>
+  <p>No list yet.</p>
+</template>

@@ -1,0 +1,42 @@
+{
+  "id": "script-state",
+  "name": "StateCounter",
+  "path": "./script-state/input.stories.vue",
+  "stories": {
+    "fixtures-script-state--imported-value": {
+      "description": "An import is added to the snippet.",
+      "id": "fixtures-script-state--imported-value",
+      "name": "Imported value",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import { start } from "./values.ts";
+import StateCounter from './StateCounter.vue';
+</script>
+
+<template>
+  <StateCounter :count="start" />
+</template>",
+    },
+    "fixtures-script-state--stateful-args": {
+      "description": "Args that read the state of the script are not known to the snippet.",
+      "id": "fixtures-script-state--stateful-args",
+      "name": "Stateful args",
+      "summary": undefined,
+      "warning": "No static snippet: `count: count`, `onIncrement: () => count++` could not be resolved statically.",
+    },
+    "fixtures-script-state--stateful-template": {
+      "description": "A template that reads the state of the script gets a warning.",
+      "id": "fixtures-script-state--stateful-template",
+      "name": "Stateful template",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import StateCounter from './StateCounter.vue';
+</script>
+
+<template>
+  <StateCounter :count="count" @increment="count++" />
+</template>",
+      "warning": "The snippet uses `count` from the stories file, which it does not declare.",
+    },
+  },
+}

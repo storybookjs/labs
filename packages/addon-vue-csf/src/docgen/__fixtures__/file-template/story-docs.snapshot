@@ -1,0 +1,61 @@
+{
+  "id": "file-template",
+  "name": "TemplateBadge",
+  "path": "./file-template/input.stories.vue",
+  "stories": {
+    "fixtures-file-template--default": {
+      "description": "Rendered by the template of the file.",
+      "id": "fixtures-file-template--default",
+      "name": "Default",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import TemplateBadge from './TemplateBadge.vue';
+</script>
+
+<template>
+  <p>Status: <TemplateBadge⟦props * except=["default"] separator=" " ~" "⟫⟧>Ready</TemplateBadge></p>
+</template>",
+    },
+    "fixtures-file-template--own-content": {
+      "description": "A story with content of its own does not use the template of the file.",
+      "id": "fixtures-file-template--own-content",
+      "name": "Own content",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import TemplateBadge from './TemplateBadge.vue';
+</script>
+
+<template>
+  <TemplateBadge⟦attr tone ~" "⟫ tone="danger"⟧⟦props * except=["tone","default"] separator=" " ~" "⟫⟧>
+    Failed
+  </TemplateBadge>
+</template>",
+    },
+    "fixtures-file-template--own-template": {
+      "description": "Neither does a story with its own template.",
+      "id": "fixtures-file-template--own-template",
+      "name": "Own template",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import TemplateBadge from './TemplateBadge.vue';
+</script>
+
+<template>
+  <TemplateBadge⟦props * except=["default"] separator=" " ~" "⟫⟧>Custom</TemplateBadge>
+</template>",
+    },
+    "fixtures-file-template--success": {
+      "description": "The template of the file, with the args of the story.",
+      "id": "fixtures-file-template--success",
+      "name": "Success",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import TemplateBadge from './TemplateBadge.vue';
+</script>
+
+<template>
+  <p>Status: <TemplateBadge⟦attr tone ~" "⟫ tone="success"⟧⟦props * except=["tone","default"] separator=" " ~" "⟫⟧>Ready</TemplateBadge></p>
+</template>",
+    },
+  },
+}

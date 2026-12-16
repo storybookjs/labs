@@ -1,0 +1,104 @@
+{
+  "apiDescription": "## Props
+
+```
+export type ArgsButtonProps = {
+  /** The text of the button. */
+  label: string;
+  /**
+   * How much room the button takes.
+   *
+   * @default "medium"
+   */
+  size?: "medium" | "small" | "large";
+  disabled?: boolean;
+}
+```
+
+## Events
+
+```
+export type ArgsButtonEvents = {
+  /** The button was clicked. */
+  click: [event: MouseEvent];
+}
+```",
+  "argTypes": {
+    "click": {
+      "control": {
+        "disable": true,
+      },
+      "description": "The button was clicked.",
+      "name": "click",
+      "table": {
+        "category": "events",
+        "type": {
+          "summary": "[event: MouseEvent]",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "[event: MouseEvent]",
+      },
+    },
+    "disabled": {
+      "description": "",
+      "name": "disabled",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "boolean",
+        },
+      },
+      "type": {
+        "name": "boolean",
+        "required": false,
+      },
+    },
+    "label": {
+      "description": "The text of the button.",
+      "name": "label",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": true,
+      },
+    },
+    "size": {
+      "description": "How much room the button takes.",
+      "name": "size",
+      "table": {
+        "category": "props",
+        "defaultValue": {
+          "summary": ""medium"",
+        },
+        "type": {
+          "summary": ""medium" | "small" | "large"",
+        },
+      },
+      "type": {
+        "name": "enum",
+        "required": false,
+        "value": [
+          "medium",
+          "small",
+          "large",
+        ],
+      },
+    },
+  },
+  "description": "A button that only takes props.",
+  "id": "args",
+  "jsDocTags": {},
+  "name": "ArgsButton",
+  "path": "./args/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

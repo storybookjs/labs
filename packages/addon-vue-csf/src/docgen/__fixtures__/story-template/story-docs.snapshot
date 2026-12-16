@@ -1,0 +1,39 @@
+{
+  "id": "story-template",
+  "name": "TemplateField",
+  "path": "./story-template/input.stories.vue",
+  "stories": {
+    "fixtures-story-template--in-a-form": {
+      "description": "The template gets the args.",
+      "id": "fixtures-story-template--in-a-form",
+      "name": "In a form",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import TemplateField from './TemplateField.vue';
+</script>
+
+<template>
+  <form class="stack">
+    <TemplateField⟦attr error ~" "⟫ error="Required"⟧⟦attr label ~" "⟫ label="Name"⟧⟦props * except=["label","error"] separator=" " ~" "⟫⟧ />
+    <button type="submit">Save</button>
+  </form>
+</template>",
+    },
+    "fixtures-story-template--two-fields": {
+      "description": "Args can be read one by one.",
+      "id": "fixtures-story-template--two-fields",
+      "name": "Two fields",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import TemplateField from './TemplateField.vue';
+</script>
+
+<template>
+  <fieldset>
+    <TemplateField⟦attr label ~" "⟫ label="Name"⟧ />
+    <TemplateField label="Email"⟦attr error ~" "⟫ error="Taken"⟧ />
+  </fieldset>
+</template>",
+    },
+  },
+}

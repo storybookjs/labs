@@ -1,0 +1,33 @@
+{
+  "id": "as-child",
+  "name": "ChildList",
+  "path": "./as-child/input.stories.vue",
+  "stories": {
+    "fixtures-as-child--composed": {
+      "description": "The markup of the story, as written.",
+      "id": "fixtures-as-child--composed",
+      "name": "Composed",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ChildItem from './ChildItem.vue';
+import ChildList from './ChildList.vue';
+</script>
+
+<template>
+  <ChildList>
+    <ChildItem done>Write the stories</ChildItem>
+    <ChildItem>Read the docs</ChildItem>
+  </ChildList>
+</template>",
+    },
+    "fixtures-as-child--plain-markup": {
+      "description": "It does not have to use the component of the meta.",
+      "id": "fixtures-as-child--plain-markup",
+      "name": "Plain markup",
+      "summary": undefined,
+      "template": "<template>
+  <p>No list yet.</p>
+</template>",
+    },
+  },
+}

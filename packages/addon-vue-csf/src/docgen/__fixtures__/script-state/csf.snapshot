@@ -1,0 +1,42 @@
+import { ref } from 'vue';
+import StateCounter from './StateCounter.vue';
+import { start } from './values.ts';
+
+/** A counter, in stories that use what the scripts declare. */
+export default {
+  title: "Fixtures/Script state",
+  component: StateCounter,
+  args: { count: 0 },
+};
+
+/** Args that read the state of the script are not known to the snippet. */
+export const StatefulArgs = {
+  name: "Stateful args",
+  args: { count, onIncrement: () => count++ },
+};
+
+/** A template that reads the state of the script gets a warning. */
+export const StatefulTemplate = {
+  name: "Stateful template",
+  args: {  },
+  render: (args) => ({
+    components: { StateCounter },
+    setup() {
+      return { args };
+    },
+    template: "<StateCounter :count=\"count\" @increment=\"count++\" />",
+  }),
+};
+
+/** An import is added to the snippet. */
+export const ImportedValue = {
+  name: "Imported value",
+  args: {  },
+  render: (args) => ({
+    components: { StateCounter },
+    setup() {
+      return { args, start };
+    },
+    template: "<StateCounter :count=\"start\" />",
+  }),
+};

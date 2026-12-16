@@ -1,0 +1,115 @@
+{
+  "apiDescription": "## Props
+
+```
+export type ChildListProps = {
+  ordered?: boolean;
+}
+```
+
+## Slots
+
+Each slot is typed with the props it passes to its content.
+
+```
+export type ChildListSlots = {
+  default: {};
+}
+```",
+  "argTypes": {
+    "default": {
+      "description": "",
+      "name": "default",
+      "table": {
+        "category": "slots",
+        "type": {
+          "summary": "{}",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "{}",
+      },
+    },
+    "ordered": {
+      "description": "",
+      "name": "ordered",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "boolean",
+        },
+      },
+      "type": {
+        "name": "boolean",
+        "required": false,
+      },
+    },
+  },
+  "description": "A list, in stories that write their markup themselves.",
+  "id": "as-child",
+  "jsDocTags": {},
+  "name": "ChildList",
+  "path": "./as-child/input.stories.vue",
+  "renderer": "vue3",
+  "subcomponents": {
+    "ChildItem": {
+      "apiDescription": "## Props
+
+```
+export type ChildItemProps = {
+  done?: boolean;
+}
+```
+
+## Slots
+
+Each slot is typed with the props it passes to its content.
+
+```
+export type ChildItemSlots = {
+  default: {};
+}
+```",
+      "argTypes": {
+        "default": {
+          "description": "",
+          "name": "default",
+          "table": {
+            "category": "slots",
+            "type": {
+              "summary": "{}",
+            },
+          },
+          "type": {
+            "name": "other",
+            "value": "{}",
+          },
+        },
+        "done": {
+          "description": "",
+          "name": "done",
+          "table": {
+            "category": "props",
+            "defaultValue": undefined,
+            "type": {
+              "summary": "boolean",
+            },
+          },
+          "type": {
+            "name": "boolean",
+            "required": false,
+          },
+        },
+      },
+      "description": undefined,
+      "jsDocTags": {},
+      "name": "ChildItem",
+      "path": "./as-child/ChildItem.vue",
+      "renderer": "vue3",
+      "summary": undefined,
+    },
+  },
+  "summary": undefined,
+}

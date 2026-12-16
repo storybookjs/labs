@@ -1,0 +1,21 @@
+<!-- Stateful args -->
+<!-- no snippet -->
+
+<!-- Stateful template -->
+<script lang="ts" setup>
+import StateCounter from './StateCounter.vue';
+</script>
+
+<template>
+  <StateCounter :count="count" @increment="count++" />
+</template>
+
+<!-- Imported value -->
+<script lang="ts" setup>
+import { start } from "./values.ts";
+import StateCounter from './StateCounter.vue';
+</script>
+
+<template>
+  <StateCounter :count="start" />
+</template>

@@ -1,0 +1,37 @@
+<!-- Default -->
+<script lang="ts" setup>
+import TemplateBadge from './TemplateBadge.vue';
+</script>
+
+<template>
+  <p>Status: <TemplateBadge>Ready</TemplateBadge></p>
+</template>
+
+<!-- Success -->
+<script lang="ts" setup>
+import TemplateBadge from './TemplateBadge.vue';
+</script>
+
+<template>
+  <p>Status: <TemplateBadge tone="success">Ready</TemplateBadge></p>
+</template>
+
+<!-- Own content -->
+<script lang="ts" setup>
+import TemplateBadge from './TemplateBadge.vue';
+</script>
+
+<template>
+  <TemplateBadge tone="danger">
+    Failed
+  </TemplateBadge>
+</template>
+
+<!-- Own template -->
+<script lang="ts" setup>
+import TemplateBadge from './TemplateBadge.vue';
+</script>
+
+<template>
+  <TemplateBadge>Custom</TemplateBadge>
+</template>

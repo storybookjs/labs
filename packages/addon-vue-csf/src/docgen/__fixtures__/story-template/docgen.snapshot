@@ -1,0 +1,100 @@
+{
+  "apiDescription": "## Models
+
+Two-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.
+
+```
+export type TemplateFieldModels = {
+  modelValue?: string; // v-model="..."
+}
+```
+
+## Props
+
+```
+export type TemplateFieldProps = {
+  label: string;
+  /** Shown under the field when it is set. */
+  error?: string;
+}
+```
+
+## Events
+
+```
+export type TemplateFieldEvents = {
+  "update:modelValue": [value: string | undefined];
+}
+```",
+  "argTypes": {
+    "error": {
+      "description": "Shown under the field when it is set.",
+      "name": "error",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": false,
+      },
+    },
+    "label": {
+      "description": "",
+      "name": "label",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": true,
+      },
+    },
+    "modelValue": {
+      "description": "",
+      "name": "modelValue",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": false,
+      },
+    },
+    "update:modelValue": {
+      "control": {
+        "disable": true,
+      },
+      "description": "",
+      "name": "update:modelValue",
+      "table": {
+        "category": "events",
+        "type": {
+          "summary": "[value: string]",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "[value: string | undefined]",
+      },
+    },
+  },
+  "description": "A text field, in stories that write their own template.",
+  "id": "story-template",
+  "jsDocTags": {},
+  "name": "TemplateField",
+  "path": "./story-template/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

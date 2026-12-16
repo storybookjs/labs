@@ -1,0 +1,35 @@
+import ChildItem from './ChildItem.vue';
+import ChildList from './ChildList.vue';
+
+/** A list, in stories that write their markup themselves. */
+export default {
+  title: "Fixtures/As child",
+  component: ChildList,
+  subcomponents: { ChildItem },
+};
+
+/** The markup of the story, as written. */
+export const Composed = {
+  name: "Composed",
+  args: {  },
+  render: (args) => ({
+    components: { ChildList, ChildItem },
+    setup() {
+      return { args };
+    },
+    template: "<ChildList>\n  <ChildItem done>Write the stories</ChildItem>\n  <ChildItem>Read the docs</ChildItem>\n</ChildList>",
+  }),
+};
+
+/** It does not have to use the component of the meta. */
+export const PlainMarkup = {
+  name: "Plain markup",
+  args: {  },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args };
+    },
+    template: "<p>No list yet.</p>",
+  }),
+};

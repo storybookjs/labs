@@ -1,0 +1,26 @@
+import ArgsButton from './ArgsButton.vue';
+
+/** A button that only takes props. */
+export default {
+  title: "Fixtures/Args",
+  component: ArgsButton,
+  args: { label: 'Button' },
+};
+
+/** The args of the meta. */
+export const Default = {
+  name: "Default",
+  args: {  },
+};
+
+/** A story sets args of its own. */
+export const Large = {
+  name: "Large",
+  args: { label: 'Large button', size: 'large' },
+};
+
+/** The args of the story it extends, with its own on top. */
+export const LargeDisabled = {
+  name: "Large disabled",
+  args: { label: 'Large button', size: 'large', disabled: true },
+};
