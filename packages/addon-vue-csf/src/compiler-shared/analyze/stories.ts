@@ -37,11 +37,7 @@ export function exportNameProblem(value: string): string | undefined {
     return 'is not a valid JavaScript identifier';
   }
   if (RESERVED_WORDS.has(value)) return 'is a reserved word in JavaScript';
-  if (
-    value === '__namedExportsOrder' ||
-    value.startsWith(RESERVED_PREFIX) ||
-    value.startsWith('$__')
-  ) {
+  if (value === '__namedExportsOrder' || value.startsWith(RESERVED_PREFIX)) {
     return 'is reserved for the code the addon generates';
   }
   if (value === '__esModule') return 'is not read as a story by Storybook';

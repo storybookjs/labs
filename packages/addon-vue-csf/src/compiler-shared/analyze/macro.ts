@@ -50,7 +50,7 @@ export function checkMetaReferences(options: MetaReferencesOptions): void {
         return;
       }
       if (node.start < argument.start || node.end > argument.end) return;
-      if (node.type !== 'Identifier' && node.type !== 'JSXIdentifier') return;
+      if (node.type !== 'Identifier') return;
       if (!isReferenceIdentifier(node, parent)) return;
 
       const declaration = scopes.getDeclaration(node.name);
