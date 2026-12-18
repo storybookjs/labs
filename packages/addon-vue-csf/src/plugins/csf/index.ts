@@ -41,7 +41,7 @@ export function csfPlugin(context: VueCsfPluginContext): UnpluginOptions {
       configResolved({ plugins }) {
         checkPluginOrder(plugins);
       },
-     moduleParsed({ meta: { vite } }) {
+      moduleParsed({ meta: { vite } }) {
         if (vite?.cssScopeTo && context.isStoriesFile(vite.cssScopeTo[0])) {
           vite.cssScopeTo = [vite.cssScopeTo[0], undefined];
         }
