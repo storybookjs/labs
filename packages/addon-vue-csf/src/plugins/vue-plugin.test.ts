@@ -2,7 +2,7 @@ import vue from '@vitejs/plugin-vue';
 import { fileURLToPath } from 'mlly';
 import { join } from 'pathe';
 import { loadCsf, vitestTransform } from 'storybook/internal/csf-tools';
-import { createServer, type Plugin } from 'vite';
+import { build, createServer, type Plugin, type Rolldown } from 'vite';
 import { describe, expect, it } from 'vite-plus/test';
 
 import { RUNTIME_ID } from './shared/generated-code.ts';
@@ -64,5 +64,38 @@ describe('with the Vue plugin, in development', () => {
         previewLevelTags: [],
       })
     ).resolves.toBeDefined();
+  });
+});
+
+/** The CSS a production build of a stories file emits. */
+async function buildCss(file: string): Promise<string> {
+  const result = await build({
+    root,
+    configFile: false,
+    logLevel: 'silent',
+    plugins: [vue(), vueCsfPlugin(), runtimeStub],
+    build: {
+      write: false,
+      target: 'esnext',
+      lib: { entry: file, formats: ['es'], cssFileName: 'style' },
+      rolldownOptions: { external: [/^vue$/, /^storybook\//, /^@storybook\//] },
+    },
+  });
+  return [result]
+    .flat()
+    .flatMap((bundle) => ('output' in bundle ? bundle.output : []))
+    .filter(
+      (chunk): chunk is Rolldown.OutputAsset =>
+        chunk.type === 'asset' && chunk.fileName.endsWith('.css')
+    )
+    .map((asset) => String(asset.source))
+    .join('');
+}
+
+describe('with the Vue plugin, in a production build', () => {
+  it('keeps the scoped styles of a stories file', async () => {
+    expect(await buildCss(join(root, 'Styles.stories.vue'))).toMatch(
+      /^p\[data-v-([\da-f]+)\]\{color:red\}span\[data-v-\1\]\{color:#00f\}/
+    );
   });
 });
