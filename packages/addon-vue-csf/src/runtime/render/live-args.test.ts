@@ -1,11 +1,21 @@
+import { fn } from 'storybook/test';
 import { describe, expect, it } from 'vite-plus/test';
 import { reactive, ref } from 'vue';
 
-import { isPlainData, type LiveArgsState, mergeLiveArgs } from './live-args.ts';
+import { isPlainData, type LiveArgsState, type LiveSpies, mergeLiveArgs } from './live-args.ts';
 
 describe('isPlainData', () => {
   it('is true for what Controls can hold', () => {
-    for (const value of ['a', 1, true, null, undefined, [1, { a: ['b'] }], { a: { b: null } }]) {
+    for (const value of [
+      'a',
+      1,
+      true,
+      null,
+      undefined,
+      new Date(0),
+      [1, { a: ['b'] }],
+      { a: { b: null, at: new Date(0) } },
+    ]) {
       expect(isPlainData(value)).toBe(true);
     }
   });
@@ -22,7 +32,7 @@ describe('isPlainData', () => {
       () => {},
       ref(1),
       reactive({ a: 1 }),
-      new Date(),
+      new Map(),
       { on: () => {} },
       cycle,
     ]) {
@@ -35,9 +45,10 @@ describe('mergeLiveArgs', () => {
   /** A canvas of a story whose `<Story>` set `label` and `onClick` in the read mount. */
   function canvas(initialArgs: Record<string, unknown>, options: object = {}) {
     const state: LiveArgsState = new Map();
+    const spies: LiveSpies = new Map();
     const readKeys = new Set(Object.keys(initialArgs));
     return (liveArgs: Record<string, unknown>, storeArgs = initialArgs) =>
-      mergeLiveArgs({ storeArgs, initialArgs, liveArgs, readKeys, state, ...options });
+      mergeLiveArgs({ storeArgs, initialArgs, liveArgs, readKeys, state, spies, ...options });
   }
   const readClick = () => {};
   const liveClick = () => {};
@@ -48,6 +59,49 @@ describe('mergeLiveArgs', () => {
       args: { label: 'a', onClick: liveClick },
       send: {},
     });
+  });
+
+  it('renders a spy of the canvas named after its arg, so that Actions log it', () => {
+    const render = canvas({ onClick: fn() });
+    const onClick = fn(() => 1);
+    const rendered = render({ onClick }).args.onClick as typeof onClick;
+    expect(rendered.getMockName()).toBe('onClick');
+    expect(rendered()).toBe(1);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('keeps one spy while the stories component writes a new one at each render', () => {
+    const render = canvas({ onClick: fn() });
+    const first = fn(() => 1);
+    const rendered = render({ onClick: first }).args.onClick as typeof first;
+    rendered();
+    const next = fn(() => 2);
+    expect(render({ onClick: next }).args.onClick).toBe(rendered);
+    expect(rendered()).toBe(2);
+    expect(rendered).toHaveBeenCalledTimes(2);
+    expect(first).toHaveBeenCalledOnce();
+    expect(next).toHaveBeenCalledOnce();
+  });
+
+  it('keeps what the play function set on the spy', () => {
+    const render = canvas({ onSubmit: fn() });
+    const rendered = render({ onSubmit: fn() }).args.onSubmit as ReturnType<typeof fn>;
+    rendered.mockReturnValue(3);
+    render({ onSubmit: fn() });
+    expect(rendered()).toBe(3);
+  });
+
+  it('renders a function that is not a spy as it is', () => {
+    const render = canvas({ onClick: fn() });
+    render({ onClick: fn() });
+    expect(render({ onClick: liveClick }).args.onClick).toBe(liveClick);
+  });
+
+  it('lets Controls edit a date', () => {
+    const render = canvas({ at: new Date(0) });
+    render({ at: new Date(0) });
+    // The date control sends a timestamp.
+    expect(render({ at: new Date(0) }, { at: 1000 }).args).toEqual({ at: 1000 });
   });
 
   it('follows the data of the canvas and sends it once', () => {
