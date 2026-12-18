@@ -1,7 +1,4 @@
-/**
- * An error in a `.stories.vue` file that tools can report without running it: a rule of the
- * format is broken. The message names the file.
- */
+/** Thrown when a `.stories.vue` file breaks a rule of the format. */
 export class VueCsfError extends Error {
   readonly filename: string;
 

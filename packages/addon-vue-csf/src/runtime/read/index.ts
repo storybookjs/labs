@@ -4,7 +4,7 @@ import type { Annotations, MetaLike, StaticInfo } from '../types.ts';
 import { storyAnnotations } from './annotations.ts';
 import { mountStories } from './mount.ts';
 
-/** The read mount of each stories component. A hot update makes a new component, so a new read. */
+/** Story annotations of each stories component, by export name. */
 const reads = new WeakMap<Component, Promise<Record<string, Annotations>>>();
 
 export function readStories(

@@ -1,11 +1,15 @@
 import { sanitize } from 'storybook/internal/csf';
 
 /**
- * The export name of a story without an `export-name`, from its `name`: the same rule as Svelte
- * CSF, e.g. `'With icon'` → `WithIcon`.
+ * Derives the export name of a story from its `name`, like Svelte CSF.
+ *
+ * @example
+ * ```ts
+ * storyNameToExportName('With icon'); // 'WithIcon'
+ * ```
  */
 export function storyNameToExportName(name: string): string {
-  // A space before each capital, then core's id sanitizer, then PascalCase from the id parts.
+  // Split camelCase words, sanitize like a Storybook id, then join the parts in PascalCase.
   const id = sanitize(name.replace(/([A-Z])/g, ' $1').trim());
   return id
     .split('-')

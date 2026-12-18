@@ -15,12 +15,7 @@ const RUNTIME_OR_PREVIEW_PROXY = new RegExp(
 );
 
 /**
- * Resolves the two kinds of module the compiled stories import: the addon's runtime, and the
- * preview proxy modules (`virtual:vue-csf/…/preview`), which it also serves.
- *
- * It runs before the bundler's own resolver (`enforce: 'pre'`): if Vite resolved the runtime as a
- * bare import, its dependency optimizer would only find it while the first stories load, then
- * pre-bundle it and reload the page (and fail a Vitest run). Svelte CSF does the same.
+ * Creates the plugin that resolves the runtime, and resolves and serves the preview proxies. It runs first so Vite never pre-bundles the runtime late, which reloads the page and fails Vitest.
  */
 export function modulesPlugin(): UnpluginOptions {
   return {

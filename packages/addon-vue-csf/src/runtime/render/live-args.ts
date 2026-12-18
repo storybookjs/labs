@@ -1,6 +1,5 @@
 /**
- * The args a canvas renders a story with. Storybook's args come from the read mount, so a callback
- * or a state in them belongs to the off-screen copy. The `<Story>` on the canvas has its own.
+ * Computes the args a canvas renders a story with. Storybook's args come from the off-screen read mount, so they are merged with the "live" args of the `<Story>` components on the canvas.
  */
 import { serialize } from 'ohash';
 import { includeConditionalArg } from 'storybook/internal/csf';
@@ -9,8 +8,7 @@ import { isProxy, isRef } from 'vue';
 type Args = Record<string, unknown>;
 
 /**
- * Whether Controls can hold a value: a primitive, or arrays and plain objects of them. A function,
- * a ref, a reactive object or a class instance belongs to the component that made it.
+ * Whether Controls can hold `value`: a primitive, or non-circular arrays and plain objects of them. Refs and reactive objects are not plain data.
  */
 export function isPlainData(value: unknown, ancestors: Set<object> = new Set()): boolean {
   if (value === null || typeof value !== 'object') return typeof value !== 'function';
@@ -23,41 +21,51 @@ export function isPlainData(value: unknown, ancestors: Set<object> = new Set()):
   return plain;
 }
 
-/** The story does not set the arg now. */
+/** Marks an arg that the story does not currently set. */
 const NOT_SET: unique symbol = Symbol('not set');
 
-/** What a canvas remembers of a plain arg: its last values, and which side changed last. */
+/** What a canvas remembers about a plain-data arg between two merges. */
 interface ArgState {
+  /** Serialized value set by the `<Story>`, or `NOT_SET`. */
   live: string | typeof NOT_SET;
+  /** Serialized value in Storybook's args. */
   store: string;
+  /** Side whose value is rendered: the last one to change. */
   winner: 'live' | 'store';
+  /** Serialized value last sent to Storybook. */
   sent?: string;
 }
 
+/** State of each arg, by name, kept by a canvas between calls to {@link mergeLiveArgs}. */
 export type LiveArgsState = Map<string, ArgState>;
 
 export interface MergeLiveArgsOptions {
-  /** The args Storybook renders the story with: the ones of the read mount, and Controls edits. */
+  /** Storybook's args: those of the read mount, plus Controls edits. */
   storeArgs: Args;
-  /** The args of the story before any Controls edit. */
+  /** Args of the story before any Controls edit. */
   initialArgs?: Args;
-  /** The args the `<Story>` components of the canvas set now, for this story and its `extend`. */
+  /** Args set on the canvas by the `<Story>` of this story and of the stories it extends. */
   liveArgs: Args;
-  /** The keys those `<Story>` components set in the read mount. */
+  /** Names of the args those `<Story>` components set during the read mount. */
   readKeys: ReadonlySet<string>;
+  /** Args of the meta, used when no story sets the arg. */
   metaArgs?: Args;
+  /** Arg types of the story. Args with a `mapping` are skipped; a false `if` removes the arg. */
   argTypes?: Record<string, { mapping?: unknown; if?: unknown } | undefined>;
+  /** Storybook globals, to evaluate the `if` conditions of the arg types. */
   globals?: Record<string, unknown>;
-  /** The args "Reset controls" was just asked for: their next change gives them back to the story. */
+  /** Args just reset in Controls: the story's value wins on their next change. */
   resetKeys?: Set<string>;
-  /** Kept by the canvas between two calls. */
+  /** State kept by the canvas between two calls. */
   state: LiveArgsState;
 }
 
 /**
- * Merges the args of the canvas into the ones of Storybook. An instance value always comes from
- * the canvas. For plain data the side that changed last wins, and `send` has what Storybook should
- * be told, so that Controls follow.
+ * Merges the live args of the canvas into Storybook's args:
+ * - values Controls cannot hold come from the canvas;
+ * - for plain data, the side that changed last wins.
+ *
+ * @returns `args` to render the story with, and `send`, the args to send to Controls.
  */
 export function mergeLiveArgs(options: MergeLiveArgsOptions): { args: Args; send: Args } {
   const {
@@ -75,7 +83,7 @@ export function mergeLiveArgs(options: MergeLiveArgsOptions): { args: Args; send
   const isInitial = (key: string) =>
     !initialArgs || serialize(storeArgs[key]) === serialize(initialArgs[key]);
 
-  /** Which side has the arg, from what changed since the last call. */
+  /** Returns which side's value to render for `key`, based on what changed since the last call. */
   const winnerOf = (key: string, live: ArgState['live'], store: string): ArgState['winner'] => {
     const last = state.get(key);
     if (!last) return isInitial(key) ? 'live' : 'store';

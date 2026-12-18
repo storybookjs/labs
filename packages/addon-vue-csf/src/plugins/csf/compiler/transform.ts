@@ -8,15 +8,28 @@ import { ID, RUNTIME_ID, type TransformVueCsfResult } from '../../shared/generat
 import { runtimeImport, storyExports } from './story-exports.ts';
 
 export interface TransformVueCsfOptions {
-  /** The module `@vitejs/plugin-vue` compiled from the stories file, after the meta plugin. */
+  /** Module compiled by `@vitejs/plugin-vue` from the stories file. */
   code: string;
+  /** Path of the stories file. */
   filename: string;
+  /** Result of `analyzeVueCsf()` for the stories file. */
   analysis: VueCsfAnalysis;
 }
 
 type Positioned<T extends Node = Node> = T & { start: number; end: number };
 
-/** The default export becomes a local, as a CSF factories file has none. */
+/**
+ * Replaces the default export with a local constant, as a CSF factories file has none.
+ *
+ * @example
+ * ```js
+ * // Before
+ * export default _sfc_main;
+ *
+ * // After
+ * const __vueCsf_component = _sfc_main;
+ * ```
+ */
 function replaceDefaultExport(s: MagicString, body: Statement[], filename: string) {
   const exportDefault = body.find((statement) => statement.type === 'ExportDefaultDeclaration');
   if (!exportDefault) {
@@ -33,7 +46,7 @@ function replaceDefaultExport(s: MagicString, body: Statement[], filename: strin
   s.overwrite((exportDefault as Positioned).start, declaration.start, `const ${ID.component} = `);
 }
 
-/** Whether a statement is the HMR handler the Vue plugin adds, which calls `__VUE_HMR_RUNTIME__`. */
+/** Whether a statement is the `import.meta.hot.accept()` handler of the Vue plugin. */
 function isVueHmrHandler(statement: Statement, code: string): boolean {
   if (statement.type !== 'ExpressionStatement') return false;
   const { expression } = statement;
@@ -49,11 +62,15 @@ function isVueHmrHandler(statement: Statement, code: string): boolean {
   );
 }
 
-/** Removes what the Vue plugin adds for a component and a stories module cannot keep. */
+/**
+ * Removes the Vue plugin code that a stories module cannot keep:
+ *
+ * - `export const _rerender_only`, which Storybook would take for a story;
+ * - `export * from '…?vue&type=script…'`, in builds;
+ * - the Vue HMR handler, so updates go to Storybook.
+ */
 function removeComponentOnlyCode(s: MagicString, body: Statement[], code: string) {
   for (const statement of body as Positioned<Statement>[]) {
-    // `export const _rerender_only = true` (core would expect a story) and, in a build,
-    // `export * from '…?vue&type=script…'` (nothing of the script is a story).
     const isRerenderFlag =
       statement.type === 'ExportNamedDeclaration' &&
       statement.declaration?.type === 'VariableDeclaration' &&
@@ -64,15 +81,13 @@ function removeComponentOnlyCode(s: MagicString, body: Statement[], code: string
     const isScriptReexport =
       statement.type === 'ExportAllDeclaration' &&
       /\?vue&type=script\b/.test(statement.source.value);
-    // The handler reads the default export, which is gone. Without it the update goes up to
-    // Storybook, which imports the stories file again.
     if (isRerenderFlag || isScriptReexport || isVueHmrHandler(statement, code)) {
       s.remove(statement.start, statement.end);
     }
   }
 }
 
-/** The names the compiled module imports or declares at its top level. */
+/** Returns the names that the compiled module imports or declares at its top level. */
 function topLevelNames(body: Statement[]): Set<string> {
   return new Set(
     body.flatMap((statement) =>
@@ -83,7 +98,7 @@ function topLevelNames(body: Statement[]): Set<string> {
   );
 }
 
-/** A story is exported under its export name, which the Vue plugin may have used too. */
+/** Throws when a story's export name is already declared at the top level of the module. */
 function checkExportNames(analysis: VueCsfAnalysis, names: ReadonlySet<string>, filename: string) {
   const taken = analysis.stories.find((story) => names.has(story.exportName));
   if (taken) {
@@ -95,9 +110,7 @@ function checkExportNames(analysis: VueCsfAnalysis, names: ReadonlySet<string>, 
 }
 
 /**
- * Turns the compiled stories component into a CSF factories module: the default export becomes a
- * local, and the story exports are appended. It only assumes that the default export is the
- * component.
+ * Turns the stories component compiled by `@vitejs/plugin-vue` into a CSF factories module, with one export per story.
  */
 export function transformVueCsf(options: TransformVueCsfOptions): TransformVueCsfResult {
   const { code, filename, analysis } = options;

@@ -6,7 +6,14 @@ import { transformVueCsf } from './compiler/transform.ts';
 
 const VUE_PLUGIN_NAME = 'vite:vue';
 
-/** Checks that the meta plugin is before `@vitejs/plugin-vue` and this one after it. */
+/**
+ * Throws when:
+ *
+ * - `@vitejs/plugin-vue` is missing;
+ * - the CSF plugin is missing or before it;
+ * - the meta plugin is missing or after it;
+ * - the modules plugin is missing.
+ */
 export function checkPluginOrder(plugins: readonly { name: string }[]): void {
   const indexOf = (name: string) => plugins.findIndex((plugin) => plugin.name === name);
   const vue = indexOf(VUE_PLUGIN_NAME);
@@ -33,7 +40,7 @@ export function checkPluginOrder(plugins: readonly { name: string }[]): void {
   }
 }
 
-/** Turns each stories module the Vue plugin compiled into a CSF factories module. */
+/** Creates the plugin that turns each compiled stories module into a CSF factories module. */
 export function csfPlugin(context: VueCsfPluginContext): UnpluginOptions {
   return {
     name: CSF_PLUGIN_NAME,
@@ -48,7 +55,7 @@ export function csfPlugin(context: VueCsfPluginContext): UnpluginOptions {
       },
     },
     transform: {
-      // The main module only. The analysis is the one the meta plugin made of the same source.
+      // Matches the main module of a `.vue` file only. `analyze(id)` without a source returns the analysis the meta plugin cached for the same file.
       filter: { id: /\.vue$/ },
       async handler(code, id) {
         if (!context.isStoriesFile(id)) return undefined;

@@ -2,14 +2,17 @@ import { onBeforeUnmount } from 'vue';
 
 import type { PlayFunctionLike, StoryContextLike } from '../types.ts';
 
-/** What the instance on each canvas has of its own, read when the play function runs. */
+/** Values of the story on a canvas, used instead of the read mount's when `play` runs. */
 export interface Canvas {
+  /** Returns the `play` prop of the `<Story>` on the canvas. */
   play?: () => PlayFunctionLike | undefined;
+  /** Returns the args the canvas renders the story with. */
   args?: () => Record<string, unknown>;
 }
+/** The values of each canvas, by canvas element. */
 export const canvases: WeakMap<object, Canvas> = new WeakMap();
 
-/** Registers a part of the instance on a canvas, until it unmounts. Call in `setup()`. */
+/** Sets a value on the story's canvas until the calling component unmounts. Call in `setup()`. */
 export function setOnCanvas<Key extends keyof Canvas>(
   context: StoryContextLike,
   key: Key,

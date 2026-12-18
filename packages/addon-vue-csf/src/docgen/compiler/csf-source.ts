@@ -6,25 +6,51 @@ import { type CsfSourceStory, storySource } from './story-source.ts';
 export type { CsfSourceStory } from './story-source.ts';
 
 export interface CsfSourceOptions {
-  /**
-   * Rewrites an import source of the stories file. Used when the CSF text is written somewhere
-   * else than the stories file, so relative imports still point at the same modules.
-   */
+  /** Rewrites an import source of the stories file, for CSF code written in another folder. */
   rewriteImport?: (source: string) => string;
 }
 
 export interface CsfSource {
-  /** The CSF text (TypeScript syntax is kept when the stories file uses it). */
+  /** The generated CSF code, keeping the stories file's TypeScript syntax. */
   code: string;
+  /** Stories with the addon's own snippets and warnings. */
   stories: CsfSourceStory[];
-  /** The `id` of the meta, which the story ids start with when it has one. */
+  /** The meta `id`, used for story ids when set. */
   metaId?: string;
 }
 
-/** The properties of the meta that the Vue renderer's docgen and snippets read. */
+/** Meta properties the Vue renderer's docgen reads. */
 const META_KEYS = ['id', 'title', 'component', 'subcomponents', 'tags', 'args'];
 
-/** Only imports are copied from the scripts: a template that uses their locals gets a warning. */
+/**
+ * Generates CSF code from a `.stories.vue` file for the Vue renderer's docgen to read, not run. Only script imports are copied.
+ *
+ * @example
+ * ```vue
+ * <script setup lang="ts">
+ * import preview from '#.storybook/preview';
+ * import Button from './Button.vue';
+ * const { Story } = preview.meta({ title: 'Button', component: Button });
+ * </script>
+ * <template>
+ *   <Story name="Primary" :args="{ primary: true }" />
+ * </template>
+ * ```
+ * becomes
+ * ```ts
+ * import Button from './Button.vue';
+ *
+ * export default {
+ *   title: "Button",
+ *   component: Button,
+ * };
+ *
+ * export const Primary = {
+ *   name: "Primary",
+ *   args: { primary: true },
+ * };
+ * ```
+ */
 export function sfcToCsfSource(
   source: string,
   filename: string,
@@ -38,14 +64,14 @@ export function sfcToCsfSource(
   const properties = Object.entries(metaStatement.properties)
     .filter(([key]) => META_KEYS.includes(key))
     .map(([key, range]) => {
-      // Core reads these two as string literals only.
+      // Storybook core only reads these two as string literals: write their static value.
       const text = key === 'title' || key === 'id' ? analysis.meta[key] : undefined;
       return `${key}: ${text === undefined ? source.slice(range.start, range.end) : JSON.stringify(text)}`;
     });
   const lines = [
     ...imports.statements,
     '',
-    // The JSDoc above the meta call describes the component.
+    // Keep the JSDoc above the meta call: it describes the component.
     ...(metaStatement.jsDoc ? [metaStatement.jsDoc] : []),
     'export default {',
     ...properties.map((property) => `  ${property},`),

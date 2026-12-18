@@ -10,19 +10,12 @@ export type { VueCsfPluginOptions, VueCsfTemplateCompilationOptions } from './sh
 export { CSF_PLUGIN_NAME, META_PLUGIN_NAME, MODULES_PLUGIN_NAME } from './shared/names.ts';
 
 /**
- * The plugins of Vue Native CSF, as an unplugin:
+ * Plugins of Vue Native CSF, in run order (Vite only):
  *
- * - `storybook:vue-csf:meta` (`./meta`) moves the `preview.meta()` call of each `.stories.vue`
- *   file out of `<script setup>`, before the Vue plugin compiles the file;
- * - `storybook:vue-csf:modules` (`./modules`) resolves the runtime and serves the preview proxy
- *   modules;
- * - `storybook:vue-csf` (`./csf`) turns each compiled `.stories.vue` module into a CSF factories
- *   module, after the Vue plugin;
- * - `storybook:vue-csf:templates` (`./templates`) compiles the `template` strings of stories and
- *   decorators, only with `runtimeCompiler: false`.
- *
- * Only the Vite build is supported and tested (`./vite.ts`). The stories are compiled by
- * `@vitejs/plugin-vue`, and the plugins rely on its place in the plugin list.
+ * 1. `storybook:vue-csf:meta`: moves `preview.meta()` out of `<script setup>`.
+ * 2. `storybook:vue-csf:modules`: resolves the runtime and the preview proxies.
+ * 3. `storybook:vue-csf`: turns each stories module compiled by Vue into CSF.
+ * 4. `storybook:vue-csf:templates`: compiles `template` strings, if enabled.
  */
 export const vueCsfUnplugin: UnpluginInstance<VueCsfPluginOptions | undefined, true> =
   createUnplugin((options) => {

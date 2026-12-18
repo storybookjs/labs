@@ -1,7 +1,5 @@
 /**
- * The preview proxy: a virtual module that re-exports the preview a stories file imports as its
- * default export. Core's static CSF parser only accepts `.meta()` on an import from a path ending
- * in `/preview`. The id carries the resolved preview id and the imported name.
+ * Virtual module that re-exports the preview of a stories file as default. Needed because Storybook's static CSF parser only accepts `.meta()` on an import ending in `/preview`.
  */
 const PREFIX = 'virtual:vue-csf/';
 const SUFFIX = '/preview';
@@ -14,7 +12,14 @@ export function previewProxyId(resolvedId: string, imported: string): string {
   return `${PREFIX}${payload}${SUFFIX}`;
 }
 
-/** The code of the proxy module for a resolved proxy id (with or without the `\0` prefix). */
+/**
+ * Returns the code of the preview proxy module for an id, with or without the `\0` prefix.
+ *
+ * @example
+ * ```js
+ * export { default } from "/project/.storybook/preview.ts";
+ * ```
+ */
 export function loadPreviewProxy(id: string): string {
   const payload = id.replace(/^\0/, '').slice(PREFIX.length, -SUFFIX.length);
   const [resolvedId, imported] = JSON.parse(Buffer.from(payload, 'base64url').toString()) as [

@@ -13,27 +13,7 @@ import type {
 import { playOnCanvas } from './play.ts';
 import type { Registry } from './registry.ts';
 
-function camelizeKeys(record: Annotations): Annotations {
-  return Object.fromEntries(
-    Object.entries(record).map(([key, value]) => [
-      key.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()),
-      value,
-    ])
-  );
-}
-
 type ArgTypes = Record<string, Annotations | undefined>;
-
-/** The arg types written in the preview, the meta and the stories: the last one wins per field. */
-function mergeArgTypes(sources: unknown[]): ArgTypes {
-  const merged: ArgTypes = {};
-  for (const source of sources) {
-    for (const [key, argType] of Object.entries((source ?? {}) as ArgTypes)) {
-      merged[key] = { ...merged[key], ...argType };
-    }
-  }
-  return merged;
-}
 
 export function storyAnnotations(
   registry: Registry,
@@ -119,4 +99,24 @@ export function storyAnnotations(
     stories[story.exportName] = annotations;
   }
   return stories;
+}
+
+function camelizeKeys(record: Annotations): Annotations {
+  return Object.fromEntries(
+    Object.entries(record).map(([key, value]) => [
+      key.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()),
+      value,
+    ])
+  );
+}
+
+/** Merges arg types field by field: the last source to set a field wins. */
+function mergeArgTypes(sources: unknown[]): ArgTypes {
+  const merged: ArgTypes = {};
+  for (const source of sources) {
+    for (const [key, argType] of Object.entries((source ?? {}) as ArgTypes)) {
+      merged[key] = { ...merged[key], ...argType };
+    }
+  }
+  return merged;
 }

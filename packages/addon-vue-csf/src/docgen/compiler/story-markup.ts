@@ -15,30 +15,35 @@ import {
 } from '../../compiler-shared/analyze/template.ts';
 import { commentText, sliceBlock } from './text.ts';
 
-/** Comments that are directives for tools, not descriptions. */
+/** Tool directive comments (`eslint-disable`, `@ts-ignore`), which are not descriptions. */
 const TOOL_DIRECTIVE =
   /^\s*(?:eslint-|eslint\s|prettier-ignore|@ts-|@vue-|v8 ignore|c8 ignore|istanbul ignore)/;
 
+/** A slot written in the template. */
 export interface SlotSource {
-  /** The slot's content, as written. */
+  /** Slot content, as written. */
   content: string;
-  /** The slot's props pattern (`{ args }`), as written. */
+  /** Slot props pattern (`{ args }`), as written. */
   param?: string;
+  /** AST nodes of the content. */
   nodes: TemplateChildNode[];
 }
 
 /** A `<Story>` as written in the template. */
 export interface StoryMarkup {
+  /** The analyzed story. */
   story: VueCsfStory;
-  /** The HTML comment above it, as a description. */
+  /** The HTML comment right above the `<Story>`. */
   comment?: string;
-  /** The expression of its `:args`. */
+  /** The `:args` expression, as written. */
   args?: string;
+  /** Slots by name; children outside `<template #name>` form the default slot. */
   slots: Map<string, SlotSource>;
-  /** The children of the `<Story>` other than its `#template`, as written. */
+  /** Children except the `#template` slot, as written; unset when empty. */
   inner?: string;
+  /** AST nodes of `inner`. */
   innerNodes: TemplateChildNode[];
-  /** The slot directive written on the `<Story>` itself (`v-slot="{ n }"`, `#footer`). */
+  /** Slot directive on the `<Story>` itself (`v-slot="{ n }"`, `#footer`). */
   ownSlot?: { name: string; param?: string };
 }
 
@@ -55,7 +60,9 @@ function isSlotTemplate(node: TemplateChildNode, name?: string): node is Element
   return !!slot && (name === undefined || slotNameAndParam(slot).name === name);
 }
 
-/** The slots written on a component node: `<template #name>` children and the rest as default. */
+/**
+ * Returns the slots of a component node. Non-blank children outside `<template #name>` form the default slot, or the slot named on the node.
+ */
 function slotsOf(node: ElementNode, source: string): Map<string, SlotSource> {
   const slots = new Map<string, SlotSource>();
   const sliceOf = (nodes: TemplateChildNode[]) =>
@@ -83,13 +90,13 @@ function slotsOf(node: ElementNode, source: string): Map<string, SlotSource> {
   return slots;
 }
 
-/** The `<Story>` tags of a stories file by export name, and the content of its `<Template>`. */
+/** Reads the `<Story>` tags of a stories file by export name, and its `<Template>` content. */
 export function readStoryMarkups(
   source: string,
   filename: string,
   analysis: VueCsfAnalysis
 ): { markups: Map<string, StoryMarkup>; template?: SlotSource } {
-  // Comments are kept (in production the compiler drops them by default): they describe stories.
+  // Keep comments, which the compiler drops in production by default: they describe stories.
   const { descriptor } = parseSfc(source, { filename, templateParseOptions: { comments: true } });
   const { meta } = analysis;
   const markups = new Map<string, StoryMarkup>();
@@ -98,7 +105,7 @@ export function readStoryMarkups(
   let index = 0;
   for (const node of descriptor.template!.ast!.children) {
     if (node.type === NodeTypes.COMMENT) {
-      // A directive for a tool (`eslint-disable-next-line`) neither describes nor ends a story.
+      // A tool directive (`eslint-disable-next-line`) is not a description and does not reset it.
       if (!TOOL_DIRECTIVE.test(node.content)) comment = commentText(node.content);
       continue;
     }

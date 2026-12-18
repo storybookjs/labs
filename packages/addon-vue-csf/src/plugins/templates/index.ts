@@ -10,7 +10,9 @@ const SCRIPT_FILE = /\.(?:[cm]?[jt]sx?|vue)$/;
 const NOT_SCRIPT_BLOCK = /\btype=(?!script)/;
 const PACKAGE_NAME = /^(?:@[\w-][\w.-]*\/)?[\w-][\w.-]*$/;
 
-/** Compiles the `template` strings of stories and decorators, for a Storybook without Vue's runtime compiler. */
+/**
+ * Creates the plugin that compiles `template` strings at build time. Files in `include` compile every returned component; other files outside `node_modules`, only CSF `render` and `decorators`.
+ */
 export function templatesPlugin({
   include = [],
 }: VueCsfTemplateCompilationOptions = {}): UnpluginOptions {
@@ -26,7 +28,7 @@ export function templatesPlugin({
   return {
     name: TEMPLATES_PLUGIN_NAME,
     vite: {
-      // A pre-bundled package does not go through `transform`.
+      // Packages in `include` are not pre-bundled: a pre-bundled package skips `transform`.
       config: () => ({ optimizeDeps: { exclude: packages } }),
     },
     transform: {

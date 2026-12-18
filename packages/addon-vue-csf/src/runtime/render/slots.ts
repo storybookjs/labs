@@ -1,9 +1,7 @@
 import { camelize, type Component, type Slot } from 'vue';
 
 /**
- * The args that are slots, as slot functions: every arg that is neither a prop the component
- * declares nor an `on*` listener. This is the rule of the default `render` of `@storybook/vue3`
- * (its `getSlots`, which is not exported).
+ * Returns the args that are neither declared props nor `on*` listeners, as slots. Mirrors the unexported `getSlots` of `@storybook/vue3`.
  */
 export function getSlotArgs(
   args: Record<string, unknown>,

@@ -1,5 +1,4 @@
-// Checks the docgen and story docs the static build wrote for the `.stories.vue` files
-// (`storybook build` first). Run by `pnpm test:ci`.
+// Checks the docgen and story docs the static build wrote for the `.stories.vue` files (`storybook build` first). Run by `pnpm test:ci`.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -24,15 +23,13 @@ for (const id of [
   assert.ok(manifest[id]?.docgen && manifest[id]?.stories, `${id} in the components manifest`);
 }
 
-// Docgen of a component documented from a `.stories.vue` file: the stories file's path, the JSDoc
-// of the meta call, the component's props.
+// Docgen of a component documented from a `.stories.vue` file: the stories file's path, the JSDoc of the meta call, the component's props.
 const slider = docgen('slider');
 assert.equal(slider.path, './src/components/Slider.stories.vue');
 assert.match(slider.description, /^An input where the user selects a value/);
 assert.ok(slider.argTypes.modelValue && slider.argTypes.step, 'Slider props');
 
-// The same component from a `.stories.vue` and a `.stories.ts` file: the same docgen, the same
-// snippet for the same story.
+// The same component from a `.stories.vue` and a `.stories.ts` file: the same docgen, the same snippet for the same story.
 const {
   id: _vueId,
   path: _vuePath,
@@ -51,9 +48,7 @@ assert.equal(
   storyDocs('slot-args-csf').stories['slot-args-csf--slot-args'].snippet
 );
 
-// A component imported through a tsconfig path alias (`@/components/Card.vue`): the same docgen
-// and snippet as from `.stories.ts`, the import as written. The story named `Card`, like the
-// component's import, gets its snippet too.
+// A component imported through a tsconfig path alias (`@/components/Card.vue`): the same docgen and snippet as from `.stories.ts`, the import as written. The story named `Card`, like the component's import, gets its snippet too.
 const {
   id: _aliasVueId,
   path: _aliasVuePath,
@@ -95,9 +90,7 @@ assert.match(sliderStories['slider--default'].template[0], /import Slider from '
 assert.match(storyDocs('progress').stories['progress--about'].snippet, /^<template>\n {2}<p /);
 assert.match(storyDocs('checkbox').stories['checkbox--indeterminate'].warning, /`checkboxOne`/);
 
-// Nothing refers to the CSF files the addon writes for the renderer, or to its renamed imports;
-// no snippet, import or message the addon restores (`.stories.vue` payloads) has an absolute path
-// of this machine.
+// Nothing refers to the CSF files the addon writes for the renderer, or to its renamed imports; no snippet, import or message the addon restores (`.stories.vue` payloads) has an absolute path of this machine.
 const machinePaths = [
   ...new Set(
     [resolve(import.meta.dirname, '../../../../..'), homedir(), tmpdir(), realpathSync(tmpdir())]

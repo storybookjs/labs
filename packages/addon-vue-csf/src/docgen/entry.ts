@@ -1,7 +1,13 @@
-/** Story files the docgen and story-docs providers of the addon read. */
+/** Matches `.stories.vue` files. */
 export const VUE_CSF_STORY_FILE_TEST: RegExp = /\.stories\.vue$/;
 
-/** The entry with its story file replaced, for a story or an attached docs entry. */
+/**
+ * Returns a copy of an index entry pointing at `importPath` instead of its stories file.
+ *
+ * - Story entry: replaces `importPath`.
+ * - Docs entry: replaces the first `storiesImports` item.
+ * - Other entries: unchanged.
+ */
 export function withStoryFile<T extends { type: string }>(entry: T, importPath: string): T {
   if (entry.type === 'story') return { ...entry, importPath };
   const docs = entry as T & { storiesImports?: string[] };

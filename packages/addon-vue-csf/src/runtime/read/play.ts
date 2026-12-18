@@ -10,7 +10,7 @@ function mountIsNotSupported(): never {
 export function playOnCanvas(readPlay: PlayFunctionLike): PlayFunctionLike {
   return (context: StoryContextLike) => {
     const canvas = context.canvasElement ? canvases.get(context.canvasElement) : undefined;
-    // A step gets a context of core's own: it needs the args of the canvas as well.
+    // Storybook creates a new context for each `step`: it needs the canvas args as well.
     const onCanvas = (given: StoryContextLike): StoryContextLike => ({
       ...given,
       ...(canvas?.args && { args: canvas.args() }),

@@ -1,10 +1,11 @@
 import type { VueCsfAnalysis } from '../../compiler-shared/analyze/index.ts';
 import { quoteString } from './text.ts';
 
+/** Imports of a stories file, one name per statement. */
 export interface ScriptImports {
-  /** One import statement per name, with the sources rewritten. */
+  /** Statements for the CSF code, with rewritten sources. */
   statements: string[];
-  /** Each imported name as an import statement of its own, with its source as written. */
+  /** Statement of each local name, with the original source. */
   byLocal: Map<string, string>;
 }
 
@@ -18,8 +19,7 @@ function importStatement(local: string, imported: string, from: string): string 
 }
 
 /**
- * The names a stories file imports, each once, without the preview. The CSF text is read, not run:
- * an import for its side effects is left out.
+ * Collects the script imports of a stories file, once per name, except the preview import and side-effect imports.
  */
 export function scriptImports(
   analysis: VueCsfAnalysis,
@@ -28,8 +28,7 @@ export function scriptImports(
   const statements: string[] = [];
   const byLocal = new Map<string, string>();
   for (const { source, specifiers } of analysis.imports) {
-    // The preview is only used by the meta call, which is not copied. Both script blocks can
-    // import the same name.
+    // Skip the preview and names already seen: both script blocks can import the same name.
     const copied = specifiers.filter(
       ({ local }) => local !== analysis.meta.previewLocal && !byLocal.has(local)
     );

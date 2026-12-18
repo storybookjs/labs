@@ -10,24 +10,26 @@ import {
 import { checkStories, type VueCsfStory } from './stories.ts';
 import { readTemplate } from './template.ts';
 
+/** The result of {@link analyzeVueCsf}. */
 export interface VueCsfAnalysis {
+  /** Static data of the `preview.meta()` call. */
   meta: VueCsfMeta;
-  /** Where the meta statement is, in the source that was analyzed. */
+  /** Location of the meta statement. */
   metaStatement: VueCsfMetaStatement;
-  /** The value imports of both script blocks, in order. */
+  /** Value imports of both script blocks, plain `<script>` first. */
   imports: VueCsfImport[];
-  /** The names both script blocks import or declare at their top level. */
+  /** Top-level names of both script blocks. */
   bindings: Set<string>;
-  /** In template order. */
+  /** `<Story>` components, in template order. */
   stories: VueCsfStory[];
-  /** Whether the file has a `<Template>`. */
+  /** Whether the template has a `<Template>`. */
   hasTemplate: boolean;
 }
 
 /**
- * Reads a `.stories.vue` file without running it: the static parts of the meta call and every
- * `<Story>`. Enforces the rules that make those parts static and throws a {@link VueCsfError} when
- * one is broken.
+ * Statically read the meta call and the stories of a `.stories.vue` file.
+ *
+ * @throws {VueCsfError} When the file breaks a rule of the format.
  */
 export function analyzeVueCsf(source: string, filename: string): VueCsfAnalysis {
   const { descriptor, errors } = parseSfc(source, { filename, ignoreEmpty: false });

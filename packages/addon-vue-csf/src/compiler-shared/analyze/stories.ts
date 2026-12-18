@@ -5,15 +5,18 @@ import { storyNameToExportName } from '../../shared/export-name.ts';
 import { VueCsfError } from '../errors.ts';
 import { RESERVED_PREFIX } from './script.ts';
 
-/** What tools read statically from one `<Story>` of a `.stories.vue` file. */
+/** Static data of a `<Story>`. */
 export interface VueCsfStory {
   name?: string;
+  /** `export-name` attribute, or else derived from `name`. */
   exportName: string;
+  /** Name or export name of the extended story. */
   extend?: string;
+  /** Own tags, without the extended stories' ones. */
   tags: string[];
-  /** `undefined` when the `<Story>` has no `as-child`, so it inherits the one it extends. */
+  /** `undefined` when absent, so it is inherited from `extend`. */
   asChild?: boolean;
-  /** Slots written on the `<Story>`: `default`, `template` or any forwarded slot name. */
+  /** Slots written in the `<Story>`. */
   slots: string[];
 }
 
@@ -26,12 +29,19 @@ const RESERVED_WORDS = new Set(
   ).split(' ')
 );
 
-/** The part of a story's id that Storybook derives from its export name. */
+/**
+ * Story id part derived from an export name.
+ *
+ * @example
+ * ```ts
+ * storyIdPart('PrimaryButton'); // 'primary-button'
+ * ```
+ */
 function storyIdPart(exportName: string): string {
   return sanitize(storyNameFromExport(exportName));
 }
 
-/** Why an export name cannot be used, or `undefined` when it can. */
+/** Why an export name is invalid, e.g. `is a reserved word in JavaScript`. */
 export function exportNameProblem(value: string): string | undefined {
   if (!/^[\p{ID_Start}$_][\p{ID_Continue}$\u200C\u200D]*$/u.test(value)) {
     return 'is not a valid JavaScript identifier';
@@ -52,8 +62,13 @@ export function suggestExportName(value: string): string {
 }
 
 /**
- * Checks the stories of a file together: valid and unique export names that are free in the
- * module, unique names, and valid `extend` chains.
+ * Check the stories of a file against each other.
+ *
+ * @throws {VueCsfError} When:
+ * - an export name is invalid, duplicated or taken by the script;
+ * - a name is duplicated or is another story's export name;
+ * - two export names give the same story id;
+ * - an `extend` is unknown or loops.
  */
 export function checkStories(
   stories: VueCsfStory[],
@@ -137,7 +152,7 @@ export function checkStories(
   }
 }
 
-/** The story an `extend` value points at: by name, else by export name. */
+/** Story an `extend` value points at, by name first, then by export name. */
 export function resolveExtend(value: string, stories: VueCsfStory[]): VueCsfStory | undefined {
   return (
     stories.find((story) => story.name === value) ??
@@ -145,7 +160,7 @@ export function resolveExtend(value: string, stories: VueCsfStory[]): VueCsfStor
   );
 }
 
-/** The stories a story extends, nearest first. */
+/** Stories a story extends, nearest first. */
 export function parentsOf(story: VueCsfStory, stories: VueCsfStory[]): VueCsfStory[] {
   const parents: VueCsfStory[] = [];
   for (
@@ -158,9 +173,7 @@ export function parentsOf(story: VueCsfStory, stories: VueCsfStory[]): VueCsfSto
   return parents;
 }
 
-/**
- * A story's tags as core composes them: `.extend()` puts the tags of the story it extends first.
- */
+/** Tags of a story and its parents, farthest parent first, as `.extend()` composes them. */
 export function storyTags(story: VueCsfStory, stories: VueCsfStory[]): string[] {
   return [
     ...parentsOf(story, stories)
@@ -170,7 +183,7 @@ export function storyTags(story: VueCsfStory, stories: VueCsfStory[]): string[] 
   ];
 }
 
-/** Export names ordered so that each story comes after the story it extends. */
+/** Order the stories so that each one comes after the story it extends. */
 export function orderByParents(stories: VueCsfStory[]): VueCsfStory[] {
   const ordered: VueCsfStory[] = [];
   const done = new Set<string>();

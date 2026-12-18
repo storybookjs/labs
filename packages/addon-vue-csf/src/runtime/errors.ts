@@ -1,4 +1,4 @@
-/** Thrown when the stories component fails in the read mount. */
+/** Thrown when a stories file fails while its stories are read. */
 export class VueCsfExtractionError extends Error {
   constructor(filename: string | undefined, cause: unknown, explanation?: string) {
     super(

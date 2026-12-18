@@ -8,19 +8,21 @@ import { cacheFileFor, cacheImportSource, toImportPath } from './paths.ts';
 import { createRestore, type Restore } from './restore.ts';
 
 export interface CsfCacheFile extends Restore {
-  /** Index-style import path of the stories file (`./src/Button.stories.vue`). */
+  /** Import path of the stories file (`./src/Button.stories.vue`). */
   importPath: string;
-  /** Index-style import path of the CSF file written for it, which the Vue renderer reads. */
+  /** Import path of the generated CSF file. */
   cacheImportPath: string;
-  /** Absolute path of that CSF file. */
+  /** Absolute path of the generated CSF file. */
   cacheFile: string;
+  /** Stories with the addon's own snippets and warnings. */
   stories: CsfSourceStory[];
+  /** The meta `id`, used for story ids when set. */
   metaId?: string;
 }
 
 const pending = new Map<string, Promise<unknown>>();
 
-/** Writes `code` to `file` unless it has it. A reader never sees half of it. */
+/** Atomically writes `code` to `file` unless unchanged. Writes to the same file are queued. */
 async function publish(file: string, code: string): Promise<void> {
   const write = async () => {
     const current = await readFile(file, 'utf8').catch(() => undefined);
@@ -30,7 +32,6 @@ async function publish(file: string, code: string): Promise<void> {
     await writeFile(temporary, code);
     await rename(temporary, file);
   };
-  // Writes of the same file wait for each other.
   const previous = pending.get(file) ?? Promise.resolve();
   const current = previous.catch(() => {}).then(write);
   pending.set(file, current);
@@ -41,6 +42,9 @@ async function publish(file: string, code: string): Promise<void> {
   }
 }
 
+/**
+ * Writes the CSF file of a `.stories.vue` file to Storybook's cache folder, and returns how to map the renderer's output back to the stories file.
+ */
 export async function writeCsfCacheFile(
   importPath: string,
   cwd: string = process.cwd()

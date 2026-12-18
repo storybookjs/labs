@@ -6,9 +6,11 @@ import { orderByParents, resolveExtend } from '../../../compiler-shared/analyze/
 import { ID, metaKey } from '../../shared/generated-code.ts';
 
 export interface StoryExportsOptions {
+  /** Path of the stories file. */
   filename: string;
+  /** Result of `analyzeVueCsf()` for the stories file. */
   analysis: VueCsfAnalysis;
-  /** Whether the compiled module declares the meta (`__vueCsf_meta`). */
+  /** Whether the module declares `__vueCsf_meta`; otherwise it is read with `metaOf()`. */
   metaIsHere: boolean;
 }
 
@@ -19,9 +21,15 @@ export function runtimeImport(runtimeId: string, metaIsHere: boolean): string {
 }
 
 /**
- * The code appended to the compiled stories module: one `meta.story()` or `Parent.extend()` export
- * per `<Story>`. `name` and `tags` are inlined so core's static parser reads them; the rest comes
- * from `readStories`, which the module waits for.
+ * Generates one export per `<Story>`. `name` and `tags` are inlined for Storybook's static CSF parser; the rest comes from `readStories()`.
+ *
+ * @example
+ * ```js
+ * const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, …);
+ * export const Primary = __vueCsf_meta.story({ ...__vueCsf_stories['Primary'], name, tags });
+ * export const Large = Primary.extend({ ...__vueCsf_stories['Large'], name, tags });
+ * export const __namedExportsOrder = ['Primary', 'Large'];
+ * ```
  */
 export function storyExports(options: StoryExportsOptions): string {
   const { filename, analysis, metaIsHere } = options;
@@ -43,7 +51,7 @@ export function storyExports(options: StoryExportsOptions): string {
     ])
   );
 
-  // What the build knows of each story, for the runtime.
+  // What the build knows statically about each story, passed to the runtime.
   const staticStories = stories.map((story) => ({
     exportName: story.exportName,
     ...(story.name !== undefined && { name: story.name }),

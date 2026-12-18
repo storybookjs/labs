@@ -1,7 +1,15 @@
 import type { Node, Statement } from '@babel/types';
 import { babelParse } from 'vue/compiler-sfc';
 
-/** Static keys are merged along the `extend` chain (root first), any other part is kept as a spread. */
+/**
+ * Merges the `args` of an `extend` chain, root first, into one object expression. Static keys override earlier ones; anything else is kept as a spread, in order.
+ *
+ * @example
+ * ```ts
+ * mergeArgs(['{ size: "sm", label: "A" }', 'base', '{ size: "lg" }']);
+ * // '{ label: "A", ...(base), size: "lg" }'
+ * ```
+ */
 export function mergeArgs(sources: (string | undefined)[]): string {
   const entries = new Map<string, string>();
   let spreads = 0;

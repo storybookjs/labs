@@ -14,29 +14,33 @@ import { csfCacheError } from './cache/restore.ts';
 import { VUE_CSF_STORY_FILE_TEST, withStoryFile } from './entry.ts';
 import { escapeRegExp } from './compiler/text.ts';
 
-/** What a snippet hook receives besides the snippet. */
+/** Story info passed to a {@link SnippetHook}. */
 export interface SnippetContext {
+  /** The story of the snippet. */
   story: { id: string; name: string; exportName?: string };
-  /** The stories file, as an index import path. */
+  /** Import path of the `.stories.vue` file (`./src/Button.stories.vue`). */
   importPath: string;
+  /** Name of the documented component. */
   componentName: string;
-  /** The import of the component the snippet carries, as written in the snippet. */
+  /** The snippet line importing the component, if any. */
   importStatement?: string;
 }
 
-/** Returns the new snippet of a story, or `undefined` to keep it. */
+/** Customizes a story snippet. Return `undefined` to keep the original. */
 export type SnippetHook = (snippet: string, context: SnippetContext) => string | undefined;
 
 export const DOCGEN_WORKER: string = packageFile('./internal/docgen-worker');
 
-/** Gives the Vue renderer the CSF file of a `.stories.vue` file, then restores the stories file in the payload. */
+/**
+ * Creates a story-docs provider that documents `.stories.vue` files through their generated CSF file. Only active with this addon's docgen worker.
+ */
 export function createVueCsfStoryDocsProvider(hook?: SnippetHook) {
   return async (nextStoryDocs: StoryDocsProvider, options: Options): Promise<StoryDocsProvider> => {
     const descriptors = await options.presets.apply<DocgenProviderDescriptor[]>(
       'experimental_docgenProvider',
       []
     );
-    // Like the renderers' providers: only when docgen runs through this addon's worker.
+    // Same condition as the renderers' own providers: only active with this addon's docgen worker.
     if (!descriptors.some((descriptor) => descriptor.moduleSpecifier === DOCGEN_WORKER)) {
       return nextStoryDocs;
     }
@@ -49,7 +53,7 @@ export function createVueCsfStoryDocsProvider(hook?: SnippetHook) {
       try {
         cache = await writeCsfCacheFile(importPath);
       } catch (error) {
-        // As the docgen worker does: an error about the stories file.
+        // Report the failure on the stories file, the same way the docgen worker does.
         return {
           id: getComponentIdFromEntry(input.entry),
           name: input.entry.title.split('/').at(-1)!,
@@ -67,7 +71,9 @@ export function createVueCsfStoryDocsProvider(hook?: SnippetHook) {
   };
 }
 
-/** Stories are matched by id, made from the meta `id` or the index entry's `title`. */
+/**
+ * Points the renderer's story-docs payload back at the stories file, adds the addon's snippets and warnings, and applies the snippet hook. Story ids use the meta `id`, else `title`.
+ */
 export function finishStoryDocs(
   payload: StoryDocsPayload,
   cache: Pick<CsfCacheFile, 'importPath' | 'stories' | 'metaId' | 'restore' | 'restoreMessage'>,
@@ -83,8 +89,7 @@ export function finishStoryDocs(
   const stories = Object.fromEntries(
     Object.entries(payload.stories).map(([id, doc]) => {
       const info = byId.get(id);
-      // `as-child`: static markup, which the addon renders itself (the renderer's builder works
-      // from args); otherwise the renderer's snippet.
+      // `as-child` stories render static markup that the renderer's args-based builder cannot produce, so the addon builds their snippet itself; other stories use the renderer's.
       const own = info?.snippet;
       const restored = doc.snippet === undefined ? undefined : cache.restore(doc.snippet);
       let snippet = own ?? restored;
@@ -113,7 +118,7 @@ export function finishStoryDocs(
           );
         }
       }
-      // The renderer's template fills the snippet it wrote: not one the addon or the hook replaced.
+      // The renderer's `template` only matches its own snippet: drop it when the addon or the hook replaced the snippet.
       const { warning: _warning, template, ...rest } = doc;
       return [
         id,

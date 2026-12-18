@@ -18,14 +18,14 @@ import type { VueCsfMeta } from './script.ts';
 import { staticString, staticStringArray, unwrapTs } from './static-values.ts';
 import type { VueCsfStory } from './stories.ts';
 
-/** The content of a directive argument or expression, which the SFC parser leaves unprocessed. */
+/** Narrow a directive argument or expression to a simple expression. */
 export function simpleExpression(
   node: ExpressionNode | undefined
 ): SimpleExpressionNode | undefined {
   return node?.type === NodeTypes.SIMPLE_EXPRESSION ? node : undefined;
 }
 
-/** The `v-slot` (`#name`) directive of an element. */
+/** `v-slot` (`#name`) directive of an element. */
 export function slotDirective(node: ElementNode): DirectiveNode | undefined {
   return node.props.find(
     (prop): prop is DirectiveNode => prop.type === NodeTypes.DIRECTIVE && prop.name === 'slot'
@@ -47,9 +47,13 @@ function hyphenate(value: string): string {
 }
 
 /**
- * Whether a template tag resolves to a `<script setup>` binding, with the rule of Vue's compiler
- * (`resolveSetupReference`): only component tags (not native elements), matched as written, in
- * camelCase or in PascalCase.
+ * Whether a component tag resolves to a `<script setup>` binding, like Vue's compiler does.
+ *
+ * @example
+ * ```html
+ * <!-- All resolve to the `MyStory` binding. -->
+ * <my-story /> <myStory /> <MyStory />
+ * ```
  */
 export function resolvesTo(node: ElementNode, binding: string | undefined): boolean {
   if (!binding || node.tagType !== ElementTypes.COMPONENT) return false;
@@ -57,7 +61,11 @@ export function resolvesTo(node: ElementNode, binding: string | undefined): bool
   return node.tag === binding || camel === binding || capitalize(camel) === binding;
 }
 
-/** Reads the `<Story>` and `<Template>` tags of a stories file's template. */
+/**
+ * Read the `<Story>` and `<Template>` tags of the template.
+ *
+ * @throws {VueCsfError} When the template breaks a rule of the format.
+ */
 export function readTemplate(
   root: RootNode,
   meta: VueCsfMeta,
