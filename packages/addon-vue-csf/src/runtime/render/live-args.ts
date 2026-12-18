@@ -3,15 +3,17 @@
  */
 import { serialize } from 'ohash';
 import { includeConditionalArg } from 'storybook/internal/csf';
+import { fn, isMockFunction, type Mock } from 'storybook/test';
 import { isProxy, isRef } from 'vue';
 
 type Args = Record<string, unknown>;
 
 /**
- * Whether Controls can hold `value`: a primitive, or non-circular arrays and plain objects of them. Refs and reactive objects are not plain data.
+ * Whether Controls can hold `value`: a primitive, a date, or non-circular arrays and plain objects of them. Refs and reactive objects are not plain data.
  */
 export function isPlainData(value: unknown, ancestors: Set<object> = new Set()): boolean {
   if (value === null || typeof value !== 'object') return typeof value !== 'function';
+  if (value instanceof Date) return true;
   if (isRef(value) || isProxy(value) || ancestors.has(value)) return false;
   const prototype = Object.getPrototypeOf(value);
   if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) return false;
@@ -39,6 +41,9 @@ interface ArgState {
 /** State of each arg, by name, kept by a canvas between calls to {@link mergeLiveArgs}. */
 export type LiveArgsState = Map<string, ArgState>;
 
+/** The spy a canvas renders for each arg, and the spy of the last render it calls. */
+export type LiveSpies = Map<string, { spy: Mock; latest: Mock }>;
+
 export interface MergeLiveArgsOptions {
   /** Storybook's args: those of the read mount, plus Controls edits. */
   storeArgs: Args;
@@ -58,6 +63,25 @@ export interface MergeLiveArgsOptions {
   resetKeys?: Set<string>;
   /** State kept by the canvas between two calls. */
   state: LiveArgsState;
+  /** Spies kept by the canvas between two calls. */
+  spies: LiveSpies;
+}
+
+/** A spy of the canvas for an arg, named after it, that calls the spy of the last render. */
+function liveSpy(key: string, latest: Mock, spies: LiveSpies): Mock {
+  const kept = spies.get(key);
+  if (kept) {
+    kept.latest = latest;
+    return kept.spy;
+  }
+  const entry = {
+    latest,
+    spy: fn(function (this: unknown, ...args: unknown[]) {
+      return entry.latest.apply(this, args);
+    }).mockName(key),
+  };
+  spies.set(key, entry);
+  return entry.spy;
 }
 
 /**
@@ -76,6 +100,7 @@ export function mergeLiveArgs(options: MergeLiveArgsOptions): { args: Args; send
     metaArgs = {},
     argTypes = {},
     state,
+    spies,
   } = options;
   const { resetKeys, globals = {} } = options;
   const args: Args = { ...storeArgs };
@@ -110,11 +135,19 @@ export function mergeLiveArgs(options: MergeLiveArgsOptions): { args: Args; send
     const value = isSet ? liveArgs[key] : metaArgs[key];
     if (!isPlainData(value)) {
       state.delete(key);
+      // A spy written in the template is a new one at each render: one spy calls the latest, so
+      // its calls add up, and it is named as core names the spies of its args, so Actions log it.
+      if (isSet && isMockFunction(value)) {
+        args[key] = liveSpy(key, value, spies);
+        continue;
+      }
+      spies.delete(key);
       if (isSet || key in metaArgs) args[key] = value;
       else delete args[key];
       continue;
     }
 
+    spies.delete(key);
     const live = isSet ? serialize(value) : NOT_SET;
     const store = serialize(storeArgs[key]);
     const last = state.get(key);

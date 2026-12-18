@@ -8,6 +8,8 @@ export interface Canvas {
   play?: () => PlayFunctionLike | undefined;
   /** Returns the args the canvas renders the story with. */
   args?: () => Record<string, unknown>;
+  /** Holds the args the canvas sends to Storybook from `start`, until `end` after `settle`. */
+  hold?: { start: () => void; settle: () => void; end: () => void };
 }
 /** The values of each canvas, by canvas element. */
 export const canvases: WeakMap<object, Canvas> = new WeakMap();

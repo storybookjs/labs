@@ -9,7 +9,11 @@ import {
   VueCsfExtractionError,
 } from '@storybook/addon-vue-csf/internal/runtime';
 import { Channel } from 'storybook/internal/channels';
-import { RESET_STORY_ARGS, UPDATE_STORY_ARGS } from 'storybook/internal/core-events';
+import {
+  RESET_STORY_ARGS,
+  STORY_FINISHED,
+  UPDATE_STORY_ARGS,
+} from 'storybook/internal/core-events';
 import { addons } from 'storybook/internal/preview-api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -677,6 +681,62 @@ describe('live args', () => {
     await (stories.A!.play as PlayFunction)({ ...rendered.context, step });
     await nextTick();
     expect(text(rendered.element.querySelector('button')!)).toBe('Clicks: 1');
+  });
+
+  it('holds the args the play function makes the script change until `afterEach`', async () => {
+    let duringPlay: typeof updates = [];
+    const stories = await counterStories(async ({ canvasElement }) => {
+      const button = (canvasElement as HTMLElement).querySelector('button')!;
+      await click(button);
+      await click(button);
+      duringPlay = [...updates];
+    });
+    const rendered = await render(stories.A!);
+    await (stories.A!.play as PlayFunction)(rendered.context);
+    expect(duringPlay).toEqual([]);
+    expect(updates).toEqual([]);
+    for (const afterEach of stories.A!.afterEach as PlayFunction[])
+      await afterEach(rendered.context);
+    expect(updates).toEqual([{ storyId: rendered.context.id, updatedArgs: { count: 2 } }]);
+  });
+
+  it('keeps holding the args when another render runs `afterEach` during the play function', async () => {
+    let duringPlay: typeof updates = [];
+    const stories = await counterStories(async (context) => {
+      await click((context.canvasElement as HTMLElement).querySelector('button')!);
+      for (const afterEach of stories.A!.afterEach as PlayFunction[]) await afterEach(context);
+      duringPlay = [...updates];
+    });
+    const rendered = await render(stories.A!);
+    await (stories.A!.play as PlayFunction)(rendered.context);
+    expect(duringPlay).toEqual([]);
+  });
+
+  it('does not send a held value that Controls changed meanwhile', async () => {
+    const stories = await counterStories(async ({ canvasElement }) => {
+      await click((canvasElement as HTMLElement).querySelector('button')!);
+      rendered.args.count = 7;
+      await nextTick();
+      await nextTick();
+    });
+    const rendered = await render(stories.A!);
+    await (stories.A!.play as PlayFunction)(rendered.context);
+    for (const afterEach of stories.A!.afterEach as PlayFunction[])
+      await afterEach(rendered.context);
+    expect(updates).toEqual([]);
+    expect(text(rendered.element.querySelector('button')!)).toBe('Clicks: 7');
+  });
+
+  it('sends the held args when a story whose play function failed finishes', async () => {
+    const stories = await counterStories(async ({ canvasElement }) => {
+      await click((canvasElement as HTMLElement).querySelector('button')!);
+      throw new Error('failed');
+    });
+    const rendered = await render(stories.A!);
+    await expect((stories.A!.play as PlayFunction)(rendered.context)).rejects.toThrow('failed');
+    expect(updates).toEqual([]);
+    addons.getChannel().emit(STORY_FINISHED, { storyId: rendered.context.id, status: 'error' });
+    expect(updates).toEqual([{ storyId: rendered.context.id, updatedArgs: { count: 1 } }]);
   });
 
   it('shows a value changed in Controls, until the script changes it', async () => {
