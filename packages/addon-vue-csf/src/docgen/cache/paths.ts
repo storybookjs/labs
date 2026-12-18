@@ -8,16 +8,17 @@ import {
 } from 'storybook/internal/common';
 import { hasProtocol } from 'ufo';
 
-/** A path as an index import path: relative to the project, starting with `./` or `../`. */
+/**
+ * Converts a path to an import path relative to `cwd`. A path on another Windows drive stays absolute.
+ */
 export function toImportPath(path: string, cwd: string): string {
   const relativePath = relative(cwd, path);
-  // On another Windows drive there is no relative path.
   if (isAbsolute(relativePath)) return relativePath;
   return /^\.\.?\//.test(relativePath) ? relativePath : `./${relativePath}`;
 }
 
 let resolver: ModuleResolver | undefined;
-/** Same resolution as the Vue renderer's for `meta.component`. */
+/** Resolves modules like the Vue renderer resolves `meta.component`. */
 const getResolver = () =>
   (resolver ??= createModuleResolver({
     extensions: ['.vue', ...jsTsSourceExtensions],
@@ -34,8 +35,11 @@ function resolveFrom(file: string, specifier: string): string | undefined {
 }
 
 /**
- * The source to import `specifier` with from the CSF file, which lives elsewhere: an absolute path,
- * unless the specifier names the same file from there too.
+ * Rewrites an import source of the stories file to import the same module from the CSF file.
+ *
+ * - Relative: made absolute.
+ * - Absolute path or URL: kept.
+ * - Bare: kept if it resolves the same from both files or not at all, else made absolute.
  */
 export function cacheImportSource(
   specifier: string,
@@ -47,14 +51,16 @@ export function cacheImportSource(
   }
   if (isAbsolute(specifier) || hasProtocol(specifier)) return specifier;
   const resolved = resolveFrom(storiesFile, specifier);
-  // Not resolvable like the renderer resolves (e.g. an alias only Vite knows): left as written.
+  // Unresolvable the renderer's way (e.g. an alias only Vite knows): kept as written.
   if (!resolved || resolveFrom(cacheFile, specifier) === resolved) return specifier;
   return resolved;
 }
 
 /**
- * `<hash of the project>/<path>` for a file in the project, `external/<hash of its folder>/<name>`
- * otherwise: projects can share a cache folder (`CACHE_DIR`).
+ * Returns the path of a stories file's CSF file in the addon's cache folder.
+ *
+ * - In the project: `<project hash>/<path in project>.stories.ts`.
+ * - Outside: `external/<folder hash>/<file name>.stories.ts`.
  */
 export function cacheFileFor(storiesFile: string, cwd: string): string {
   const cacheRoot = resolvePathInStorybookCache('addon-vue-csf');

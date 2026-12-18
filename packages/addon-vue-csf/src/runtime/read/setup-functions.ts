@@ -4,7 +4,7 @@ import { VueCsfExtractionError } from '../errors.ts';
 
 type SetupFunction = (app: App, storyContext?: unknown) => unknown;
 
-/** Runs the preview's `setup()` functions on the app of the read mount, and waits for them. */
+/** Runs the preview's `setup()` functions on the read mount's app. */
 export async function runSetupFunctions(app: App, filename: string | undefined): Promise<void> {
   const functions = (globalThis as { PLUGINS_SETUP_FUNCTIONS?: Set<SetupFunction> })
     .PLUGINS_SETUP_FUNCTIONS;

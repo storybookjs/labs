@@ -3,13 +3,13 @@ import { type Component, defineComponent, inject } from 'vue';
 import { RENDERER } from '../renderer.ts';
 
 /**
- * `<Template>`: the template of every story in the file that has no `#template` of its own.
+ * The `<Template>` component returned by `preview.meta()`. Renders the stories without a `#template` slot.
  */
 export const Template: Component = defineComponent({
   name: 'Template',
   setup(_, { slots }) {
     const renderer = inject(RENDERER, null);
-    // Reads the slot when called: a conditional slot can change after this runs.
+    // Read `slots.default` on each call: a conditional slot can change after setup.
     if (renderer) renderer.template.value = (props) => slots.default?.(props) ?? [];
     return () => null;
   },

@@ -5,9 +5,7 @@ import type { Annotations, MetaLike } from './types.ts';
 const metas = new Map<string, MetaLike>();
 
 /**
- * Called by the compiled stories module right after the meta call, at module level: returns
- * `Story` and `Template`, and marks the meta as one Controls cannot save to. `key` identifies the
- * stories file, for {@link metaOf}.
+ * Returns the `Story` and `Template` components of a stories file, and stores the meta under `key` for {@link metaOf}.
  */
 export function storyComponents(
   meta: MetaLike,
@@ -26,9 +24,9 @@ export function storyComponents(
 }
 
 /**
- * The meta {@link storyComponents} got for a stories file. Used when the meta call is in another
- * module than the stories (`@vitejs/plugin-vue` compiles a TypeScript script block into its own
- * module in a build).
+ * Returns the meta that {@link storyComponents} stored under `key`.
+ *
+ * @throws When no meta was stored under `key`.
  */
 export function metaOf(key: string, filename?: string): MetaLike {
   const meta = metas.get(key);

@@ -8,7 +8,11 @@ import { moveVueCsfMeta } from './compiler/move-meta.ts';
 
 type Resolve = (source: string, importer?: string) => Promise<{ id: string } | null | undefined>;
 
-/** Resolves an import with `this.resolve`, which unplugin only has for Vite and Rollup. */
+/**
+ * Resolves an import with the bundler's `this.resolve`.
+ *
+ * @throws When the bundler is not Vite or Rollup.
+ */
 async function resolveImport(
   pluginContext: unknown,
   source: string,
@@ -24,7 +28,7 @@ async function resolveImport(
   return (await resolve.call(pluginContext, source, importer))?.id;
 }
 
-/** Moves the meta call of each stories file, before the Vue plugin compiles it. */
+/** Creates the plugin that moves `preview.meta()` out of `<script setup>`. */
 export function metaPlugin(context: VueCsfPluginContext): UnpluginOptions {
   return {
     name: META_PLUGIN_NAME,
@@ -32,7 +36,7 @@ export function metaPlugin(context: VueCsfPluginContext): UnpluginOptions {
     transform: {
       filter: { id: /\.vue$/ },
       async handler(code, id) {
-        // Only the file itself: the Vue plugin reads its blocks from what this returns.
+        // Only the stories file itself, not its sub-modules: the Vue plugin parses the blocks from the code this returns.
         if (!context.isStoriesFile(id)) return undefined;
         const analysis = await context.analyze(id, code);
         const resolved = await resolveImport(this, analysis.meta.previewSource, id);

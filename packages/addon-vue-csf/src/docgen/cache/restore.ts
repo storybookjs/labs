@@ -4,10 +4,18 @@ import { VueCsfError } from '../../compiler-shared/errors.ts';
 import { toImportPath } from './paths.ts';
 import { escapeRegExp } from '../compiler/text.ts';
 
-/** POSIX, Windows drive or UNC path after a space, a quote, a parenthesis, `=` or `:`. */
+/** Absolute POSIX, Windows drive or UNC path after a space, quote, `(`, `=` or `:`. */
 const ABSOLUTE_PATH = /(?<=^|[\s'"`(=:])(?:[A-Za-z]:[\\/]|\\\\|\/)[^\s'"`()<>]+/g;
 
-/** Shows the paths of the project relative to it, and the ones of a package from the package. */
+/**
+ * Shortens the absolute paths in a message.
+ *
+ * @example
+ * ```ts
+ * displayPaths('in /project/src/Button.vue', '/project'); // 'in ./src/Button.vue'
+ * displayPaths('in /project/node_modules/vue/index.js', '/project'); // 'in vue/index.js'
+ * ```
+ */
 export function displayPaths(text: string, cwd: string = process.cwd()): string {
   const root = `${normalize(cwd)}/`;
   return text.replace(ABSOLUTE_PATH, (match) => {
@@ -23,26 +31,28 @@ export function displayPaths(text: string, cwd: string = process.cwd()): string 
   });
 }
 
+/** Maps the renderer's output about the CSF file back to the stories file. */
 export interface Restore {
-  /** Puts the stories file's own paths and import sources back into text about the CSF file. */
+  /** Replaces the CSF file's paths and import sources with the stories file's ones. */
   restore: (text: string) => string;
   /**
-   * An error message about the CSF file as one about the stories file: `restore`d, without the
-   * positions and code frames that point into the CSF file, and saying where it comes from.
+   * Applies `restore` to an error message, removes CSF positions and code frames, and notes that it was reported on the generated CSF code.
    */
   restoreMessage: (message: string) => string;
 }
 
 export interface RestoreOptions {
-  /** Texts of the CSF file and what the stories file has in their place. */
+  /** `[from, to]` pairs of CSF file text and the stories file text replacing it. */
   replacements: [string, string][];
-  /** How the CSF file is named in messages. */
+  /** Import path and absolute path of the CSF file. */
   cachePaths: string[];
-  /** The stories file, as an index import path. */
+  /** Import path of the stories file. */
   importPath: string;
+  /** Root that displayed paths are relative to. */
   cwd: string;
 }
 
+/** Creates the {@link Restore} functions. */
 export function createRestore(options: RestoreOptions): Restore {
   const { replacements, cachePaths, importPath, cwd } = options;
   const restore = (text: string) =>
@@ -51,7 +61,7 @@ export function createRestore(options: RestoreOptions): Restore {
     restore,
     restoreMessage: (message) => {
       let text = message;
-      // The renderer appends the CSF text it read, under its path.
+      // Drop the CSF source the renderer appends after the message, under the file's path.
       for (const path of cachePaths) {
         const at = text.indexOf(`\n\n${path}:\n`);
         if (at !== -1) text = text.slice(0, at);
@@ -73,7 +83,7 @@ export function createRestore(options: RestoreOptions): Restore {
   };
 }
 
-/** The error of a provider that could not write the CSF file of a stories file. */
+/** Builds the error returned when a stories file's CSF file cannot be generated. */
 export function csfCacheError(
   importPath: string,
   error: unknown,

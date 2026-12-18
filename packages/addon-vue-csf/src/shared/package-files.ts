@@ -4,10 +4,9 @@ import { resolvePathSync } from 'mlly';
 import { dirname, join } from 'pathe';
 
 /**
- * The file an entry point of this package (`./internal/runtime`) points at, from its
- * `package.json` `exports`. Read from `package.json` rather than resolved, so the path is known
- * whether or not the package is built (the unit tests run on the sources). The path uses forward
- * slashes on every platform.
+ * Returns the absolute path of an export of this package, such as `./internal/runtime`. Read from `package.json` rather than resolved, so it also works on the unbuilt sources.
+ *
+ * @throws When `package.json` has no such export.
  */
 export function packageFile(subpath: string): string {
   const packageJson = resolvePathSync('@storybook/addon-vue-csf/package.json', {

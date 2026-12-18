@@ -13,75 +13,76 @@ import { VueCsfError } from '../errors.ts';
 import { checkMetaReferences } from './macro.ts';
 import { propertyKey, staticString, staticStringArray, unwrapTs } from './static-values.ts';
 
-/** The prefix of the names the addon generates in a stories file and its compiled module. */
+/** Prefix of the names the addon generates, which user code cannot declare. */
 export const RESERVED_PREFIX = '__vueCsf';
 
-/** What tools read statically from the `preview.meta()` call of a `.stories.vue` file. */
+/** Static data of the `preview.meta()` call. */
 export interface VueCsfMeta {
-  /** Local name of the imported binding `.meta()` is called on (the user's preview). */
+  /** Local name of the preview import, e.g. `preview`. */
   previewLocal: string;
-  /** Source of that import, as written. */
+  /** Module specifier of the preview import. */
   previewSource: string;
-  /** Name it is imported as: `default`, or the named export. */
+  /** Imported name of the preview: `default` or a named export. */
   previewImported: string;
-  /** Local name of the `Story` component taken from the meta call. */
+  /** Local name of `Story`. */
   storyLocal: string;
-  /** Local name of the `Template` component, when it is taken. */
+  /** Local name of `Template`, when destructured. */
   templateLocal?: string;
   title?: string;
   id?: string;
   tags: string[];
-  /** `component`, when it is an imported binding: inlined into the compiled meta. */
+  /** Set only when the component is imported. */
   component?: { local: string; source: string; imported: string };
 }
 
-/** A range of the stories file's source, as offsets. */
+/** Start and end offsets in the stories file. */
 export interface SourceRange {
   start: number;
   end: number;
 }
 
-/**
- * Where the meta statement (`const { Story } = preview.meta({…})`) is in the stories file's source,
- * for the transform that moves it out of `<script setup>`. Offsets are in the whole SFC source.
- */
+/** Location of the meta statement, with offsets in the whole SFC source. */
 export interface VueCsfMetaStatement extends SourceRange {
-  /** The preview binding the call is made on (`preview` in `preview.type<…>().meta(…)`). */
+  /** Preview identifier the call is made on. */
   receiver: SourceRange;
-  /** The destructuring pattern (`{ Story, Template: T }`), with its text as written. */
+  /** Destructuring pattern, e.g. `{ Story, Template: T }`. */
   pattern: SourceRange & { text: string };
-  /** The values of the meta object's properties that have a static key, by key. */
+  /** Ranges of the meta property values with a static key. */
   properties: Record<string, SourceRange>;
-  /** The JSDoc comment above the statement, as written. */
+  /** JSDoc comment above the statement. */
   jsDoc?: string;
 }
 
-/** A value import of one of the script blocks. */
+/** Value import of a script block. */
 export interface VueCsfImport extends SourceRange {
-  /** The import source, with its quotes. */
+  /** Module specifier. Its range includes the quotes, its `value` does not. */
   source: SourceRange & { value: string };
-  /** What is imported: `default`, `*` for a namespace, or the name of the export. */
+  /** Value bindings. `imported` is `default`, `*` or the export name. */
   specifiers: { local: string; imported: string }[];
 }
 
-/** The meta statement's nodes, in the `<script setup>` content. */
+/** AST nodes of the meta statement in `<script setup>`. */
 export interface MetaStatementNodes {
   statement: Statement;
   call: CallExpression;
   receiver: Node;
   pattern: ObjectPattern;
-  /** The meta object, without the TypeScript around it. */
+  /** Meta object literal, without TypeScript wrappers. */
   object: ObjectExpression;
 }
 
-/** Reads the script blocks of a stories file: the meta call and what tools need from it. */
+/**
+ * Read the meta call, imports and top-level bindings of both script blocks.
+ *
+ * @throws {VueCsfError} When a script rule is broken.
+ */
 export function readScript(
   descriptor: SFCDescriptor,
   filename: string
 ): {
   meta: VueCsfMeta;
   metaStatement: VueCsfMetaStatement;
-  /** The names both script blocks import or declare at their top level. */
+  /** Top-level names of both script blocks. */
   bindings: Set<string>;
   imports: VueCsfImport[];
 } {
@@ -200,7 +201,11 @@ export function readScript(
   };
 }
 
-/** The meta call moves to the plain `<script>`, next to generated names: none may be taken. */
+/**
+ * Throw when a script name clashes with generated code:
+ * - a name starting with {@link RESERVED_PREFIX};
+ * - a plain `<script>` name equal to the local `Story` or `Template`.
+ */
 function checkGeneratedNames(
   meta: VueCsfMeta,
   plainBindings: ReadonlySet<string>,
@@ -225,7 +230,14 @@ function checkGeneratedNames(
   }
 }
 
-/** The value bindings a top-level statement declares (not imports, types or `declare`s). */
+/**
+ * Value names declared by a top-level statement, excluding imports and types.
+ *
+ * @example
+ * ```ts
+ * export const { a, b: [c] } = value; // ['a', 'c']
+ * ```
+ */
 export function declaredValueNames(statement: Statement): string[] {
   const target =
     statement.type === 'ExportNamedDeclaration' && statement.declaration
@@ -262,10 +274,7 @@ export function declaredValueNames(statement: Statement): string[] {
   return [];
 }
 
-/**
- * A plain `<script>` holds state shared by the meta and the markup. Its named exports would become
- * exports of the stories module, which core would then expect to be stories.
- */
+/** Throw when the plain `<script>` exports a value, which Storybook would read as a story. */
 function checkPlainScript(body: Statement[], filename: string) {
   for (const statement of body) {
     const isValueExport =
@@ -280,7 +289,7 @@ function checkPlainScript(body: Statement[], filename: string) {
   }
 }
 
-/** The script runs once to read the stories, synchronously, so it cannot `await`. */
+/** Throw on a top-level `await` or `for await` in `<script setup>`. */
 function checkNoTopLevelAwait(body: Statement[], filename: string) {
   const visit = (node: Node): boolean => {
     if (
@@ -335,8 +344,12 @@ function importOf(local: string, imports: ImportDeclaration[]) {
 }
 
 /**
- * The receiver of a `.meta()` call, skipping `.type<…>()` calls: `preview` in
- * `preview.type<T>().meta(…)`.
+ * Name of the identifier a `.meta()` call is made on, skipping `.type<…>()` calls.
+ *
+ * @example
+ * ```ts
+ * preview.type<Args>().meta({}); // 'preview'
+ * ```
  */
 export function metaCallReceiver(node: Node): string | undefined {
   if (node.type !== 'CallExpression') return undefined;
@@ -363,7 +376,7 @@ export function metaCallReceiver(node: Node): string | undefined {
   return object.type === 'Identifier' ? object.name : undefined;
 }
 
-/** The number of `.meta()` calls on a binding, anywhere in the given statements. */
+/** Count the `.meta()` calls on a binding, at any depth. */
 function countMetaCalls(body: Statement[], receiver: string): number {
   let count = 0;
   for (const statement of body) {
@@ -382,8 +395,7 @@ function findMeta(
   setupDeclared: ReadonlySet<string>,
   filename: string
 ): { meta: VueCsfMeta; statement: MetaStatementNodes } {
-  // The meta call is the top-level `const { Story } = x.meta(…)` on an imported `x`. Other
-  // `.meta()` calls (e.g. of a schema library) are left alone.
+  // Only `.meta()` on an import counts, so a schema library's `.meta()` is ignored.
   const found: {
     statement: Statement;
     call: CallExpression;
@@ -485,7 +497,7 @@ function findMeta(
   };
 }
 
-/** The identifier `.meta()` is called on, skipping `.type<…>()` calls. */
+/** Identifier node `.meta()` is called on, skipping `.type<…>()` calls. */
 function receiverNode(call: CallExpression): Node | undefined {
   if (call.callee.type !== 'MemberExpression') return undefined;
   let object: Node = call.callee.object;
@@ -495,7 +507,14 @@ function receiverNode(call: CallExpression): Node | undefined {
   return object.type === 'Identifier' ? object : undefined;
 }
 
-/** Local names of `Story` and `Template` in `{ Story, Template: T }`. */
+/**
+ * Local names of `Story` and `Template` in the meta call's destructuring pattern.
+ *
+ * @example
+ * ```ts
+ * const { Story, Template: T } = preview.meta({}); // { story: 'Story', template: 'T' }
+ * ```
+ */
 export function destructured(pattern: ObjectPattern): { story?: string; template?: string } {
   const names: { story?: string; template?: string } = {};
   for (const property of pattern.properties) {

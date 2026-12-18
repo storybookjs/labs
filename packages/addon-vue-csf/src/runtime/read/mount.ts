@@ -6,8 +6,9 @@ import { REGISTRY, type Registry } from './registry.ts';
 import { runSetupFunctions } from './setup-functions.ts';
 
 /**
- * Mounts the stories component on a detached element, with Vue warnings silenced, and returns
- * what its `<Story>` components registered.
+ * Mounts the stories component off-screen and returns what its `<Story>` components registered.
+ *
+ * @throws {@link VueCsfExtractionError} on the first error.
  */
 export async function mountStories(component: Component, info: StaticInfo): Promise<Registry> {
   const registry: Registry = { stories: new Map() };
@@ -15,7 +16,7 @@ export async function mountStories(component: Component, info: StaticInfo): Prom
   const app = createApp({ render: () => h(component) });
   app.provide(REGISTRY, registry);
   await runSetupFunctions(app, info.filename);
-  // After the setup functions, which may set their own handlers.
+
   app.config.warnHandler = () => {};
   app.config.errorHandler = (error) => {
     failure ??= { error };

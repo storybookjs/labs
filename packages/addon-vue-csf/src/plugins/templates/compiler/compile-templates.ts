@@ -16,18 +16,30 @@ function staticString(node: Node): string | undefined {
 }
 
 export interface CompileTemplatesOptions {
+  /** Source of the module. */
   code: string;
+  /** Path of the module. */
   filename: string;
   /**
-   * Which components to compile: the ones the `render` and the `decorators` of the module's CSF
-   * annotations return, or with `'returned'` the ones any function of the module returns.
+   * Compile the components returned by CSF `render` and `decorators` (`'csf'`), or by any function (`'returned'`).
+   *
+   * @default 'csf'
    */
   components?: 'csf' | 'returned';
 }
 
 /**
- * Replaces the static `template` of components with a `render` function, so they render without
- * Vue's runtime compiler.
+ * Replaces the static `template` of components, and of their inline `components`, with a precompiled `render`. Returns `undefined` when nothing changed.
+ *
+ * @example
+ * ```js
+ * // Before
+ * export const withNote = () => ({ template: '<div><story /></div>' });
+ *
+ * // After
+ * import * as __vueCsf_vue from 'vue';
+ * export const withNote = () => ({ render: ((Vue) => { … })(__vueCsf_vue) });
+ * ```
  */
 export function compileTemplates({
   code,

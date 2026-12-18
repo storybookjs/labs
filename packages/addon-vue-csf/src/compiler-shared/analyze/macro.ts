@@ -3,7 +3,7 @@ import { parseModule } from 'storybook/internal/csf-tools';
 
 import { VueCsfError } from '../errors.ts';
 
-// Node keys that hold TypeScript types: a name used there is not a reference to a value.
+// AST keys that hold TypeScript types, whose names are not value references.
 const TYPE_KEYS = new Set<unknown>([
   'typeAnnotation',
   'typeArguments',
@@ -13,19 +13,31 @@ const TYPE_KEYS = new Set<unknown>([
   'implements',
 ]);
 
+/** Options of {@link checkMetaReferences}. */
 export interface MetaReferencesOptions {
-  /** The content of `<script setup>`. */
+  /** Content of `<script setup>`. */
   content: string;
+  /**
+   * Lang of `<script setup>`.
+   *
+   * @default 'js'
+   */
   lang?: string;
   /** Offsets of the meta call's argument in `content`. */
   argument: { start: number; end: number };
   filename: string;
+  /** Local name of the preview import. */
   previewLocal: string;
 }
 
 /**
- * `preview.meta()` is a macro: its call is moved out of `setup()` to the module. Like
- * `defineProps()`, its argument cannot reference what `<script setup>` declares.
+ * Throw when the `preview.meta()` argument references a `<script setup>` variable. Like `defineProps()`, the call is hoisted to module level.
+ *
+ * @example
+ * ```ts
+ * const title = 'Button';
+ * const { Story } = preview.meta({ title }); // throws: `title` is declared in `<script setup>`
+ * ```
  */
 export function checkMetaReferences(options: MetaReferencesOptions): void {
   const { content, lang = 'js', argument, filename, previewLocal } = options;

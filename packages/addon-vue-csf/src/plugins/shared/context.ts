@@ -2,48 +2,47 @@ import { readFile } from 'node:fs/promises';
 
 import { analyzeVueCsf, type VueCsfAnalysis } from '../../compiler-shared/analyze/index.ts';
 
+/** Options of the build-time compilation of `template` strings. */
 export interface VueCsfTemplateCompilationOptions {
   /**
-   * Files and packages where the `template` of every component a function returns is compiled.
+   * Files and packages where the `template` of every returned component is compiled.
+   *
+   * @default []
    */
   include?: (string | RegExp)[];
 }
 
 export interface VueCsfPluginOptions {
-  /** Stories files to compile.
+  /**
+   * Stories files to compile.
+   *
    * @default /\.stories\.vue$/
    */
   include?: RegExp;
   /**
-   * Enable Vue's runtime compiler.
+   * Use Vue's build with the runtime compiler. Set to `false` for the runtime-only build.
+   *
    * @default true
    */
   runtimeCompiler?: boolean;
   /**
-   * Compatibility for the case when Vue's runtime compiler is disabled with `runtimeCompiler: false`.
-   * This option allows specifying what parts of the components should be compiled when the runtime compiler is disabled.
-   * @default false
+   * What is compiled at build time with `runtimeCompiler: false`. Set to `false` to compile nothing.
+   *
+   * @default {}
    */
   templateCompilation?: false | VueCsfTemplateCompilationOptions;
 }
 
-/** What the plugins of one `vueCsfPlugin()` call share. */
+/** State shared by the plugins created by one `vueCsfPlugin()` call. */
 export interface VueCsfPluginContext {
-  /**
-   * Whether a module id is a stories file itself, and not one of the modules a bundler makes from
-   * it (`?vue&type=script`, `?raw`).
-   */
+  /** Whether `id` is a stories file, and not one of its sub-modules (`?vue&type=script`). */
   isStoriesFile: (id: string) => boolean;
-  /**
-   * A stories file's analysis: of `source` when given, else the last one made for the file, or
-   * one of the file on disk.
-   */
+  /** Analyzes a stories file, reusing its last analysis when `source` is unchanged. */
   analyze: (filename: string, source?: string) => Promise<VueCsfAnalysis>;
 }
 
 /**
- * The file of a module id, and its query when it has one. A module id is a path with an optional
- * `?query`, not a URL: a `#` is part of the path (a folder named `C#`), so URL parsers do not fit.
+ * Splits a module id into its file and query. Not parsed as a URL: `#` is part of the path.
  */
 export function parseModuleId(id: string): { file: string; query?: string } {
   const queryStart = id.indexOf('?');

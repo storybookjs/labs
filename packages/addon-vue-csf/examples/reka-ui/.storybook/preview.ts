@@ -5,8 +5,7 @@ import { definePreview } from '@storybook/vue3-vite';
 
 import '../src/style.css';
 
-// An async app setup function: the stories read this value from `<script setup>` with `inject`,
-// so the read mount has to wait for it too.
+// An async app setup function. The stories read the provided value with `inject` in `<script setup>`, so the mount that reads the stories has to wait for it too.
 setup(async (app) => {
   const { themeKey } = await import('../src/theme.ts');
   app.provide(themeKey, { name: 'Reka', progressLabel: 'Loading' });

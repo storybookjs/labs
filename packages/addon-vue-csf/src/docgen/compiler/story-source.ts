@@ -10,19 +10,18 @@ import type { SlotSource, StoryMarkup } from './story-markup.ts';
 import { templateReferences } from './template-references.ts';
 import { indentBlock, quoteAttribute } from './text.ts';
 
+/** A story of the generated CSF code, as docs need it. */
 export interface CsfSourceStory {
   exportName: string;
+  /** Display name. */
   name: string;
-  /**
-   * The snippet, when the addon builds it itself: an `as-child` story, whose static markup the
-   * Vue renderer's args-driven builder would not render.
-   */
+  /** The addon's own snippet, only for `as-child` stories, which the renderer cannot build. */
   snippet?: string;
-  /** What the snippet of this story cannot reproduce, as sentences. */
+  /** What the snippet cannot reproduce, one sentence each. */
   warnings: string[];
 }
 
-/** Vue's built-in components, which a template uses without importing them. */
+/** Vue built-in components, used without imports. */
 const BUILT_IN_COMPONENTS = new Set([
   'Transition',
   'TransitionGroup',
@@ -33,24 +32,35 @@ const BUILT_IN_COMPONENTS = new Set([
   'Component',
 ]);
 
+/** The stories file context of {@link storySource}. */
 export interface StorySourceContext {
   analysis: VueCsfAnalysis;
+  /** `<Story>` tags by export name. */
   markups: Map<string, StoryMarkup>;
-  /** The content of the file's `<Template>`. */
+  /** Content of the file's `<Template>`. */
   template?: SlotSource;
   imports: ScriptImports;
 }
 
+/** The template a story renders. */
 interface Render {
   template: string;
+  /** AST nodes of the template, to find its references. */
   nodes: TemplateChildNode[];
-  /** The props pattern of the slot the template comes from (`{ args }`). */
+  /** Props pattern of the source slot (`{ args }`). */
   param?: string;
-  /** The props pattern the template declares around its nodes (`v-slot="{ n }"` on the <Story>). */
+  /** Props pattern around the nodes (`v-slot="{ n }"` on the `<Story>`). */
   scope?: string;
 }
 
-/** What a story renders, as a template: the runtime's order. */
+/**
+ * Returns the template a story renders, first match wins, like at runtime:
+ *
+ * 1. The `#template` slot.
+ * 2. With `as-child`, the default slot.
+ * 3. With slots, the meta component with them, or the slots alone with a warning.
+ * 4. The file's `<Template>`.
+ */
 function renderOf(
   content: StoryMarkup,
   asChild: boolean,
@@ -64,7 +74,7 @@ function renderOf(
     return { template: content.slots.get('default')?.content ?? '', nodes: content.innerNodes };
   }
   if (content.inner !== undefined && content.slots.size > 0) {
-    // The content goes to the slot the <Story> names, with its props (`v-slot="{ n }"`).
+    // Wrap the content in the slot the `<Story>` names, with its props (`v-slot="{ n }"`).
     const { ownSlot } = content;
     const inner =
       ownSlot && (ownSlot.param !== undefined || ownSlot.name !== 'default')
@@ -84,7 +94,28 @@ function renderOf(
   return template && { ...template, template: template.content };
 }
 
-/** The export of a story in the CSF text, and what docs need to know about it. */
+/**
+ * Generates the CSF export of a story. Args merge along the `extend` chain; the template comes from the closest story with slots.
+ *
+ * @example
+ * ```vue
+ * <Story name="Primary" :args="{ primary: true }">Click me</Story>
+ * ```
+ * becomes
+ * ```ts
+ * export const Primary = {
+ *   name: "Primary",
+ *   args: { primary: true, "default": undefined },
+ *   render: (args) => ({
+ *     components: { Button },
+ *     setup() {
+ *       return { args };
+ *     },
+ *     template: "<Button v-bind=\"args\">\n  Click me\n</Button>",
+ *   }),
+ * };
+ * ```
+ */
 export function storySource(
   story: VueCsfStory,
   context: StorySourceContext
@@ -98,7 +129,7 @@ export function storySource(
   const warnings: string[] = [];
   const content = chain.find((link) => link.slots.size > 0) ?? markup;
   const asChild = chain.find((link) => link.story.asChild !== undefined)?.story.asChild ?? false;
-  // A slot written on the <Story> overrides the slot arg of the same name.
+  // A slot written on the `<Story>` overrides the slot arg of the same name: unset that arg.
   const forwardedSlots =
     content.slots.has('template') || asChild
       ? []
@@ -110,7 +141,7 @@ export function storySource(
 
   const componentLocal = analysis.meta.component?.local;
   const isImported = (name: string) => imports.byLocal.has(name);
-  // What the scripts declare themselves: the CSF text does not have it.
+  // Names the scripts declare themselves: the CSF code does not copy them.
   const isScriptLocal = (name: string) =>
     analysis.bindings.has(name) &&
     !isImported(name) &&
@@ -129,7 +160,7 @@ export function storySource(
         `The template's props are named \`${render.param.trim()}\`; the snippet reads only \`{ args }\`.`
       );
     }
-    // Of the props of its slot, the snippet only has `args`.
+    // The snippet only provides `args` among the slot props.
     const used = templateReferences(
       render.nodes,
       render.param === undefined ? render.scope : '{ args }'
@@ -139,10 +170,10 @@ export function storySource(
         ? [componentLocal]
         : []
     );
-    /** Imports the template uses that are not components: `<NS.Thing>` namespaces, values. */
+    /** Imported values and `<NS.Thing>` namespaces the template uses. */
     const values = new Set<string>();
     const notImported: string[] = [];
-    /** Components the scripts declare themselves. */
+    /** Components the scripts declare. */
     const localComponents = new Set<string>();
     for (const tag of used.componentTags) {
       if (BUILT_IN_COMPONENTS.has(capitalize(camelize(tag)))) continue;

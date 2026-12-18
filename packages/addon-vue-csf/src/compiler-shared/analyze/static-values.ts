@@ -1,6 +1,13 @@
 import type { Expression, Node, ObjectExpression } from '@babel/types';
 
-/** The expression inside TypeScript wrappers (`as`, `satisfies`, `!`) and parentheses. */
+/**
+ * Strip TypeScript wrappers (`as`, `satisfies`, `!`) and parentheses from an expression.
+ *
+ * @example
+ * ```ts
+ * (value as Meta)!; // returns the `value` node
+ * ```
+ */
 export function unwrapTs(node: Expression): Expression {
   let current = node;
   while (
@@ -14,7 +21,7 @@ export function unwrapTs(node: Expression): Expression {
   return current;
 }
 
-/** The static key of an object property (an identifier or a string), if it has one. */
+/** Key of an object property when it is an identifier or a string literal. */
 export function propertyKey(property: ObjectExpression['properties'][number]): string | undefined {
   if (property.type === 'SpreadElement' || property.computed) return undefined;
   if (property.key.type === 'Identifier') return property.key.name;

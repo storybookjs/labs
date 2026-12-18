@@ -2,8 +2,7 @@ import preview from '#.storybook/preview';
 import Card from './Card.vue';
 import { rendersSlotArgs, slotArgs } from './slot-args.ts';
 
-// The same story in CSF, rendered by `@storybook/vue3`'s default render: the reference for
-// `SlotArgs.stories.vue`.
+// The same story in CSF, rendered by `@storybook/vue3`'s default render: the reference for `SlotArgs.stories.vue`.
 /** A card with a heading, a body and a footer. */
 const meta = preview.meta({
   title: 'Slot args/CSF',

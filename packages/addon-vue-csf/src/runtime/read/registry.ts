@@ -2,8 +2,9 @@ import type { InjectionKey } from 'vue';
 
 import type { Annotations } from '../types.ts';
 
-/** What each `<Story>` registers in the read mount, by export name. */
+/** What the `<Story>` components register during the read mount. */
 export interface Registry {
+  /** Props and attributes of each `<Story>`, by export name. */
   stories: Map<string, { props: Annotations; attrs: Annotations }>;
 }
 

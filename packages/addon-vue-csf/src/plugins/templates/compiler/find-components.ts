@@ -26,7 +26,7 @@ function isFunction(node: Node): node is BabelFunction {
   );
 }
 
-/** The objects a function returns: `() => ({ … })` or `return { … }`, not those of inner functions. */
+/** Returns the object literals a function returns, ignoring nested functions. */
 function returnedObjects(fn: BabelFunction): ObjectExpression[] {
   const body = unwrap(fn.body);
   if (body?.type === 'ObjectExpression') return [body];
@@ -41,7 +41,7 @@ function returnedObjects(fn: BabelFunction): ObjectExpression[] {
   return objects;
 }
 
-/** Every object a function of the module returns. */
+/** Returns the object literals returned by any function of the module. */
 export function returnedComponents(program: Program): ObjectExpression[] {
   const objects: ObjectExpression[] = [];
   walk(program, {
@@ -55,9 +55,13 @@ export function returnedComponents(program: Program): ObjectExpression[] {
 const ANNOTATION_CALLS = new Set(['meta', 'story', 'extend', 'definePreview']);
 
 /**
- * The objects that the `render` and the `decorators` of the module's CSF annotations return:
- * those of `preview.meta()`, `.story()`, `.extend()` and `definePreview()`, of the default and
- * named exports, and story functions.
+ * Returns the object literals returned by CSF `render` and `decorators`, found in:
+ *
+ * - the first argument of `meta()`, `story()`, `extend()` and `definePreview()`;
+ * - the default and named exports;
+ * - the exported `decorators` of a preview file;
+ * - `Story.render = …` and `Story.decorators = …`;
+ * - exported story functions, when the default export is a meta object.
  */
 export function csfComponents(program: Program): ObjectExpression[] {
   const declarations = new Map<string, Node>();
@@ -90,7 +94,7 @@ export function csfComponents(program: Program): ObjectExpression[] {
 
   const functions = new Set<BabelFunction>();
 
-  /** The value a name of the module stands for, through `Template.bind({})` too. */
+  /** Follows identifiers and `Template.bind({})` calls to their declared value. */
   function resolve(node: Node | null | undefined, seen = new Set<Node>()): Node | undefined {
     const value = unwrap(node);
     if (!value || seen.has(value)) return undefined;

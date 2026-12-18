@@ -13,8 +13,7 @@ export type {
 } from './types.ts';
 
 /**
- * The preview addon of Vue Native CSF. Registering it in `definePreview({ addons: [vueCsf()] })`
- * types `Story` and `Template` on the result of `preview.meta()`.
+ * Preview addon of Vue Native CSF, for `definePreview({ addons })`. Types the `Story` and `Template` components returned by `preview.meta()`.
  */
 export default function vueCsf(): PreviewAddon {
   return definePreviewAddon({});

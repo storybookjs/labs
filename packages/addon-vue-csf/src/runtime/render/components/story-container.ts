@@ -23,10 +23,7 @@ import { RENDERER, type RendererState } from '../renderer.ts';
 import { type LiveArgsState, mergeLiveArgs, type MergeLiveArgsOptions } from '../live-args.ts';
 import type { StoryContextLike } from '../../types.ts';
 
-/**
- * Renders the stories component for one story. It provides the active story, its args and its
- * context to the `<Story>` components.
- */
+/** Renders a stories file's component for one story, and sends the args it changes to Controls. */
 export const StoryContainer: Component = defineComponent({
   name: 'VueCsfStoryContainer',
   props: {
@@ -50,7 +47,7 @@ export const StoryContainer: Component = defineComponent({
     const state: LiveArgsState = new Map();
     const resetKeys = new Set<string>();
     const merged = computed(() => {
-      // Until every story of the chain has given its args, the ones of Storybook stand.
+      // Use Storybook's args until every story of the chain has registered its live args.
       if (!props.chain.every((name) => liveArgs.has(name))) return { args: props.args, send: {} };
       // The nearest story of the chain that sets an arg wins: it is spread last.
       const live = Object.assign(
@@ -84,8 +81,7 @@ export const StoryContainer: Component = defineComponent({
       },
       { immediate: true, flush: 'post' }
     );
-    // "Reset controls" and an edit back to the first value look the same in the args: the event
-    // tells them apart.
+    // "Reset controls" and an edit back to the first value look the same in the args: the event tells them apart.
     if (addons.hasChannel()) {
       const channel = addons.getChannel();
       const isThisStory = ({ storyId }: { storyId: string }) => storyId === props.context.id;
@@ -93,7 +89,7 @@ export const StoryContainer: Component = defineComponent({
         if (!isThisStory(event)) return;
         for (const key of event.argNames ?? state.keys()) resetKeys.add(key);
       };
-      // Core has applied the reset: the args it did not change are not waiting for one any more.
+      // Storybook has applied the reset: the args it did not change no longer wait for one.
       const onUpdated = (event: { storyId: string }) => {
         if (isThisStory(event)) void nextTick(() => resetKeys.clear());
       };

@@ -1,6 +1,7 @@
 import type { Component } from 'vue';
 
 export type Annotations = Record<string, unknown>;
+/** The parts of Storybook's story context that the runtime uses. */
 export type StoryContextLike = Record<string, unknown> & {
   id?: string;
   args?: Record<string, unknown>;
@@ -12,26 +13,29 @@ export type StoryContextLike = Record<string, unknown> & {
 };
 export type PlayFunctionLike = (context: StoryContextLike) => unknown;
 
-/** What the compiler knows statically about each `<Story>`, in template order. */
+/** What the compiler reads from a `<Story>` without running the file. */
 export interface StaticStory {
   exportName: string;
   name?: string;
   /** Export name of the story this one extends. */
   extend?: string;
+  /** Whether the story renders its default slot as is (`as-child`). */
   asChild?: boolean;
-  /** Slots written on the `<Story>`. */
+  /** Names of the slots written on the `<Story>`. */
   slots: string[];
 }
 
-/** What the compiler knows statically about a stories file. */
+/** What the compiler reads from a stories file without running it. */
 export interface StaticInfo {
-  /** The stories file's name, for error messages. */
+  /** Name of the stories file, for error messages. */
   filename?: string;
-  /** Whether the file has a `<Template>`, wherever it is in the template. */
+  /** Whether the file has a `<Template>`. */
   hasTemplate?: boolean;
+  /** The file's `<Story>` components, in template order. */
   stories: StaticStory[];
 }
 
+/** The parts of a Storybook meta that the runtime reads and updates. */
 export interface MetaLike {
   input?: Annotations;
   preview?: { input?: Annotations; composed?: Annotations };

@@ -33,8 +33,7 @@ afterEach(() => {
 });
 
 /**
- * A project with one stories file and the given files; the working directory is its root while
- * the test runs.
+ * A project with one stories file and the given files; the working directory is its root while the test runs.
  */
 function project(files: Record<string, string> = {}) {
   const root = temporaryFolder('vue-csf-docgen-');

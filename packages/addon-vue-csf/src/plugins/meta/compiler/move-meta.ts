@@ -10,25 +10,31 @@ import {
 } from '../../shared/generated-code.ts';
 
 export interface MoveVueCsfMetaOptions {
-  /** The stories file's source, before `@vitejs/plugin-vue` compiles it. */
+  /** Source of the stories file. */
   code: string;
-  /** The stories file's path. */
+  /** Path of the stories file. */
   filename: string;
-  /** The static analysis of `code` (`analyzeVueCsf`). */
+  /** Result of `analyzeVueCsf(code)`. */
   analysis: VueCsfAnalysis;
-  /** The import source of the preview proxy (`previewProxyId`). */
+  /** Module id of the preview proxy. */
   previewProxyId: string;
-  /** Where to import the runtime from; defaults to {@link RUNTIME_ID}. */
+  /**
+   * Module id of the runtime.
+   *
+   * @default RUNTIME_ID
+   */
   runtimeId?: string;
 }
 
 /**
- * Moves the meta statement to the end of the plain `<script>` block, whose code Vue keeps at
- * module level. A block with the same `lang` is added when the file has none.
+ * Moves the `preview.meta()` call from `<script setup>` to the end of the plain `<script>`, created if missing, so it runs once per module instead of once per setup.
  *
- * `const { Story } = preview.meta({ … })` becomes
- *
+ * @example
  * ```js
+ * // Before, in <script setup>
+ * const { Story } = preview.meta({ … });
+ *
+ * // After, in <script>
  * const __vueCsf_meta = __vueCsf_preview.meta({ … });
  * const { Story } = __vueCsf_storyComponents(__vueCsf_meta, key);
  * ```

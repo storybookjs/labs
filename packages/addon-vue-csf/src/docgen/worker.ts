@@ -8,6 +8,7 @@ import { toImportPath } from './cache/paths.ts';
 import { csfCacheError } from './cache/restore.ts';
 import { VUE_CSF_STORY_FILE_TEST, withStoryFile } from './entry.ts';
 
+/** Creates a docgen middleware that documents `.stories.vue` files through their CSF file. */
 export function createDocgenProvider(): DocgenMiddleware {
   return (nextDocgen) => async (input) => {
     const importPath = getStoryImportPathFromEntry(input.entry);
@@ -16,7 +17,7 @@ export function createDocgenProvider(): DocgenMiddleware {
     try {
       cache = await writeCsfCacheFile(importPath);
     } catch (error) {
-      // As the story-docs provider does: an error about the stories file.
+      // Report the failure on the stories file, the same way the story-docs provider does.
       return {
         id: getComponentIdFromEntry(input.entry),
         name: input.entry.title.split('/').at(-1)!,
@@ -51,7 +52,7 @@ function restoreDocgen(
           name,
           restoreError({
             ...subcomponent,
-            // The renderer writes it from the CSF file: the same file, from the project.
+            // The renderer resolved it from the CSF file: show the same file from the project.
             path: toImportPath(resolve(subcomponent.path), process.cwd()),
             ...(subcomponent.import !== undefined && { import: restore(subcomponent.import) }),
           }),

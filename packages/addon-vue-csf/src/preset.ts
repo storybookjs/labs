@@ -26,16 +26,19 @@ async function flattenPlugins(plugins: unknown): Promise<unknown[]> {
 /** Options of the addon in `main.ts`: `addons: [{ name: '@storybook/addon-vue-csf', options }]`. */
 export interface VueCsfAddonOptions {
   /**
-   * Set to `false` to use Vue's runtime-only build. The static `template` of the components that
-   * stories and decorators return is then compiled at build time, any other `template` string is
-   * not rendered. Defaults to `true`.
+   * Enable the runtime compiler and use Vue's runtime-only build.
+   *
+   * @default true
    */
   runtimeCompiler?: boolean;
-  /** What is compiled with `runtimeCompiler: false`. Set to `false` to compile nothing. */
+  /**
+   * What is compiled with `runtimeCompiler: false`. Enabling this makes all `template` strings in the components compiled at build time.
+   *
+   * @default false
+   */
   templateCompilation?: false | VueCsfTemplateCompilationOptions;
   /**
-   * Adjusts or replaces each story's snippet (e.g. drops the import of an auto-imported
-   * component). Runs in the main process, where story snippets are built.
+   * Adjusts or replaces each story's snippet (e.g. drops the import of an auto-imported component). Runs in the main process, where story snippets are built.
    */
   snippet?: SnippetHook;
 }

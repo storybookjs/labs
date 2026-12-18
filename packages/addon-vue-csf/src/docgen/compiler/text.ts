@@ -1,16 +1,16 @@
-/** A string literal for `value`, in `quote` unless `value` needs escaping. */
+/** Returns `value` as a JS string literal in `quote`, or JSON-escaped when needed. */
 export function quoteString(value: string, quote: "'" | '"'): string {
   return /['"\\\n\r\u2028\u2029]/.test(value) ? JSON.stringify(value) : `${quote}${value}${quote}`;
 }
 
-/** An attribute value for `value`, in double quotes unless it has some. */
+/** Returns an HTML attribute value: double-quoted, or single-quoted when it contains `"`. */
 export function quoteAttribute(value: string): string {
   return value.includes('"') ? `'${value}'` : `"${value}"`;
 }
 
 const indentOf = (line: string) => line.match(/^[ \t]*/)![0].length;
 
-/** The text of an HTML comment as a description: without JSDoc-like `*` and common indent. */
+/** Turns an HTML comment into a description, removing leading `*` and common indentation. */
 export function commentText(text: string): string {
   const lines = text.split('\n').map((line) => line.replace(/^\s*\*(?: |$)/, ''));
   const indents = lines
@@ -24,7 +24,9 @@ export function commentText(text: string): string {
     .trim();
 }
 
-/** `source` from `start` to `end`, from the start of `start`'s line, without the common indent. */
+/**
+ * Returns `source` from `start` to `end`, dedented. The whitespace before `start` on its line counts as indentation.
+ */
 export function sliceBlock(source: string, start: number, end: number): string {
   const lineStart = source.lastIndexOf('\n', start - 1) + 1;
   const leading = source.slice(lineStart, start);

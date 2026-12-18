@@ -4,8 +4,7 @@ import preview from '#.storybook/preview';
 import Card from '@/components/Card.vue';
 import { withNote } from '@/decorators.ts';
 
-// The same story in CSF: the reference for `Decorators.stories.vue`. The templates of the
-// decorator and of `Rendered` are compiled at build time too.
+// The same story in CSF: the reference for `Decorators.stories.vue`. The templates of the decorator and of `Rendered` are compiled at build time too.
 const meta = preview.meta({
   title: 'Decorators/CSF',
   component: Card,

@@ -15,13 +15,13 @@ function parse(code: string): Node | undefined {
     try {
       return babelParse(text, { plugins: ['typescript'] });
     } catch {
-      // Not an expression: tried as statements next.
+      // Not an expression: try parsing it as statements next.
     }
   }
   return undefined;
 }
 
-/** The names a `v-slot` or `v-for` pattern declares (`{ item, index = 0 }`). */
+/** Names a `v-slot` or `v-for` pattern declares (`{ item, index = 0 }`). */
 function declaredNames(pattern: string | undefined): string[] {
   const ast = pattern === undefined ? undefined : parse(`(${pattern}) => {}`);
   const arrow = ast?.type === 'File' ? ast.program.body[0] : undefined;
@@ -33,8 +33,16 @@ function declaredNames(pattern: string | undefined): string[] {
 }
 
 /**
- * Component tags and identifiers a piece of template uses, without what the template declares.
- * `param` is the slot pattern the nodes are the content of.
+ * Collects the component tags and free identifiers a template uses, except names it declares.
+ *
+ * @param param - Props pattern of the slot holding the nodes (`{ args }`).
+ *
+ * @example
+ * ```ts
+ * // <MyList v-for="item in items" :item="item" #default="{ index }">{{ format(index) }}</MyList>
+ * templateReferences(nodes);
+ * // { componentTags: Set { 'MyList' }, identifiers: Set { 'items', 'format' } }
+ * ```
  */
 export function templateReferences(
   nodes: TemplateChildNode[],
@@ -52,7 +60,7 @@ export function templateReferences(
       if (isReference && !isLocal && !scope.has(identifier.name)) identifiers.add(identifier.name);
     });
   };
-  /** The scope inside a pattern: a default value of the pattern reads the scope around it. */
+  /** Adds the names `pattern` declares to `into`; its default values read the `around` scope. */
   const declare = (pattern: string | undefined, around: ReadonlySet<string>, into: Set<string>) => {
     collect(pattern && `(${pattern}) => {}`, around);
     declaredNames(pattern).forEach((declared) => into.add(declared));
@@ -87,7 +95,7 @@ export function templateReferences(
         declare(expression, onElement, inContent);
         continue;
       }
-      // `:heading` is `:heading="heading"`.
+      // Same-name shorthand: `:heading` means `:heading="heading"`.
       collect(
         expression ??
           (name === 'bind' && argument?.isStatic ? camelize(argument.content) : undefined),

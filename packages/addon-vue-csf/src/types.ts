@@ -13,24 +13,38 @@ import type {
 import type { ComponentPropsAndSlots, VueMeta, VueTypes } from '@storybook/vue3';
 import type { VNodeChild } from 'vue';
 
-/** The props every `<Story>` takes, whatever its args. */
+/** Props that every `<Story>` accepts, whatever the args of its component. */
 interface StoryIdentityProps {
-  /** Display name; the export name is derived from it unless `export-name` is set. */
+  /**
+   * Name of the story in the sidebar. The export name is derived from it unless `export-name` is set.
+   *
+   * @example
+   * ```vue
+   * <Story name="With icon" /> <!-- exported as `WithIcon` -->
+   * ```
+   */
   name?: string;
+  /** Export name of the story, which `extend` refers to. Derived from `name` when omitted. */
   exportName?: string;
-  /** Static tags of the story. */
+  /** Tags of the story. Must be an array of string literals. */
   tags?: string[];
 }
 
-/** Story annotations a `<Story>` takes as props (`render`, `tags` and the names are handled apart). */
+/** Story annotations that a `<Story>` accepts as props, except `render`, `tags` and the names. */
 type AnnotationProps<T extends VueTypes, TArgs> = Omit<
   StoryAnnotations<T, T['args'], TArgs>,
   'render' | 'tags' | 'name' | 'storyName'
 >;
 
 /**
- * Props of `<Story>`. A story that extends another one or renders static markup (`as-child`) does
- * not have to provide the args the meta left out; any other story does.
+ * Props of `<Story>`. A story must set the required args the meta does not, unless it has `extend` or `as-child`.
+ *
+ * @example
+ * ```vue
+ * <Story name="Primary" :args="{ label: 'Button' }" />
+ * <Story name="Large" extend="Primary" :args="{ size: 'large' }" />
+ * <Story name="Static" as-child><button>Button</button></Story>
+ * ```
  */
 export type StoryProps<T extends VueTypes, TMetaArgKeys extends PropertyKey> = StoryIdentityProps &
   (
@@ -42,9 +56,22 @@ export type StoryProps<T extends VueTypes, TMetaArgKeys extends PropertyKey> = S
       >)
   );
 
-/** Props of the `#template` slot of `<Story>` and of the default slot of `<Template>`. */
+/**
+ * Props of the `#template` slot of `<Story>` and the default slot of `<Template>`.
+ *
+ * @example
+ * ```vue
+ * <Story name="Primary">
+ *   <template #template="{ args }">
+ *     <Button v-bind="args" />
+ *   </template>
+ * </Story>
+ * ```
+ */
 export interface TemplateSlotProps<T extends VueTypes> {
+  /** Args the story is rendered with. */
   args: T['args'];
+  /** Storybook context of the rendered story. */
   context: CoreStoryContext<T, T['args']>;
 }
 
@@ -52,10 +79,7 @@ type OmitIndexSignature<T> = {
   [K in keyof T as {} extends Record<K, unknown> ? never : K]: T[K];
 };
 
-/**
- * The named slots a component declares: `$slots` of its instance (or `slots` of a functional
- * component), without Vue's `[name: string]: Slot` index signature.
- */
+/** Named slots declared by a component, without Vue's `[name: string]` index signature. */
 export type ComponentSlotsOf<C> = OmitIndexSignature<
   C extends new (...args: never[]) => { $slots: infer S }
     ? NonNullable<S>
@@ -64,7 +88,7 @@ export type ComponentSlotsOf<C> = OmitIndexSignature<
       : {}
 >;
 
-/** Slots written on a `<Story>` for a component whose slots are not known. */
+/** Slots of a `<Story>` whose component has no known slots: any slot name is accepted. */
 interface LooseStorySlots<T extends VueTypes> {
   template?: (props: TemplateSlotProps<T>) => VNodeChild;
   // Unknown slot names and props: nothing to check them against.
@@ -73,9 +97,14 @@ interface LooseStorySlots<T extends VueTypes> {
 }
 
 /**
- * Slots of `<Story>`: `#template`, plus the slots of the meta component, which are forwarded to it
- * with their names and props checked. When no slot of the component is known (no `component` in
- * the meta, or a component typed without named slots), any slot is accepted.
+ * Slots of `<Story>`: `#template`, plus the slots of the meta's `component`, forwarded to it. Any slot is accepted when the component declares no named slots.
+ *
+ * @example
+ * ```vue
+ * <Story name="With footer">
+ *   <template #footer>Footer content</template>
+ * </Story>
+ * ```
  */
 export type StorySlots<T extends VueTypes, C = unknown> = [keyof ComponentSlotsOf<C>] extends [
   never,
@@ -85,7 +114,7 @@ export type StorySlots<T extends VueTypes, C = unknown> = [keyof ComponentSlotsO
       [K in keyof ComponentSlotsOf<C> as K extends 'template' ? never : K]?: ComponentSlotsOf<C>[K];
     };
 
-/** The type of `Story` taken from `preview.meta()`, as Volar reads a component. */
+/** Type of the `Story` component returned by `preview.meta()`, in the shape Volar expects. */
 export type StoryComponent<
   T extends VueTypes,
   TMetaArgKeys extends PropertyKey = never,
@@ -93,24 +122,40 @@ export type StoryComponent<
 > = new (...args: never[]) => {
   $props: StoryProps<T, TMetaArgKeys>;
   $slots: StorySlots<T, C>;
-  /** Carries the meta's types for {@link Args} and {@link StoryContext}; not set at runtime. */
+  /** Type-only: holds the meta's types for {@link Args} and {@link StoryContext}. */
   readonly $vueCsfTypes?: T;
 };
 
-/** The type of `Template` taken from `preview.meta()`. */
+/** Type of the `Template` component returned by `preview.meta()`. */
 export type TemplateComponent<T extends VueTypes> = new (...args: never[]) => {
   $props: Record<string, never>;
   $slots: { default?(props: TemplateSlotProps<T>): VNodeChild };
 };
 
-/** The args of the stories of a `Story` component: `Args<typeof Story>`. */
+/**
+ * Args of the stories declared with a given `Story` component.
+ *
+ * @example
+ * ```ts
+ * const { Story } = preview.meta({ component: Button });
+ * const onClick = (args: Args<typeof Story>) => console.log(args.label);
+ * ```
+ */
 export type Args<TStory> = TStory extends new (...args: never[]) => { $vueCsfTypes?: infer T }
   ? T extends VueTypes
     ? T['args']
     : never
   : never;
 
-/** The story context of the stories of a `Story` component: `StoryContext<typeof Story>`. */
+/**
+ * Story context of the stories declared with a given `Story` component.
+ *
+ * @example
+ * ```ts
+ * const { Story } = preview.meta({ component: Button });
+ * const play = async ({ args }: StoryContext<typeof Story>) => {};
+ * ```
+ */
 export type StoryContext<TStory> = TStory extends new (...args: never[]) => {
   $vueCsfTypes?: infer T;
 }
@@ -123,7 +168,7 @@ type InferComponentArgs<C> = [keyof ComponentPropsAndSlots<C>] extends [never]
   ? CoreArgs
   : ComponentPropsAndSlots<C>;
 
-/** `preview.meta({ component })` with `Story` typed from the component, its slots included. */
+/** Return type of `preview.meta({ component })`, with `Story` typed from `component`. */
 export type VueCsfMeta<T extends VueTypes, TMetaArgKeys extends PropertyKey, C> = Omit<
   VueMeta<T, TMetaArgKeys>,
   'Story'
@@ -134,8 +179,7 @@ export type VueCsfMeta<T extends VueTypes, TMetaArgKeys extends PropertyKey, C> 
 
 declare module '@storybook/vue3' {
   interface VuePreview<T extends AddonTypes> {
-    // The first `meta()` overload of `VuePreview`, returning a meta whose `Story` knows `C`, so the
-    // slots forwarded to the component are checked. Declared here so it is tried first.
+    // Declared in this augmentation so it is tried before the original `meta()` overloads. Its `Story` knows the component type `C`, so the slots forwarded to the component are checked.
     meta<
       C,
       // As in `@storybook/vue3`.
@@ -168,7 +212,16 @@ declare module '@storybook/vue3' {
   interface VueMeta<T extends VueTypes, TMetaArgKeys extends PropertyKey = never> {
     /** Declares a story in a `.stories.vue` file. */
     Story: StoryComponent<T, TMetaArgKeys>;
-    /** The template of every story in a `.stories.vue` file without a `#template` of its own. */
+    /**
+     * Shared template of a `.stories.vue` file, for the stories without a `#template` slot.
+     *
+     * @example
+     * ```vue
+     * <Template v-slot="{ args }">
+     *   <Button v-bind="args" />
+     * </Template>
+     * ```
+     */
     Template: TemplateComponent<T>;
   }
 }

@@ -1,6 +1,4 @@
-// Unit tests of the runtime of `@storybook/addon-vue-csf` (`internal/runtime`, as built). They need
-// a DOM, so they run here, in the example's Vitest browser project, and not with the package's
-// unit tests (Node).
+// Unit tests of the runtime of `@storybook/addon-vue-csf` (`internal/runtime`, as built). They need a DOM, so they run here, in the example's Vitest browser project, and not with the package's unit tests (Node).
 import {
   getSlotArgs,
   metaOf,
