@@ -24,6 +24,22 @@ export const Framed = meta.story({
   },
 });
 
+const withAside = () => ({
+  template: '<div><story /><aside aria-label="Declared in the script">Aside</aside></div>',
+});
+
+export const StoryDecorators = meta.story({
+  args: { heading: 'Decorated story' },
+  decorators: [
+    withAside,
+    () => ({ template: '<div><story /><p role="note">Written on the story</p></div>' }),
+  ],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole('note')).toHaveTextContent('Written on the story');
+    await expect(canvas.getByRole('complementary')).toHaveTextContent('Aside');
+  },
+});
+
 export const Rendered = meta.story({
   args: { heading: 'From a template' },
   render: (args) => ({

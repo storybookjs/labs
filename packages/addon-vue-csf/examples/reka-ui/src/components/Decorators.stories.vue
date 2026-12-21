@@ -16,6 +16,10 @@ const { Story } = preview.meta({
     }),
   ],
 });
+
+const withAside = () => ({
+  template: '<div><story /><aside aria-label="Declared in the script">Aside</aside></div>',
+});
 </script>
 
 <template>
@@ -26,6 +30,20 @@ const { Story } = preview.meta({
       async ({ canvas }) => {
         const frame = canvas.getByRole('region', { name: 'Frame of In a frame' });
         await expect(frame).toHaveTextContent('In a frame');
+      }
+    "
+  />
+  <Story
+    name="Story decorators"
+    :args="{ heading: 'Decorated story' }"
+    :decorators="[
+      withAside,
+      () => ({ template: '<div><story /><p role=&quot;note&quot;>Written on the story</p></div>' }),
+    ]"
+    :play="
+      async ({ canvas }) => {
+        await expect(canvas.getByRole('note')).toHaveTextContent('Written on the story');
+        await expect(canvas.getByRole('complementary')).toHaveTextContent('Aside');
       }
     "
   />

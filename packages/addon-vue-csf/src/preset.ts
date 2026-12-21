@@ -4,6 +4,7 @@ import type {
   Options,
   StoryDocsProvider,
 } from 'storybook/internal/types';
+import { logger } from 'storybook/internal/node-logger';
 import type { InlineConfig, Plugin } from 'vite';
 
 import {
@@ -26,15 +27,15 @@ async function flattenPlugins(plugins: unknown): Promise<unknown[]> {
 /** Options of the addon in `main.ts`: `addons: [{ name: '@storybook/addon-vue-csf', options }]`. */
 export interface VueCsfAddonOptions {
   /**
-   * Enable the runtime compiler and use Vue's runtime-only build.
+   * Use Vue's build with the runtime compiler. Set to `false` for the runtime-only build.
    *
    * @default true
    */
   runtimeCompiler?: boolean;
   /**
-   * What is compiled with `runtimeCompiler: false`. Enabling this makes all `template` strings in the components compiled at build time.
+   * What is compiled at build time with `runtimeCompiler: false`. By default, the static `template` of the components that CSF `render` and `decorators` return; `include` extends it to every returned component of some files and packages. Set to `false` to compile nothing.
    *
-   * @default false
+   * @default {}
    */
   templateCompilation?: false | VueCsfTemplateCompilationOptions;
   /**
@@ -50,9 +51,15 @@ export const viteFinal = async (
   config: InlineConfig,
   { runtimeCompiler = true, templateCompilation }: Options & VueCsfAddonOptions
 ): Promise<InlineConfig> => {
-  const plugins = ((await flattenPlugins(config.plugins ?? [])).filter(Boolean) as Plugin[]).filter(
+  const all = (await flattenPlugins(config.plugins ?? [])).filter(Boolean) as Plugin[];
+  const plugins = all.filter(
     (plugin) => runtimeCompiler || plugin.name !== VUE_RUNTIME_COMPILER_PLUGIN
   );
+  if (!runtimeCompiler && plugins.length === all.length) {
+    logger.warn(
+      `[@storybook/addon-vue-csf] \`runtimeCompiler: false\` removes the Vite plugin ${VUE_RUNTIME_COMPILER_PLUGIN} of the framework, which aliases \`vue\` to \`vue/dist/vue.esm-bundler.js\` (Vue with its runtime compiler), but it was not found. Check how the framework aliases \`vue\`: if it still does under another name, Vue's runtime compiler is still bundled.`
+    );
+  }
   if (!plugins.some((plugin) => plugin.name === CSF_PLUGIN_NAME)) {
     plugins.push(...vueCsfPlugin({ runtimeCompiler, templateCompilation }));
   }

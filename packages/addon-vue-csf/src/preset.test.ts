@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { logger } from 'storybook/internal/node-logger';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
 import { TEMPLATES_PLUGIN_NAME } from './plugins/shared/names.ts';
 import { CSF_PLUGIN_NAME, vueCsfPlugin } from './plugins/vite.ts';
@@ -10,6 +11,10 @@ const names = async (plugins: unknown[], options: VueCsfAddonOptions = {}) => {
 };
 
 describe('viteFinal', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('adds the plugins after the ones of the project', async () => {
     const result = await names([
       { name: 'vite:vue' },
@@ -31,5 +36,20 @@ describe('viteFinal', () => {
     const result = await names(plugins, { runtimeCompiler: false });
     expect(result).not.toContain('storybook:vue-template-compilation');
     expect(result.at(-1)).toBe(TEMPLATES_PLUGIN_NAME);
+  });
+
+  it('warns with `runtimeCompiler: false` when the runtime compiler alias of the framework is missing', async () => {
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+    await names([{ name: 'storybook:vue-template-compilation' }], { runtimeCompiler: false });
+    await names([{ name: 'vite:vue' }]);
+    expect(warn).not.toHaveBeenCalled();
+    await names([{ name: 'vite:vue' }], { runtimeCompiler: false });
+    expect(warn.mock.calls).toMatchInlineSnapshot(`
+      [
+        [
+          "[@storybook/addon-vue-csf] \`runtimeCompiler: false\` removes the Vite plugin storybook:vue-template-compilation of the framework, which aliases \`vue\` to \`vue/dist/vue.esm-bundler.js\` (Vue with its runtime compiler), but it was not found. Check how the framework aliases \`vue\`: if it still does under another name, Vue's runtime compiler is still bundled.",
+        ],
+      ]
+    `);
   });
 });
