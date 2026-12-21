@@ -3,13 +3,13 @@ import { babelParse, compileTemplate, MagicString } from 'vue/compiler-sfc';
 
 import { VueCsfError } from '../../../compiler-shared/errors.ts';
 import type { TransformVueCsfResult } from '../../shared/generated-code.ts';
-import { csfComponents, keyOf, returnedComponents } from './find-components.ts';
+import { csfComponents, keyOf, returnedComponents, unwrap } from './find-components.ts';
 
 type Positioned<T extends Node = Node> = T & { start: number; end: number };
 
-function staticString(node: Node): string | undefined {
-  if (node.type === 'StringLiteral') return node.value;
-  if (node.type === 'TemplateLiteral' && node.expressions.length === 0) {
+function staticString(node: Node | undefined): string | undefined {
+  if (node?.type === 'StringLiteral') return node.value;
+  if (node?.type === 'TemplateLiteral' && node.expressions.length === 0) {
     return node.quasis[0]?.value.cooked ?? undefined;
   }
   return undefined;
@@ -26,10 +26,12 @@ export interface CompileTemplatesOptions {
    * @default 'csf'
    */
   components?: 'csf' | 'returned';
+  /** Called for each `template` left as written. */
+  onWarn?: (message: string) => void;
 }
 
 /**
- * Replaces the static `template` of components, and of their inline `components`, with a precompiled `render`. Returns `undefined` when nothing changed.
+ * Replaces the static `template` of components, and of their inline `components`, with a precompiled `render`. Returns `undefined` when nothing changed or the module cannot be parsed.
  *
  * @example
  * ```js
@@ -45,11 +47,17 @@ export function compileTemplates({
   code,
   filename,
   components = 'csf',
+  onWarn,
 }: CompileTemplatesOptions): TransformVueCsfResult | undefined {
-  const ast = babelParse(code, {
-    sourceType: 'module',
-    plugins: filename.endsWith('x') ? ['typescript', 'jsx'] : ['typescript'],
-  });
+  let ast: ReturnType<typeof babelParse>;
+  try {
+    ast = babelParse(code, {
+      sourceType: 'module',
+      plugins: filename.endsWith('x') ? ['typescript', 'jsx'] : ['typescript'],
+    });
+  } catch {
+    return undefined;
+  }
   const s = new MagicString(code);
 
   let vue = '__vueCsf_vue';
@@ -75,8 +83,19 @@ export function compileTemplates({
       (member): member is Positioned<ObjectProperty> =>
         member.type === 'ObjectProperty' && keyOf(member) === 'template'
     );
-    const template = property && staticString(property.value);
-    if (!property || template === undefined) return;
+    if (!property) return;
+    const source = code.slice(property.start, property.end).replace(/\s+/g, ' ');
+    const excerpt = source.length > 80 ? `${source.slice(0, 77)}...` : source;
+    const template = staticString(unwrap(property.value));
+    if (template === undefined) {
+      // With `'returned'`, the object may not be a component.
+      if (components === 'csf') {
+        onWarn?.(
+          `a \`template\` that is not a static string was not compiled, so its component renders nothing without Vue's runtime compiler (\`runtimeCompiler: false\`): use a static string or a render function.\n  ${excerpt}`
+        );
+      }
+      return;
+    }
 
     const { code: render, errors } = compileTemplate({
       source: template,
@@ -86,6 +105,10 @@ export function compileTemplates({
     });
     if (errors.length > 0) {
       const messages = errors.map((error) => (typeof error === 'string' ? error : error.message));
+      if (components === 'returned') {
+        onWarn?.(`a \`template\` was left as written: ${messages.join(' ')}\n  ${excerpt}`);
+        return;
+      }
       throw new VueCsfError(
         filename,
         `could not compile a template: ${messages.join(' ')}\n${template}`

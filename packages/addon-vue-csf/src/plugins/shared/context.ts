@@ -5,7 +5,7 @@ import { analyzeVueCsf, type VueCsfAnalysis } from '../../compiler-shared/analyz
 /** Options of the build-time compilation of `template` strings. */
 export interface VueCsfTemplateCompilationOptions {
   /**
-   * Files and packages where the `template` of every returned component is compiled.
+   * Files and folders (paths from Vite's `root`), packages (names, matched in `node_modules`) and patterns where the `template` of every returned component is compiled. A linked package resolved outside `node_modules` needs its path or a pattern.
    *
    * @default []
    */
@@ -26,7 +26,7 @@ export interface VueCsfPluginOptions {
    */
   runtimeCompiler?: boolean;
   /**
-   * What is compiled at build time with `runtimeCompiler: false`. Set to `false` to compile nothing.
+   * What is compiled at build time with `runtimeCompiler: false`. By default, the static `template` of the components that CSF `render` and `decorators` return; `include` extends it to every returned component of some files and packages. Set to `false` to compile nothing.
    *
    * @default {}
    */

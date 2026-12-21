@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vite-plus/test';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
+import { join } from 'pathe';
+import { describe, expect, it, vi } from 'vite-plus/test';
+
+import { compile as compileSfc, simple } from '../__test__/compile.ts';
 import { handler } from '../__test__/helpers.ts';
 import { vueCsfUnplugin } from '../index.ts';
 import { TEMPLATES_PLUGIN_NAME } from '../shared/names.ts';
@@ -311,6 +316,245 @@ export const Primary = Template.bind({});`)
     `);
   });
 
+  it('compiles the decorators of a `<Story>` in a compiled stories file', () => {
+    const sfc = simple(
+      `const { Story } = preview.meta({ component: Button });
+const frame = () => ({ template: '<section><story /></section>' });`,
+      `<Story name="A" :decorators="[frame, () => ({ template: '<div><story /></div>' })]" />`
+    );
+    expect(
+      compileTemplates({ code: compileSfc(sfc), filename: '/project/src/Button.stories.vue' })?.code
+    ).toMatchInlineSnapshot(`
+      "import * as __vueCsf_vue from 'vue';
+      import { defineComponent as _defineComponent } from 'vue'
+      import { unref as _unref, openBlock as _openBlock, createBlock as _createBlock } from "vue"
+
+      import preview from '#.storybook/preview';
+      import Button from './Button.vue';
+
+
+      import __vueCsf_preview from "virtual:vue-csf/test/preview";
+      import { storyComponents as __vueCsf_storyComponents } from "@storybook/addon-vue-csf/internal/runtime";
+      const __vueCsf_meta = __vueCsf_preview.meta({ component: Button });
+      const { Story } = __vueCsf_storyComponents(__vueCsf_meta, "DJYSgHpAr2SZJDc8");
+
+      export default /*@__PURE__*/_defineComponent({
+        __name: 'Button.stories',
+        setup(__props) {
+
+      const frame = () => ({ render: ((Vue) => {
+      const { resolveComponent: _resolveComponent, createVNode: _createVNode, openBlock: _openBlock, createElementBlock: _createElementBlock } = Vue
+
+      return function render(_ctx, _cache) {
+        const _component_story = _resolveComponent("story")
+
+        return (_openBlock(), _createElementBlock("section", null, [
+          _createVNode(_component_story)
+        ]))
+      }
+      })(__vueCsf_vue) });
+
+      return (_ctx: any,_cache: any) => {
+        return (_openBlock(), _createBlock(_unref(Story), {
+          name: "A",
+          decorators: [frame, () => ({ render: ((Vue) => {
+      const { resolveComponent: _resolveComponent, createVNode: _createVNode, openBlock: _openBlock, createElementBlock: _createElementBlock } = Vue
+
+      return function render(_ctx, _cache) {
+        const _component_story = _resolveComponent("story")
+
+        return (_openBlock(), _createElementBlock("div", null, [
+          _createVNode(_component_story)
+        ]))
+      }
+      })(__vueCsf_vue) })]
+        }, null, 8 /* PROPS */, ["decorators"]))
+      }
+      }
+
+      })"
+    `);
+  });
+
+  it('compiles the decorators of a `<Story>` in a stories file compiled for development', () => {
+    expect(
+      compile(`const { Story } = __vueCsf_storyComponents(__vueCsf_meta, "key");
+const _sfc_main = _defineComponent({
+  setup(__props) {
+    const frame = () => ({ template: '<story />' });
+    const __returned__ = { Story, frame };
+    return __returned__;
+  },
+});
+function _sfc_render(_ctx, _cache, $props, $setup) {
+  return _createVNode($setup["Story"], { name: "A", decorators: [$setup.frame] });
+}`)
+    ).toMatchInlineSnapshot(`
+      "import * as __vueCsf_vue from 'vue';
+      const { Story } = __vueCsf_storyComponents(__vueCsf_meta, "key");
+      const _sfc_main = _defineComponent({
+        setup(__props) {
+          const frame = () => ({ render: ((Vue) => {
+      const { resolveComponent: _resolveComponent, openBlock: _openBlock, createBlock: _createBlock } = Vue
+
+      return function render(_ctx, _cache) {
+        const _component_story = _resolveComponent("story")
+
+        return (_openBlock(), _createBlock(_component_story))
+      }
+      })(__vueCsf_vue) });
+          const __returned__ = { Story, frame };
+          return __returned__;
+        },
+      });
+      function _sfc_render(_ctx, _cache, $props, $setup) {
+        return _createVNode($setup["Story"], { name: "A", decorators: [$setup.frame] });
+      }"
+    `);
+  });
+
+  it('compiles both decorators of a conditional on a `<Story>` compiled for development', () => {
+    expect(
+      compile(`const { Story } = __vueCsf_storyComponents(__vueCsf_meta, "key");
+const _sfc_main = _defineComponent({
+  setup(__props) {
+    const light = () => ({ template: '<b><story /></b>' });
+    const dark = () => ({ template: '<i><story /></i>' });
+    const __returned__ = { Story, light, dark };
+    return __returned__;
+  },
+});
+function _sfc_render(_ctx, _cache, $props, $setup) {
+  return _createVNode($setup["Story"], { decorators: [$setup.isDark ? $setup.dark : $setup.light] });
+}`)
+    ).toMatchInlineSnapshot(`
+      "import * as __vueCsf_vue from 'vue';
+      const { Story } = __vueCsf_storyComponents(__vueCsf_meta, "key");
+      const _sfc_main = _defineComponent({
+        setup(__props) {
+          const light = () => ({ render: ((Vue) => {
+      const { resolveComponent: _resolveComponent, createVNode: _createVNode, openBlock: _openBlock, createElementBlock: _createElementBlock } = Vue
+
+      return function render(_ctx, _cache) {
+        const _component_story = _resolveComponent("story")
+
+        return (_openBlock(), _createElementBlock("b", null, [
+          _createVNode(_component_story)
+        ]))
+      }
+      })(__vueCsf_vue) });
+          const dark = () => ({ render: ((Vue) => {
+      const { resolveComponent: _resolveComponent, createVNode: _createVNode, openBlock: _openBlock, createElementBlock: _createElementBlock } = Vue
+
+      return function render(_ctx, _cache) {
+        const _component_story = _resolveComponent("story")
+
+        return (_openBlock(), _createElementBlock("i", null, [
+          _createVNode(_component_story)
+        ]))
+      }
+      })(__vueCsf_vue) });
+          const __returned__ = { Story, light, dark };
+          return __returned__;
+        },
+      });
+      function _sfc_render(_ctx, _cache, $props, $setup) {
+        return _createVNode($setup["Story"], { decorators: [$setup.isDark ? $setup.dark : $setup.light] });
+      }"
+    `);
+  });
+
+  it('compiles the template of a component made with defineComponent', () => {
+    expect(
+      compile(
+        `export const Primary = { render: (args) => defineComponent({ template: '<Button />' }) };`
+      )
+    ).toMatchInlineSnapshot(`
+      "import * as __vueCsf_vue from 'vue';
+      export const Primary = { render: (args) => defineComponent({ render: ((Vue) => {
+      const { resolveComponent: _resolveComponent, openBlock: _openBlock, createBlock: _createBlock } = Vue
+
+      return function render(_ctx, _cache) {
+        const _component_Button = _resolveComponent("Button")
+
+        return (_openBlock(), _createBlock(_component_Button))
+      }
+      })(__vueCsf_vue) }) };"
+    `);
+  });
+
+  it('compiles both components of a conditional', () => {
+    expect(
+      compile(
+        `export const Primary = { render: (args) => (args.on ? { template: '<b />' } : { template: '<i />' }) };`
+      )
+    ).toMatchInlineSnapshot(`
+      "import * as __vueCsf_vue from 'vue';
+      export const Primary = { render: (args) => (args.on ? { render: ((Vue) => {
+      const { openBlock: _openBlock, createElementBlock: _createElementBlock } = Vue
+
+      return function render(_ctx, _cache) {
+        return (_openBlock(), _createElementBlock("b"))
+      }
+      })(__vueCsf_vue) } : { render: ((Vue) => {
+      const { openBlock: _openBlock, createElementBlock: _createElementBlock } = Vue
+
+      return function render(_ctx, _cache) {
+        return (_openBlock(), _createElementBlock("i"))
+      }
+      })(__vueCsf_vue) }) };"
+    `);
+  });
+
+  it('compiles the annotations and decorators spread from a local object', () => {
+    expect(
+      compile(`const shared = { decorators: [() => ({ template: '<story />' })] };
+const framed = [() => ({ template: '<div><story /></div>' })];
+export const Primary = meta.story({ ...shared });
+export const Secondary = meta.story({ decorators: [...framed] });`)
+    ).toMatchInlineSnapshot(`
+      "import * as __vueCsf_vue from 'vue';
+      const shared = { decorators: [() => ({ render: ((Vue) => {
+      const { resolveComponent: _resolveComponent, openBlock: _openBlock, createBlock: _createBlock } = Vue
+
+      return function render(_ctx, _cache) {
+        const _component_story = _resolveComponent("story")
+
+        return (_openBlock(), _createBlock(_component_story))
+      }
+      })(__vueCsf_vue) })] };
+      const framed = [() => ({ render: ((Vue) => {
+      const { resolveComponent: _resolveComponent, createVNode: _createVNode, openBlock: _openBlock, createElementBlock: _createElementBlock } = Vue
+
+      return function render(_ctx, _cache) {
+        const _component_story = _resolveComponent("story")
+
+        return (_openBlock(), _createElementBlock("div", null, [
+          _createVNode(_component_story)
+        ]))
+      }
+      })(__vueCsf_vue) })];
+      export const Primary = meta.story({ ...shared });
+      export const Secondary = meta.story({ decorators: [...framed] });"
+    `);
+  });
+
+  it('compiles a template typed with as', () => {
+    expect(compile(`export default { render: () => ({ template: '<Button />' as string }) };`))
+      .toMatchInlineSnapshot(`
+        "import * as __vueCsf_vue from 'vue';
+        export default { render: () => ({ render: ((Vue) => {
+        const { resolveComponent: _resolveComponent, openBlock: _openBlock, createBlock: _createBlock } = Vue
+
+        return function render(_ctx, _cache) {
+          const _component_Button = _resolveComponent("Button")
+
+          return (_openBlock(), _createBlock(_component_Button))
+        }
+        })(__vueCsf_vue) }) };"
+      `);
+  });
+
   it('keeps the other options of the component', () => {
     expect(
       compile(`export default {
@@ -416,6 +660,35 @@ export const Primary = Template.bind({});`)
       `export const email = () => ({ template: '<p>Welcome</p>' });`,
     ],
     [
+      'the props of another component',
+      `const { Story } = __vueCsf_storyComponents(meta, "key");
+_createVNode(_unref(Frame), { decorators: [() => ({ template: '<story />' })] });`,
+    ],
+    [
+      'the render of a <Story>, which the runtime replaces',
+      `const { Story } = __vueCsf_storyComponents(meta, "key");
+_createVNode(_unref(Story), { render: () => ({ template: '<Button />' }) });`,
+    ],
+    [
+      'a function shadowed by a parameter',
+      `const frame = () => ({ template: '<story />' });
+export const story = (frame) => meta.story({ decorators: [frame] });`,
+    ],
+    [
+      'a loop variable named like a decorator',
+      `const frame = () => ({ template: '<story />' });
+for (const frame of frames) meta.story({ decorators: [frame] });`,
+    ],
+    [
+      'cyclic spreads',
+      `const a = { ...b, decorators: [...c] };
+const b = { ...a };
+const c = [...d];
+const d = [...c];
+meta.story(a);`,
+    ],
+    ['a module Babel cannot parse', `export default { template: '<b />' `],
+    [
       'a function no annotation uses',
       `const email = () => ({ template: '<p>Welcome</p>' });\nexport default { component: Button };`,
     ],
@@ -455,16 +728,25 @@ export const Primary = Template.bind({});`)
 });
 
 describe('the templates plugin', () => {
-  const plugin = (templateCompilation?: VueCsfTemplateCompilationOptions) =>
-    [vueCsfUnplugin.vite({ runtimeCompiler: false, templateCompilation })]
+  const plugin = (
+    templateCompilation?: VueCsfTemplateCompilationOptions,
+    root = '/project',
+    logger: { warn: (message: string) => void } = { warn: () => {} }
+  ) => {
+    const found = [vueCsfUnplugin.vite({ runtimeCompiler: false, templateCompilation })]
       .flat()
       .find(({ name }) => name === TEMPLATES_PLUGIN_NAME)!;
-  const transform = (id: string, templateCompilation?: VueCsfTemplateCompilationOptions) =>
-    handler(plugin(templateCompilation).transform).call(
-      {},
-      `export const withFrame = () => ({ template: '<story />' });`,
-      id
-    ) as { code: string } | undefined;
+    handler(found.configResolved).call({}, { root, logger });
+    return found;
+  };
+  const transform = (
+    id: string,
+    templateCompilation?: VueCsfTemplateCompilationOptions,
+    code = `export const withFrame = () => ({ template: '<story />' });`
+  ) =>
+    handler(plugin(templateCompilation).transform).call({}, code, id) as
+      | { code: string }
+      | undefined;
 
   it('compiles every component of an included file', () => {
     const include = ['.storybook/decorators.ts'];
@@ -503,6 +785,81 @@ describe('the templates plugin', () => {
     expect((plugin({ include }).config as () => unknown)()).toEqual({
       optimizeDeps: { exclude: ['vue-frame-addon'] },
     });
+  });
+
+  it.each([
+    ['a file whose path contains a package name', '/project/vue-frame-addon/src/frame.ts'],
+    [
+      'a file of a package whose name starts with it',
+      '/project/node_modules/vue-frame-addon-x/index.js',
+    ],
+    ['a file whose path ends with an included file', '/project/other/.storybook/decorators.ts'],
+  ])('does not include %s', (_, id) => {
+    const include = ['vue-frame-addon', '.storybook/decorators.ts'];
+    expect(transform(id, { include })).toBeUndefined();
+  });
+
+  it('warns once for a template it cannot compile', () => {
+    const warn = vi.fn<(message: string) => void>();
+    const transformer = handler(plugin().transform);
+    const code = `export default { decorators: [() => ({ template: \`<div class="\${theme}"><story /></div>\` })] };`;
+    transformer.call({ warn }, code, '/project/src/Button.stories.ts');
+    transformer.call({ warn }, code, '/project/src/Button.stories.ts');
+    expect(warn.mock.calls).toMatchInlineSnapshot(`
+      [
+        [
+          "a \`template\` that is not a static string was not compiled, so its component renders nothing without Vue's runtime compiler (\`runtimeCompiler: false\`): use a static string or a render function.
+        template: \`<div class="\${theme}"><story /></div>\`",
+        ],
+      ]
+    `);
+  });
+
+  it('includes the folders and installed packages it finds from the root, and warns for the others', () => {
+    const root = mkdtempSync(join(tmpdir(), 'vue-csf-templates-'));
+    mkdirSync(join(root, 'src/decorators'), { recursive: true });
+    mkdirSync(join(root, 'node_modules/chart.js'), { recursive: true });
+    const include = ['src/decorators', 'chart.js', 'missing-package', 'missing/file.ts'];
+    const logger = { warn: vi.fn<(message: string) => void>() };
+    const transformer = handler(plugin({ include }, root, logger).transform);
+    const compiled = (id: string) =>
+      transformer.call({}, `export const withFrame = () => ({ template: '<story />' });`, id) !==
+      undefined;
+
+    expect(compiled(join(root, 'src/decorators/frame.ts'))).toBe(true);
+    expect(compiled(join(root, 'node_modules/chart.js/dist/chart.js'))).toBe(true);
+    expect(compiled(join(root, 'src/decorators.ts'))).toBe(false);
+    expect(logger.warn.mock.calls).toMatchInlineSnapshot(`
+      [
+        [
+          "[storybook:vue-csf:templates] \`templateCompilation.include\` lists "missing-package", which is neither a file, a folder nor an installed package.",
+        ],
+        [
+          "[storybook:vue-csf:templates] \`templateCompilation.include\` lists "missing/file.ts", which is neither a file, a folder nor an installed package.",
+        ],
+      ]
+    `);
+  });
+
+  it('warns and leaves a template Vue cannot compile in an included file', () => {
+    const warn = vi.fn<(message: string) => void>();
+    const include = ['vue-frame-addon'];
+    const code = `export const email = () => ({ subject: 'Hi', template: 'Hello {{ name' });
+export const dynamic = () => ({ template: name });`;
+    const result = handler(plugin({ include }).transform).call(
+      { warn },
+      code,
+      '/project/node_modules/vue-frame-addon/index.js'
+    );
+    expect(result).toBeUndefined();
+    expect(warn.mock.calls).toMatchInlineSnapshot(`
+      [
+        [
+          "a \`template\` was left as written: Interpolation end sign was not found.
+        template: 'Hello {{ name'",
+        ],
+      ]
+    `);
   });
 
   it('is not added with `templateCompilation: false`', () => {
