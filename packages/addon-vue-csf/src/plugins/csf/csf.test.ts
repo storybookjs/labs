@@ -34,7 +34,7 @@ describe('the CSF plugin', () => {
       `import _sfc_main from "${fixture}?vue&type=script&setup=true&lang.ts";\nexport default _sfc_main;\n`,
       fixture
     )) as { code: string };
-    expect(result.code).toContain('export const Primary = __vueCsf_meta.story(');
+    expect(result.code).toContain('const __vueCsf_story0 = __vueCsf_meta.story(');
     expect(result.code).toContain('const __vueCsf_meta = __vueCsf_metaOf(');
   });
 
@@ -69,9 +69,9 @@ describe('the CSF plugin', () => {
         code: string;
       };
     };
-    expect((await run('First')).code).toContain('export const First');
+    expect((await run('First')).code).toContain('export { __vueCsf_story0 as First }');
     const second = (await run('Second')).code;
-    expect(second).toContain('export const Second');
-    expect(second).not.toContain('export const First');
+    expect(second).toContain('export { __vueCsf_story0 as Second }');
+    expect(second).not.toContain('First');
   });
 });

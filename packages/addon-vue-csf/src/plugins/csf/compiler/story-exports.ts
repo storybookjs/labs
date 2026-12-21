@@ -8,6 +8,8 @@ import { ID, metaKey } from '../../shared/generated-code.ts';
 export interface StoryExportsOptions {
   /** Path of the stories file. */
   filename: string;
+  /** Root of the project, which the meta key of the file is relative to. */
+  root: string;
   /** Result of `analyzeVueCsf()` for the stories file. */
   analysis: VueCsfAnalysis;
   /** Whether the module declares `__vueCsf_meta`; otherwise it is read with `metaOf()`. */
@@ -26,13 +28,14 @@ export function runtimeImport(runtimeId: string, metaIsHere: boolean): string {
  * @example
  * ```js
  * const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, …);
- * export const Primary = __vueCsf_meta.story({ ...__vueCsf_stories['Primary'], name, tags });
- * export const Large = Primary.extend({ ...__vueCsf_stories['Large'], name, tags });
+ * const __vueCsf_story0 = __vueCsf_meta.story({ ...__vueCsf_stories['Primary'], name, tags });
+ * const __vueCsf_story1 = __vueCsf_story0.extend({ ...__vueCsf_stories['Large'], name, tags });
+ * export { __vueCsf_story0 as Primary, __vueCsf_story1 as Large };
  * export const __namedExportsOrder = ['Primary', 'Large'];
  * ```
  */
 export function storyExports(options: StoryExportsOptions): string {
-  const { filename, analysis, metaIsHere } = options;
+  const { filename, root, analysis, metaIsHere } = options;
   const { stories } = analysis;
   const file = basename(filename);
 
@@ -40,7 +43,7 @@ export function storyExports(options: StoryExportsOptions): string {
   if (!metaIsHere) {
     // The Vue plugin compiled the script into its own module: the meta comes from the runtime.
     lines.push(
-      `const ${ID.meta} = ${ID.metaOf}(${JSON.stringify(metaKey(filename))}, ${JSON.stringify(file)});`
+      `const ${ID.meta} = ${ID.metaOf}(${JSON.stringify(metaKey(filename, root))}, ${JSON.stringify(file)});`
     );
   }
 
@@ -71,18 +74,23 @@ export function storyExports(options: StoryExportsOptions): string {
     `const ${ID.stories} = await ${ID.readStories}(${ID.component}, ${ID.info}, ${ID.meta});`
   );
 
+  // A story is exported under a local name: `export const Error` would shadow the global for the
+  // whole module, also for the code Vue generates.
+  const localOf = new Map(stories.map((story, index) => [story, `${ID.story}${index}`]));
   for (const story of orderByParents(stories)) {
     const parent = parentOf.get(story);
-    const receiver = parent ? `${parent.exportName}.extend` : `${ID.meta}.story`;
+    const receiver = parent ? `${localOf.get(parent)}.extend` : `${ID.meta}.story`;
     const properties = [
       `...${ID.stories}[${JSON.stringify(story.exportName)}]`,
       // Always set: `.extend()` would otherwise inherit the parent's name.
       `name: ${JSON.stringify(story.name ?? storyNameFromExport(story.exportName))}`,
       `tags: ${JSON.stringify(story.tags)}`,
     ];
-    lines.push(`export const ${story.exportName} = ${receiver}({ ${properties.join(', ')} });`);
+    lines.push(`const ${localOf.get(story)} = ${receiver}({ ${properties.join(', ')} });`);
   }
+  const specifiers = stories.map((story) => `${localOf.get(story)} as ${story.exportName}`);
   lines.push(
+    `export { ${specifiers.join(', ')} };`,
     `export const __namedExportsOrder = ${JSON.stringify(stories.map((story) => story.exportName))};`,
     ''
   );

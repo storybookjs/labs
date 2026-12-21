@@ -45,8 +45,9 @@ export function csfPlugin(context: VueCsfPluginContext): UnpluginOptions {
   return {
     name: CSF_PLUGIN_NAME,
     vite: {
-      configResolved({ plugins }) {
+      configResolved({ plugins, root }) {
         checkPluginOrder(plugins);
+        context.root = root;
       },
       moduleParsed({ meta: { vite } }) {
         if (vite?.cssScopeTo && context.isStoriesFile(vite.cssScopeTo[0])) {
@@ -59,7 +60,12 @@ export function csfPlugin(context: VueCsfPluginContext): UnpluginOptions {
       filter: { id: /\.vue$/ },
       async handler(code, id) {
         if (!context.isStoriesFile(id)) return undefined;
-        return transformVueCsf({ code, filename: id, analysis: await context.analyze(id) });
+        return transformVueCsf({
+          code,
+          filename: id,
+          root: context.root,
+          analysis: await context.analyze(id),
+        });
       },
     },
   };

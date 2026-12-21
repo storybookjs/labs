@@ -212,6 +212,17 @@ describe('the stories of the template', () => {
       ),
       /only one <Template>/,
     ],
+    [
+      'a name set as an attribute and bound',
+      sfc(metaScript, `<Story name="A" :name="'B'" />`),
+      /a <Story> sets `name` twice/,
+    ],
+    [
+      'an export name written in two cases',
+      sfc(metaScript, '<Story export-name="A" exportName="B" />'),
+      /a <Story> sets `export-name` twice/,
+    ],
+    ['a blank name', sfc(metaScript, '<Story name="  " />'), /`name` of a <Story> cannot be blank/],
   ])('rejects %s', (_, source, message) => {
     expect(() => analyze(source)).toThrow(message);
   });

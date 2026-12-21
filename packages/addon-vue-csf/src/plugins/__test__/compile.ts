@@ -9,6 +9,7 @@ import { metaKey, type TransformVueCsfResult } from '../shared/generated-code.ts
 
 /** Path of the fixture stories file. */
 export const filename = '/project/src/Button.stories.vue';
+export const root = '/project';
 export const source: string = readFileSync(
   fileURLToPath(new URL('../../__fixtures__/Button.stories.vue', import.meta.url)),
   'utf8'
@@ -17,7 +18,7 @@ export const source: string = readFileSync(
 export const proxy = 'virtual:vue-csf/test/preview';
 export const runtime = '@storybook/addon-vue-csf/internal/runtime';
 /** Meta key of {@link filename}, as JSON. */
-export const key: string = JSON.stringify(metaKey(filename));
+export const key: string = JSON.stringify(metaKey(filename, root));
 
 /** Returns a stories file that imports the preview and `Button`, then runs `script`. */
 export const simple = (
@@ -39,6 +40,7 @@ export function moved(sfc: string): TransformVueCsfResult {
   return moveVueCsfMeta({
     code: sfc,
     filename,
+    root,
     analysis: analyzeVueCsf(sfc, filename),
     previewProxyId: proxy,
   });

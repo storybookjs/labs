@@ -39,6 +39,8 @@ export interface VueCsfPluginContext {
   isStoriesFile: (id: string) => boolean;
   /** Analyzes a stories file, reusing its last analysis when `source` is unchanged. */
   analyze: (filename: string, source?: string) => Promise<VueCsfAnalysis>;
+  /** Root of the project: Vite's `root` once the config is resolved. */
+  root: string;
 }
 
 /**
@@ -59,6 +61,7 @@ export function createPluginContext(options: VueCsfPluginOptions = {}): VueCsfPl
   const analyses = new Map<string, { source: string; analysis: VueCsfAnalysis }>();
 
   return {
+    root: process.cwd(),
     isStoriesFile(id) {
       const { file, query } = parseModuleId(id);
       return query === undefined && include.test(file);

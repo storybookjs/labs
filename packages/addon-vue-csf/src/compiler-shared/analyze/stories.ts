@@ -55,10 +55,16 @@ export function exportNameProblem(value: string): string | undefined {
   return undefined;
 }
 
-export function suggestExportName(value: string): string {
+/** A valid export name close to `value`, that the script does not take. */
+export function suggestExportName(value: string, taken: ReadonlySet<string>): string {
   const cleaned = value.replace(/[^\p{ID_Continue}$]/gu, '');
-  const candidate = /^[\p{ID_Start}$_]/u.test(cleaned) ? cleaned : `Story${cleaned}`;
-  return exportNameProblem(candidate) ? `My${capitalize(candidate)}` : candidate;
+  const base = /^[\p{ID_Start}$_]/u.test(cleaned) ? cleaned : `Story${cleaned}`;
+  const isFree = (candidate: string) => !exportNameProblem(candidate) && !taken.has(candidate);
+  if (isFree(base)) return base;
+  for (let suffix = 1; ; suffix++) {
+    const candidate = `My${capitalize(base)}${suffix === 1 ? '' : suffix}`;
+    if (isFree(candidate)) return candidate;
+  }
 }
 
 /**
@@ -76,6 +82,7 @@ export function checkStories(
   filename: string
 ): void {
   const byExportName = new Map<string, VueCsfStory>();
+  const taken = new Set([...scriptBindings, ...stories.map((story) => story.exportName)]);
   for (const story of stories) {
     const { name, exportName } = story;
     const problem = exportNameProblem(exportName);
@@ -83,7 +90,7 @@ export function checkStories(
       throw new VueCsfError(
         filename,
         name !== undefined && storyNameToExportName(name) === exportName
-          ? `the story name "${name}" gives the export name "${exportName}", which ${problem}. Add an \`export-name\` to the <Story>, e.g. export-name="${suggestExportName(exportName)}".`
+          ? `the story name "${name}" gives the export name "${exportName}", which ${problem}. Add an \`export-name\` to the <Story>, e.g. export-name="${suggestExportName(exportName, taken)}".`
           : `the \`export-name\` "${exportName}" ${problem}`
       );
     }
@@ -96,7 +103,7 @@ export function checkStories(
     if (scriptBindings.has(story.exportName)) {
       throw new VueCsfError(
         filename,
-        `a story cannot have the export name "${story.exportName}": the script already imports or declares \`${story.exportName}\`, and the story is exported from the same module. Give the story an \`export-name\`, e.g. export-name="${story.exportName}Story".`
+        `a story cannot have the export name "${story.exportName}": the script already imports or declares \`${story.exportName}\`. Give the story an \`export-name\`, e.g. export-name="${suggestExportName(`${story.exportName}Story`, taken)}".`
       );
     }
     byExportName.set(story.exportName, story);

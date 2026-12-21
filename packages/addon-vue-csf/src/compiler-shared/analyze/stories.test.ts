@@ -19,6 +19,16 @@ describe('export names', () => {
       /Add an `export-name`.*export-name="Story404"/,
     ],
     [
+      'a name whose suggested export name the script takes',
+      '<Story name="🚀" />',
+      /Add an `export-name`.*export-name="MyStory"/,
+    ],
+    [
+      'a name whose suggested export name another story takes',
+      '<Story name="🚀" /><Story name="B" export-name="MyStory" />',
+      /Add an `export-name`.*export-name="MyStory2"/,
+    ],
+    [
       'a reserved word',
       '<Story name="A" export-name="delete" />',
       /`export-name` "delete" is a reserved word/,
