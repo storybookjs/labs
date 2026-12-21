@@ -1,0 +1,29 @@
+import PlainLabel from './PlainLabel.vue';
+
+const TEXT = 'Hello';
+const LOUD: Tone = 'loud';
+
+/** A label, in stories that read constants of the plain script. */
+export default {
+  title: "Fixtures/Plain script",
+  component: PlainLabel,
+  args: { text: TEXT },
+};
+
+/** The args of the meta read a constant. */
+export const Default = {
+  name: "Default",
+  args: {  },
+};
+
+/** The args of a story read a constant. */
+export const Loud = {
+  name: "Loud",
+  args: { tone: LOUD },
+};
+
+/** A comment that writes the end of a block comment, *\/, and an escaped one, *\\/, as they are. */
+export const ClosingComment = {
+  name: "Closing comment",
+  args: { text: '*/' },
+};

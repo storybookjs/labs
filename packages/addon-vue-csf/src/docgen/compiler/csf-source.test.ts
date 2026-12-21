@@ -485,6 +485,74 @@ describe('sfcToCsfSource', () => {
     });
   });
 
+  describe('the plain script', () => {
+    it('copies its `const` declarations only', () => {
+      expect(
+        csfOf(
+          sfc(
+            card,
+            '<Story name="A" :args="{ label: LABEL, count: COUNT }" />\n<Story name="Loud" />',
+            [
+              `import { shared } from './shared.ts';`,
+              `type Size = 'sm' | 'lg';`,
+              `const LABEL = 'Label';`,
+              `const SIZE: Size = 'sm';`,
+              `let COUNT = 1;`,
+              `COUNT = 2;`,
+              `var total = 0;`,
+              `function sizeOf(): Size { return SIZE; }`,
+              `enum Kind { Main }`,
+              `namespace NS { export const loud = 'loud'; }`,
+              `declare const Loud: string;`,
+              `console.log(shared);`,
+              `export default { inheritAttrs: false };`,
+            ].join('\n')
+          )
+        )
+      ).toMatchInlineSnapshot(`
+        "import { shared } from './shared.ts';
+        import Card from './Card.vue';
+
+        const LABEL = 'Label';
+        const SIZE: Size = 'sm';
+
+        export default {
+          component: Card,
+        };
+
+        export const A = {
+          name: "A",
+          args: { label: LABEL, count: COUNT },
+        };
+
+        export const Loud = {
+          name: "Loud",
+          args: {  },
+        };
+        "
+      `);
+    });
+
+    it('copies them from a JavaScript plain script too', () => {
+      const source = `<script>\nconst LABEL = 'Label';\nlet count = 0;\n</script>\n${sfc(card, '<Story name="A" :args="{ label: LABEL }" />')}`;
+      expect(csfOf(source)).toMatchInlineSnapshot(`
+        "import Card from './Card.vue';
+
+        const LABEL = 'Label';
+
+        export default {
+          component: Card,
+        };
+
+        export const A = {
+          name: "A",
+          args: { label: LABEL },
+        };
+        "
+      `);
+    });
+  });
+
   describe('what a story renders', () => {
     it('merges args along `extend`, the story winning, and takes the content of the parent', () => {
       expect(

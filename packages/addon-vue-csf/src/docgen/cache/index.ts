@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 
 import { dirname, isAbsolute, normalize, resolve } from 'pathe';
 
@@ -28,9 +28,17 @@ async function publish(file: string, code: string): Promise<void> {
     const current = await readFile(file, 'utf8').catch(() => undefined);
     if (current === code) return;
     await mkdir(dirname(file), { recursive: true });
-    const temporary = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
-    await writeFile(temporary, code);
-    await rename(temporary, file);
+    const temporary = `${file}.${crypto.randomUUID()}.tmp`;
+    try {
+      await writeFile(temporary, code, { flag: 'wx' });
+      await rename(temporary, file);
+    } catch (error) {
+      // `EEXIST`: the file is not ours to remove.
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') {
+        await unlink(temporary).catch(() => {});
+      }
+      throw error;
+    }
   };
   const previous = pending.get(file) ?? Promise.resolve();
   const current = previous.catch(() => {}).then(write);

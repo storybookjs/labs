@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 
 import { dirname, join } from 'pathe';
+import { formatTemplate, type SnippetTemplate } from 'storybook/internal/docs-tools';
 import { logger } from 'storybook/internal/node-logger';
 import type { DocgenPayload, IndexEntry, StoryDocsPayload } from 'storybook/internal/types';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -9,7 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { writeCsfCacheFile } from './cache/index.ts';
 import { VueCsfError } from '../compiler-shared/errors.ts';
 import { cacheFileFor } from './cache/paths.ts';
-import { csfCacheError, displayPaths } from './cache/restore.ts';
+import { createRestore, csfCacheError, displayPaths } from './cache/restore.ts';
 import { createVueCsfStoryDocsProvider, DOCGEN_WORKER, finishStoryDocs } from './story-docs.ts';
 import { createDocgenProvider } from './worker.ts';
 
@@ -124,6 +125,36 @@ describe('the docgen worker', () => {
         entry: entry('./src/Card.stories.vue'),
       });
       expect(payload?.error?.message).toBe(`No component import found${GENERATED_NOTE}`);
+    } finally {
+      restore();
+    }
+  });
+
+  it('leaves the plain script copied into the CSF file out of an error', async () => {
+    const { root, restore } = project({
+      'src/Plain.stories.vue': `<script lang="ts">\nconst HEADING = 'From the plain script';\n</script>\n${sfc(`import Card from './Card.vue';\nconst { Story } = preview.meta({ component: Card });`, '<Story name="A" :args="{ heading: HEADING }" />')}`,
+    });
+    try {
+      const next = async ({ entry: given }: { entry: IndexEntry }) => {
+        const importPath = (given as { importPath: string }).importPath;
+        const code = readFileSync(join(root, importPath), 'utf8');
+        return {
+          id: 'plain',
+          name: 'Card',
+          path: importPath,
+          jsDocTags: {},
+          error: {
+            name: 'x',
+            message: `Unexpected value\n${join(root, importPath)}: (3:0)\n> 3 | const HEADING = 'From the plain script';\n    | ^\n\n${importPath}:\n${code}`,
+          },
+        } as DocgenPayload;
+      };
+      const payload = await createDocgenProvider()(next)({
+        entry: entry('./src/Plain.stories.vue'),
+      });
+      expect(payload?.error?.message).toBe(
+        `Unexpected value${GENERATED_NOTE.replace('Card.stories.vue', 'Plain.stories.vue')}`
+      );
     } finally {
       restore();
     }
@@ -253,10 +284,35 @@ describe('displayPaths', () => {
     );
   });
 
-  it('leaves a path outside of the project as written', () => {
-    expect(displayPaths('See /etc/hosts or ratio=/var/x.', '/home/jane/app')).toBe(
-      'See /etc/hosts or ratio=/var/x.'
+  it('shows a file outside of the project relative to it', () => {
+    const folder = temporaryFolder('vue-csf-paths-');
+    mkdirSync(join(folder, 'app'));
+    mkdirSync(join(folder, 'lib'));
+    writeFileSync(join(folder, 'lib/Card.vue'), '');
+    expect(
+      displayPaths(`See ${folder}/lib/Card.vue or ratio=${folder}/lib.`, join(folder, 'app'))
+    ).toBe('See ../lib/Card.vue or ratio=../lib.');
+  });
+
+  it('keeps what is not a file outside of the project as written', () => {
+    const text = [
+      'See /docs/page, /^foo$/ and /users/:id',
+      'in url(/assets/a.png) or /@fs/x/a.ts',
+      'from //cdn.example.com/a.js and \\\\srv\\share\\a.js',
+      'at file:///etc/hosts.',
+    ].join('\n');
+    expect(displayPaths(text, '/home/jane/app')).toBe(text);
+  });
+
+  it('keeps a path on another Windows drive as written', () => {
+    expect(displayPaths('at D:\\lib\\Card.vue.', 'C:\\Users\\Jane\\app')).toBe(
+      'at D:\\lib\\Card.vue.'
     );
+  });
+
+  it('keeps the punctuation after a path and in it, however long', () => {
+    const dots = '.'.repeat(200_000);
+    expect(displayPaths(`At /project/a${dots}b${dots}`, '/project')).toBe(`At ./a${dots}b${dots}`);
   });
 
   it('shows Windows paths the same way, with a drive or a server', () => {
@@ -279,6 +335,26 @@ describe('a stories file the addon cannot read', () => {
         '/project'
       ).message
     ).toBe('[@storybook/addon-vue-csf] ../out/A.stories.vue: every <Story> needs a name');
+  });
+
+  it('restores a path with `$` replacement patterns as it is', () => {
+    const { restore } = createRestore({
+      replacements: [['/cache/A.stories.ts', "/project/$&$'/A.stories.vue"]],
+      cachePaths: [],
+      importPath: './A.stories.vue',
+      cwd: '/project',
+    });
+    expect(restore('at /cache/A.stories.ts')).toBe("at /project/$&$'/A.stories.vue");
+  });
+
+  it('writes a path with `$` replacement patterns as it is', () => {
+    expect(
+      csfCacheError(
+        "./src/$&$'.stories.vue",
+        new VueCsfError("/project/src/$&$'.stories.vue", 'every <Story> needs a name'),
+        '/project'
+      ).message
+    ).toBe("[@storybook/addon-vue-csf] ./src/$&$'.stories.vue: every <Story> needs a name");
   });
 
   it('gives the same error from the docgen worker and the story-docs provider', async () => {
@@ -364,13 +440,13 @@ describe('finishStoryDocs', () => {
     }
   });
 
-  it('restores the paths in the template of a snippet, and drops the template of a snippet it replaces', async () => {
+  it('restores the paths in the template of a snippet, and drops it for a snippet of its own', async () => {
     const { root, restore } = project();
     try {
       const cache = await writeCsfCacheFile('./src/Card.stories.vue');
       const template = [
         `<script lang="ts" setup>\nimport Card from '${root}/src/Card.vue';\n</script>\n\n<template>\n  <Card`,
-        { arg: 'heading', text: ' heading="x"', kind: 'attribute' },
+        { kind: 'attr', arg: 'heading', text: ' heading="x"', space: ' ' },
         ' />\n</template>',
       ];
       const snippet = template
@@ -403,7 +479,8 @@ describe('finishStoryDocs', () => {
           <Card",
             {
               "arg": "heading",
-              "kind": "attribute",
+              "kind": "attr",
+              "space": " ",
               "text": " heading="x"",
             },
             " />
@@ -425,23 +502,169 @@ describe('finishStoryDocs', () => {
         </template>",
         }
       `);
-
-      const hooked = finishStoryDocs(payload, cache, {
-        title: 'Card',
-        hook: (text) => text.replace(/^<script[^]*?<\/script>\n\n/, ''),
-      }).stories;
-      expect(hooked['card--a']).toMatchInlineSnapshot(`
-        {
-          "id": "card--a",
-          "name": "A",
-          "snippet": "<template>
-          <Card heading="x" />
-        </template>",
-        }
-      `);
     } finally {
       restore();
     }
+  });
+
+  describe('the snippet hook', () => {
+    /** Story docs of two stories with the same live snippet, finished with `hook`, and what was logged. */
+    async function hooked(hook: (text: string) => string | undefined) {
+      const cache = await writeCsfCacheFile('./src/Card.stories.vue');
+      const template = [
+        `<script lang="ts" setup>\nimport Card from './Card.vue';\n</script>\n\n<template>\n  <Card`,
+        { kind: 'attr', arg: 'heading', text: ' heading="x"', space: ' ' },
+        ' />\n</template>',
+      ];
+      const snippet = template
+        .map((segment) => (typeof segment === 'string' ? segment : segment.text))
+        .join('');
+      const stories = {
+        'card--a': { id: 'card--a', name: 'A', snippet, template },
+        'card--b': { id: 'card--b', name: 'B', snippet, template },
+      } as unknown as StoryDocsPayload['stories'];
+      const payload = { id: 'card', name: 'Card', path: cache.cacheImportPath, stories };
+      const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+      try {
+        const story = finishStoryDocs(payload, cache, { title: 'Card', hook }).stories['card--a']!;
+        return {
+          ...story,
+          ...(story.template && { template: formatTemplate(story.template as SnippetTemplate) }),
+          logged: warn.mock.calls.map(([message]) => message),
+        };
+      } finally {
+        warn.mockRestore();
+      }
+    }
+
+    it('carries a change between two args over to the template, which keeps the snippet live', async () => {
+      const { restore } = project();
+      try {
+        expect(await hooked((text) => text.replace(/^<script[^]*?<\/script>\n\n/, '')))
+          .toMatchInlineSnapshot(`
+            {
+              "id": "card--a",
+              "logged": [],
+              "name": "A",
+              "snippet": "<template>
+              <Card heading="x" />
+            </template>",
+              "template": "<template>
+              <Card⟦attr heading ~" "⟫ heading="x"⟧ />
+            </template>",
+            }
+          `);
+        expect(await hooked((text) => `<!-- Card -->\n${text}`)).toMatchInlineSnapshot(`
+          {
+            "id": "card--a",
+            "logged": [],
+            "name": "A",
+            "snippet": "<!-- Card -->
+          <script lang="ts" setup>
+          import Card from './Card.vue';
+          </script>
+
+          <template>
+            <Card heading="x" />
+          </template>",
+            "template": "<!-- Card -->
+          <script lang="ts" setup>
+          import Card from './Card.vue';
+          </script>
+
+          <template>
+            <Card⟦attr heading ~" "⟫ heading="x"⟧ />
+          </template>",
+          }
+        `);
+      } finally {
+        restore();
+      }
+    });
+
+    it('runs on each code part of the template when the change spans an arg', async () => {
+      const { restore } = project();
+      try {
+        expect(await hooked((text) => text.replaceAll('template>', 'Template>')))
+          .toMatchInlineSnapshot(`
+            {
+              "id": "card--a",
+              "logged": [],
+              "name": "A",
+              "snippet": "<script lang="ts" setup>
+            import Card from './Card.vue';
+            </script>
+
+            <Template>
+              <Card heading="x" />
+            </Template>",
+              "template": "<script lang="ts" setup>
+            import Card from './Card.vue';
+            </script>
+
+            <Template>
+              <Card⟦attr heading ~" "⟫ heading="x"⟧ />
+            </Template>",
+            }
+          `);
+      } finally {
+        restore();
+      }
+    });
+
+    it('drops the template and logs once when its code parts do not give the snippet', async () => {
+      const { restore } = project();
+      try {
+        expect(await hooked((text) => text.replace('<Card heading="x" />', '<Card title="x" />')))
+          .toMatchInlineSnapshot(`
+            {
+              "id": "card--a",
+              "logged": [
+                "The Vue CSF snippet hook changed snippets of ./src/Card.stories.vue that update with the controls; these do not update anymore. Their templates cannot follow the change: "A", "B".",
+              ],
+              "name": "A",
+              "snippet": "<script lang="ts" setup>
+            import Card from './Card.vue';
+            </script>
+
+            <template>
+              <Card title="x" />
+            </template>",
+            }
+          `);
+      } finally {
+        restore();
+      }
+    });
+
+    it('drops the template and logs the error when the hook throws on a code part', async () => {
+      const { restore } = project();
+      try {
+        expect(
+          await hooked((text) => {
+            if (!text.startsWith('<script')) throw new Error('not a whole snippet');
+            return text.replace('<Card heading="x" />', '<Card title="x" />');
+          })
+        ).toMatchInlineSnapshot(`
+          {
+            "id": "card--a",
+            "logged": [
+              "The Vue CSF snippet hook changed snippets of ./src/Card.stories.vue that update with the controls; these do not update anymore. The hook failed on a part of their templates: "A" (not a whole snippet), "B" (not a whole snippet).",
+            ],
+            "name": "A",
+            "snippet": "<script lang="ts" setup>
+          import Card from './Card.vue';
+          </script>
+
+          <template>
+            <Card title="x" />
+          </template>",
+          }
+        `);
+      } finally {
+        restore();
+      }
+    });
   });
 
   it('restores the stories file, adds the warnings, uses its own as-child snippets and runs the hook', async () => {

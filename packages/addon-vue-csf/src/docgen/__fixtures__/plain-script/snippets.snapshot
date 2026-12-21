@@ -1,0 +1,26 @@
+<!-- Default -->
+<script lang="ts" setup>
+import PlainLabel from './PlainLabel.vue';
+</script>
+
+<template>
+  <PlainLabel text="Hello" />
+</template>
+
+<!-- Loud -->
+<script lang="ts" setup>
+import PlainLabel from './PlainLabel.vue';
+</script>
+
+<template>
+  <PlainLabel text="Hello" tone="loud" />
+</template>
+
+<!-- Closing comment -->
+<script lang="ts" setup>
+import PlainLabel from './PlainLabel.vue';
+</script>
+
+<template>
+  <PlainLabel text="*/" />
+</template>

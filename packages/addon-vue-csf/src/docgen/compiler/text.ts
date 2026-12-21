@@ -47,6 +47,18 @@ export function indentBlock(text: string): string {
     .join('\n');
 }
 
+/**
+ * Escapes the ends of block comments in `text` with one more backslash before their slash, so {@link unescapeComment} gives `text` back.
+ */
+export function escapeComment(text: string): string {
+  return text.replace(/\*(\\*)\//g, '*$1\\/');
+}
+
+/** Reverts {@link escapeComment}. */
+export function unescapeComment(text: string): string {
+  return text.replace(/\*(\\*)\\\//g, '*$1/');
+}
+
 export function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

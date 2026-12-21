@@ -45,6 +45,7 @@ describe('export names', () => {
     ],
     ['an addon-internal prefix', '<Story export-name="__vueCsf_meta" />', /reserved for the code/],
     ['`__esModule`', '<Story export-name="__esModule" />', /not read as a story/],
+    ['`__proto__`', '<Story export-name="__proto__" />', /cannot be used as a story export name/],
     ['a name without a letter or a digit', '<Story export-name="$" />', /no letter or digit/],
     ['duplicate export names', '<Story name="A b" /><Story name="a B" />', /export name "AB"/],
     [
