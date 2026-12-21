@@ -169,8 +169,83 @@ describe('the static fields of the meta', () => {
       /`excludeStories` is not supported/,
     ],
     ['includeStories', withMeta(`{ includeStories: /x/ }`), /`includeStories` is not supported/],
+    [
+      'a render function',
+      withMeta('{ render: () => null }'),
+      /the meta `render` is not supported in a stories file: write what every story renders in a `<Template>`/,
+    ],
+    ['a render method', withMeta('{ render() { return null; } }'), /the meta `render`/],
   ])('rejects %s', (_, source, message) => {
     expect(() => analyze(source)).toThrow(message);
+  });
+});
+
+describe('the place of an error in the file', () => {
+  const at = (message: string, line: number, column: number) =>
+    expect.objectContaining({
+      message: `[@storybook/addon-vue-csf] a.stories.vue:${line}:${column + 1}: ${message}`,
+      loc: { file: 'a.stories.vue', line, column },
+    });
+
+  it('is the token a `<script setup>` cannot be parsed at', () => {
+    const source = sfc(`import preview from './preview';\nconst a = ;`);
+    expect(() => analyze(source)).toThrow(
+      at('the `<script setup>` cannot be parsed: Unexpected token', 3, 10)
+    );
+  });
+
+  it('counts the opening tag on the first line of a block', () => {
+    const source = `<script setup lang="ts">const a = ;</script>\n<template><Story name="A" /></template>\n`;
+    expect(() => analyze(source)).toThrow(
+      at('the `<script setup>` cannot be parsed: Unexpected token', 1, 34)
+    );
+  });
+
+  it('is the token a plain `<script>` cannot be parsed at', () => {
+    const source = `<script>\nconst = 1;\n</script>\n${sfc(metaScript)}`;
+    expect(() => analyze(source)).toThrow(
+      at('the `<script>` cannot be parsed: Unexpected token', 2, 6)
+    );
+  });
+
+  it('is the token a plain `<script>` written after `<script setup>` cannot be parsed at', () => {
+    const source = `${sfc(metaScript)}<script lang="ts">\nconst x = 1;\nconst = 1;\n</script>\n`;
+    expect(() => analyze(source)).toThrow(
+      at('the `<script>` cannot be parsed: Unexpected token', 10, 6)
+    );
+  });
+
+  it('is the export of a plain `<script>` written after `<script setup>`', () => {
+    const source = `${sfc(metaScript)}<script lang="ts">\nexport const x = 1;\n</script>\n`;
+    expect(() => analyze(source)).toThrow(
+      expect.objectContaining({ loc: { file: 'a.stories.vue', line: 9, column: 0 } })
+    );
+  });
+
+  it('is the node that breaks a rule', () => {
+    expect(() => analyze(withMeta(`{ title: 1 }`))).toThrow(
+      at('the meta `title` must be a string literal', 5, 40)
+    );
+    expect(() => analyze(withMeta(`{\n  title: 'A',\n  render: () => null,\n}`))).toThrow(
+      at(
+        'the meta `render` is not supported in a stories file: write what every story renders in a `<Template>`',
+        7,
+        2
+      )
+    );
+  });
+
+  it('is the top-level `await`', () => {
+    expect(() => analyze(sfc(`${metaScript}\nawait Promise.resolve();`))).toThrow(
+      expect.objectContaining({ loc: { file: 'a.stories.vue', line: 4, column: 0 } })
+    );
+  });
+
+  it('is the declaration of a name that clashes with the generated code', () => {
+    const source = `<script lang="ts">\nconst x = 1;\nconst Story = 1;\n</script>\n${sfc(metaScript)}`;
+    expect(() => analyze(source)).toThrow(
+      expect.objectContaining({ loc: { file: 'a.stories.vue', line: 3, column: 0 } })
+    );
   });
 });
 

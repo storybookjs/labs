@@ -45,6 +45,10 @@ describe('the meta plugin', () => {
     await expect(
       handler(vitePlugin().transform).call({ resolve: async () => null }, source, fixture)
     ).rejects.toThrow(/could not resolve the preview import "#\.storybook\/preview"/);
+    const line = source.split('\n').findIndex((text) => text.includes("'#.storybook/preview'")) + 1;
+    await expect(
+      handler(vitePlugin().transform).call({ resolve: async () => null }, source, fixture)
+    ).rejects.toThrow(expect.objectContaining({ loc: { file: fixture, line, column: 20 } }));
   });
 
   it('reports a bundler that cannot resolve imports from a plugin', async () => {

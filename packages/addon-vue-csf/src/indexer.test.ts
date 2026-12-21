@@ -69,4 +69,12 @@ describe('indexVueCsf', () => {
     );
     expect(entry).toMatchObject({ metaId: 'custom-button' });
   });
+
+  it('names the line of an error, which Storybook shows as the indexing error', () => {
+    const broken = source.replace("title: 'Atoms/Button',", 'title: 1,');
+    const line = broken.split('\n').findIndex((text) => text.includes('title: 1,')) + 1;
+    expect(() => indexVueCsf(broken, './src/Button.stories.vue', () => 'Button')).toThrow(
+      `./src/Button.stories.vue:${line}:10: the meta \`title\` must be a string literal`
+    );
+  });
 });

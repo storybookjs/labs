@@ -721,7 +721,7 @@ meta.story(a);`,
     expect(() =>
       compile(`export default { decorators: [() => ({ template: '<div><story />' })] };`)
     ).toThrowErrorMatchingInlineSnapshot(`
-      [VueCsfError: [@storybook/addon-vue-csf] /project/src/Button.stories.ts: could not compile a template: Element is missing end tag.
+      [SB_ADDON_VUE-CSF_0001 (VueCsfError): [@storybook/addon-vue-csf] /project/src/Button.stories.ts: could not compile a template: Element is missing end tag.
       <div><story />]
     `);
   });

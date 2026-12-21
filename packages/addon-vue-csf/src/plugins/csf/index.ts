@@ -1,5 +1,6 @@
 import type { UnpluginOptions } from 'unplugin';
 
+import { VueCsfPluginOrderError } from '../../compiler-shared/errors.ts';
 import type { VueCsfPluginContext } from '../shared/context.ts';
 import { CSF_PLUGIN_NAME, META_PLUGIN_NAME, MODULES_PLUGIN_NAME } from '../shared/names.ts';
 import { transformVueCsf } from './compiler/transform.ts';
@@ -19,23 +20,23 @@ export function checkPluginOrder(plugins: readonly { name: string }[]): void {
   const vue = indexOf(VUE_PLUGIN_NAME);
   const meta = indexOf(META_PLUGIN_NAME);
   if (vue === -1) {
-    throw new Error(
-      `[@storybook/addon-vue-csf] \`@vitejs/plugin-vue\` was not found in the Vite config; it compiles \`.stories.vue\` files before ${CSF_PLUGIN_NAME}.`
+    throw new VueCsfPluginOrderError(
+      `\`@vitejs/plugin-vue\` was not found in the Vite config; it compiles \`.stories.vue\` files before ${CSF_PLUGIN_NAME}.`
     );
   }
   if (indexOf(CSF_PLUGIN_NAME) < vue) {
-    throw new Error(
-      `[@storybook/addon-vue-csf] ${CSF_PLUGIN_NAME} must come after \`@vitejs/plugin-vue\` in the Vite plugins.`
+    throw new VueCsfPluginOrderError(
+      `${CSF_PLUGIN_NAME} must come after \`@vitejs/plugin-vue\` in the Vite plugins.`
     );
   }
   if (meta === -1 || meta > vue) {
-    throw new Error(
-      `[@storybook/addon-vue-csf] ${META_PLUGIN_NAME} must come before \`@vitejs/plugin-vue\` in the Vite plugins: add every plugin \`vueCsfPlugin()\` returns.`
+    throw new VueCsfPluginOrderError(
+      `${META_PLUGIN_NAME} must come before \`@vitejs/plugin-vue\` in the Vite plugins: add every plugin \`vueCsfPlugin()\` returns.`
     );
   }
   if (indexOf(MODULES_PLUGIN_NAME) === -1) {
-    throw new Error(
-      `[@storybook/addon-vue-csf] ${MODULES_PLUGIN_NAME} was not found in the Vite plugins: add every plugin \`vueCsfPlugin()\` returns.`
+    throw new VueCsfPluginOrderError(
+      `${MODULES_PLUGIN_NAME} was not found in the Vite plugins: add every plugin \`vueCsfPlugin()\` returns.`
     );
   }
 }

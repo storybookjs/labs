@@ -1,7 +1,8 @@
+import { advancePositionWithClone, type Position } from '@vue/compiler-dom';
 import { isReferenceIdentifier, ScopeTracker, walk } from 'oxc-walker';
 import { parseModule } from 'storybook/internal/csf-tools';
 
-import { VueCsfError } from '../errors.ts';
+import { VueCsfError, vuePosition } from '../errors.ts';
 
 // AST keys that hold TypeScript types, whose names are not value references.
 const TYPE_KEYS = new Set<unknown>([
@@ -17,6 +18,8 @@ const TYPE_KEYS = new Set<unknown>([
 export interface MetaReferencesOptions {
   /** Content of `<script setup>`. */
   content: string;
+  /** Where `content` starts in the stories file. */
+  start: Position;
   /**
    * Lang of `<script setup>`.
    *
@@ -40,8 +43,12 @@ export interface MetaReferencesOptions {
  * ```
  */
 export function checkMetaReferences(options: MetaReferencesOptions): void {
-  const { content, lang = 'js', argument, filename, previewLocal } = options;
-  const { program } = parseModule(content, `setup.${lang}`);
+  const { content, start, lang = 'js', filename, previewLocal } = options;
+  // `parseModule` turns CRLF into LF, so its offsets are in the normalised text.
+  const text = content.replace(/\r\n?/g, '\n');
+  const toText = (offset: number) => offset - (content.slice(0, offset).split('\r\n').length - 1);
+  const argument = { start: toText(options.argument.start), end: toText(options.argument.end) };
+  const { program } = parseModule(text, `setup.${lang}`);
 
   // A first walk collects every declaration, including the ones written after the call.
   const scopes = new ScopeTracker({ preserveExitedScopes: true });
@@ -71,7 +78,8 @@ export function checkMetaReferences(options: MetaReferencesOptions): void {
       }
       throw new VueCsfError(
         filename,
-        `the argument of \`${previewLocal}.meta()\` cannot reference \`${node.name}\`, which is declared in \`<script setup>\`. The meta call is moved out of the component and runs once at module level, where \`<script setup>\` variables do not exist. Move \`${node.name}\` to a plain \`<script>\` block, or import it.`
+        `the argument of \`${previewLocal}.meta()\` cannot reference \`${node.name}\`, which is declared in \`<script setup>\`. The meta call is moved out of the component and runs once at module level, where \`<script setup>\` variables do not exist. Move \`${node.name}\` to a plain \`<script>\` block, or import it.`,
+        { loc: vuePosition(advancePositionWithClone(start, text, node.start)) }
       );
     },
   });

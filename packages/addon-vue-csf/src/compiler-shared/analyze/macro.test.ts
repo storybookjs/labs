@@ -27,7 +27,7 @@ const { Story } = preview.meta({
   args: { label: shared.label, value: helper(), plain: fromPlain, when: Date.now(), count: undefined },
   loaders: [async (context) => { const local = await fetch(String(context)); return { local }; }],
   play: function play({ canvas }) { const count = 1; return canvas ?? count; },
-  render: (args) => { class Local {} return new Local() && args; },
+  decorators: [(story) => { class Local {} return new Local() && story(); }],
   parameters: { count: 1, nested: { label: 'x' } },
 });
 </script>
@@ -54,7 +54,7 @@ const { Story } = preview.meta({
       'const C = 1;',
       '{ args: { make: class C { static of() { return new C(); } } } }',
     ],
-    ['a parameter', 'const count = 1;', '{ render: (count: number) => count }'],
+    ['a parameter', 'const count = 1;', '{ decorators: [(count: number) => count] }'],
     ['a local enum', 'const E = 1;', '{ play() { enum E { A = 1 } return E.A; } }'],
     [
       'a `var` of an inner function',
@@ -120,6 +120,21 @@ const { Story } = preview.meta({
       `import preview from './preview';\nconst { Story } = preview.meta({ args: { later } });\nconst later = 1;`
     );
     expect(() => analyze(source)).toThrow(/cannot reference `later`/);
+  });
+
+  it('points at the reference', () => {
+    const source = withMeta('{\n  args: { label },\n}', `const label = 'x';`);
+    expect(() => analyze(source)).toThrow(
+      expect.objectContaining({ loc: { file: 'a.stories.vue', line: 6, column: 10 } })
+    );
+  });
+
+  it('finds the argument and points at the reference in a file with CRLF line endings', () => {
+    const lines = Array.from({ length: 20 }, (_, index) => `const local${index} = ${index};`);
+    const source = withMeta('{\n  args: { label },\n}', `${lines.join('\n')}\nconst label = 'x';`);
+    expect(() => analyze(source.replaceAll('\n', '\r\n'))).toThrow(
+      expect.objectContaining({ loc: { file: 'a.stories.vue', line: 26, column: 10 } })
+    );
   });
 
   it('checks a JavaScript file too', () => {

@@ -1,10 +1,9 @@
+import { VueCsfMountError } from '../errors.ts';
 import { canvases } from '../render/canvas.ts';
 import type { PlayFunctionLike, StoryContextLike } from '../types.ts';
 
 function mountIsNotSupported(): never {
-  throw new Error(
-    '[@storybook/addon-vue-csf] the play function of a <Story> cannot call `mount`: the story is already mounted when it runs. Use `beforeEach` for what must run before the story is mounted.'
-  );
+  throw new VueCsfMountError();
 }
 
 export function playOnCanvas(readPlay: PlayFunctionLike): PlayFunctionLike {
