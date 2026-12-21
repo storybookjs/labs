@@ -1,4 +1,4 @@
-import { AddonVueCsfError } from '../shared/errors.ts';
+import { VueCsfMetaNotFoundError } from './errors.ts';
 import { Story } from './render/components/story.ts';
 import { Template } from './render/components/template.ts';
 import type { Annotations, MetaLike } from './types.ts';
@@ -32,9 +32,7 @@ export function storyComponents(
 export function metaOf(key: string, filename?: string): MetaLike {
   const meta = metas.get(key);
   if (!meta) {
-    throw new AddonVueCsfError(
-      `the meta of ${filename ?? 'a stories file'} was not created: the addon's Vite plugin did not move its \`preview.meta()\` call to the module.`
-    );
+    throw new VueCsfMetaNotFoundError(filename);
   }
   return meta;
 }

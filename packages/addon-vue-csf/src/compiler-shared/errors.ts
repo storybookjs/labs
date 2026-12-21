@@ -1,4 +1,35 @@
-import { AddonVueCsfError } from '../shared/errors.ts';
+import { StorybookError } from 'storybook/internal/server-errors';
+
+import { type AddonErrorProps, storybookErrorProps } from '../shared/errors.ts';
+
+/** Base of the errors the addon throws in Node: the compilers, the plugins and the preset. */
+export class AddonVueCsfError extends StorybookError {
+  constructor(props: AddonErrorProps) {
+    const errorProps = storybookErrorProps(props);
+    super(errorProps);
+    // Rollup and Rolldown set `code` to 'PLUGIN_ERROR' on errors thrown in a plugin hook, which
+    // would turn the Storybook error code into `SB_ADDON_VUE-CSF_PLUGIN_ERROR`.
+    Object.defineProperty(this, 'code', {
+      get: () => errorProps.code,
+      set() {},
+      enumerable: true,
+    });
+  }
+}
+
+/** Thrown when the addon's Vite plugins are missing or in the wrong order. */
+export class VueCsfPluginOrderError extends AddonVueCsfError {
+  constructor(message: string) {
+    super({ name: 'VueCsfPluginOrderError', message });
+  }
+}
+
+/** Thrown when the addon's `package.json` lacks an export it reads. */
+export class VueCsfPackageExportError extends AddonVueCsfError {
+  constructor(subpath: string) {
+    super({ name: 'VueCsfPackageExportError', message: `the package has no "${subpath}" export` });
+  }
+}
 
 /** Position in a stories file, as Rollup and Vite read it: `line` is 1-based, `column` 0-based. */
 export interface VueCsfErrorPosition {
@@ -20,8 +51,7 @@ export class VueCsfError extends AddonVueCsfError {
     const { loc, ...errorOptions } = options ?? {};
     // `file:line:column`, with a 1-based column like editors and terminals expect.
     const place = loc ? `${filename}:${loc.line}:${loc.column + 1}` : filename;
-    super(`${place}: ${message}`, errorOptions);
-    this.name = 'VueCsfError';
+    super({ name: 'VueCsfError', message: `${place}: ${message}`, cause: errorOptions.cause });
     this.filename = filename;
     if (loc) this.loc = { file: filename, line: loc.line, column: loc.column };
   }
