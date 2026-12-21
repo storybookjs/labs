@@ -8,7 +8,7 @@ import { mergeArgs } from './args.ts';
 import type { ScriptImports } from './imports.ts';
 import type { SlotSource, StoryMarkup } from './story-markup.ts';
 import { templateReferences } from './template-references.ts';
-import { indentBlock, quoteAttribute } from './text.ts';
+import { escapeComment, indentBlock, quoteAttribute } from './text.ts';
 
 /** A story of the generated CSF code, as docs need it. */
 export interface CsfSourceStory {
@@ -141,7 +141,7 @@ export function storySource(
 
   const componentLocal = analysis.meta.component?.local;
   const isImported = (name: string) => imports.byLocal.has(name);
-  // Names the scripts declare themselves: the CSF code does not copy them.
+  // Names the scripts declare themselves, which the snippet does not declare.
   const isScriptLocal = (name: string) =>
     analysis.bindings.has(name) &&
     !isImported(name) &&
@@ -229,7 +229,7 @@ export function storySource(
   const name = story.name ?? storyNameFromExport(story.exportName);
   return {
     lines: [
-      ...(markup.comment ? [`/** ${markup.comment.replaceAll('*/', '*\\/')} */`] : []),
+      ...(markup.comment ? [`/** ${escapeComment(markup.comment)} */`] : []),
       `export const ${story.exportName} = {`,
       `  name: ${JSON.stringify(name)},`,
       `  args: ${args},`,

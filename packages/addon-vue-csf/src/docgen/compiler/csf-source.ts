@@ -1,5 +1,6 @@
 import { analyzeVueCsf } from '../../compiler-shared/analyze/index.ts';
 import { scriptImports } from './imports.ts';
+import { plainScriptConstants } from './plain-script.ts';
 import { readStoryMarkups } from './story-markup.ts';
 import { type CsfSourceStory, storySource } from './story-source.ts';
 
@@ -23,7 +24,7 @@ export interface CsfSource {
 const META_KEYS = ['id', 'title', 'component', 'subcomponents', 'tags', 'args'];
 
 /**
- * Generates CSF code from a `.stories.vue` file for the Vue renderer's docgen to read, not run. Only script imports are copied.
+ * Generates CSF code from a `.stories.vue` file for the Vue renderer's docgen to read, not run. Script imports and the `const` declarations of the plain `<script>` are copied, so the renderer resolves the constants that args read; the analysis keeps their names apart from the story exports.
  *
  * @example
  * ```vue
@@ -68,9 +69,11 @@ export function sfcToCsfSource(
       const text = key === 'title' || key === 'id' ? analysis.meta[key] : undefined;
       return `${key}: ${text === undefined ? source.slice(range.start, range.end) : JSON.stringify(text)}`;
     });
+  const constants = plainScriptConstants(source, filename);
   const lines = [
     ...imports.statements,
     '',
+    ...(constants.length > 0 ? [...constants, ''] : []),
     // Keep the JSDoc above the meta call: it describes the component.
     ...(metaStatement.jsDoc ? [metaStatement.jsDoc] : []),
     'export default {',

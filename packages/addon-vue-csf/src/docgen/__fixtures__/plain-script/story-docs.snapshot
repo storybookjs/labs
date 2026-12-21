@@ -1,0 +1,46 @@
+{
+  "id": "plain-script",
+  "name": "PlainLabel",
+  "path": "./plain-script/input.stories.vue",
+  "stories": {
+    "fixtures-plain-script--closing-comment": {
+      "description": "A comment that writes the end of a block comment, */, and an escaped one, *\/, as they are.",
+      "id": "fixtures-plain-script--closing-comment",
+      "name": "Closing comment",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import PlainLabel from './PlainLabel.vue';
+</script>
+
+<template>
+  <PlainLabel⟦attr text ~" "⟫ text="*/"⟧⟦props * except=["text"] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+    "fixtures-plain-script--default": {
+      "description": "The args of the meta read a constant.",
+      "id": "fixtures-plain-script--default",
+      "name": "Default",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import PlainLabel from './PlainLabel.vue';
+</script>
+
+<template>
+  <PlainLabel⟦attr text ~" "⟫ text="Hello"⟧⟦props * except=["text"] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+    "fixtures-plain-script--loud": {
+      "description": "The args of a story read a constant.",
+      "id": "fixtures-plain-script--loud",
+      "name": "Loud",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import PlainLabel from './PlainLabel.vue';
+</script>
+
+<template>
+  <PlainLabel⟦attr text ~" "⟫ text="Hello"⟧⟦attr tone ~" "⟫ tone="loud"⟧⟦props * except=["text","tone"] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+  },
+}

@@ -1,0 +1,55 @@
+{
+  "apiDescription": "## Props
+
+```
+export type PlainLabelProps = {
+  /** The text of the label. */
+  text: string;
+  /** How loud the label is. */
+  tone?: "calm" | "loud";
+}
+```",
+  "argTypes": {
+    "text": {
+      "description": "The text of the label.",
+      "name": "text",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": true,
+      },
+    },
+    "tone": {
+      "description": "How loud the label is.",
+      "name": "tone",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": ""calm" | "loud"",
+        },
+      },
+      "type": {
+        "name": "enum",
+        "required": false,
+        "value": [
+          "calm",
+          "loud",
+        ],
+      },
+    },
+  },
+  "description": "A label, in stories that read constants of the plain script.",
+  "id": "plain-script",
+  "jsDocTags": {},
+  "name": "PlainLabel",
+  "path": "./plain-script/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

@@ -51,6 +51,7 @@ export function exportNameProblem(value: string): string | undefined {
     return 'is reserved for the code the addon generates';
   }
   if (value === '__esModule') return 'is not read as a story by Storybook';
+  if (value === '__proto__') return 'cannot be used as a story export name';
   if (storyIdPart(value) === '') return 'has no letter or digit to make a story id from';
   return undefined;
 }

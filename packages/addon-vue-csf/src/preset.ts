@@ -40,6 +40,8 @@ export interface VueCsfAddonOptions {
   templateCompilation?: false | VueCsfTemplateCompilationOptions;
   /**
    * Adjusts or replaces each story's snippet (e.g. drops the import of an auto-imported component). Runs in the main process, where story snippets are built.
+   *
+   * A snippet that updates with the controls keeps doing so when the change falls between two args: it is carried over to the snippet's template. Otherwise the hook runs on each code part between the args of the template; if these no longer give the changed snippet, e.g. when a change spans an arg, the snippet stops updating with the controls and a warning is logged. Args the controls change are printed again without the hook.
    */
   snippet?: SnippetHook;
 }

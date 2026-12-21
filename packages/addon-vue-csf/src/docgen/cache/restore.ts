@@ -1,4 +1,6 @@
-import { normalize } from 'pathe';
+import { existsSync } from 'node:fs';
+
+import { isAbsolute, normalize } from 'pathe';
 
 import { VueCsfError } from '../../compiler-shared/errors.ts';
 import { toImportPath } from './paths.ts';
@@ -7,27 +9,40 @@ import { escapeRegExp } from '../compiler/text.ts';
 /** Absolute POSIX, Windows drive or UNC path after a space, quote, `(`, `=` or `:`. */
 const ABSOLUTE_PATH = /(?<=^|[\s'"`(=:])(?:[A-Za-z]:[\\/]|\\\\|\/)[^\s'"`()<>]+/g;
 
+/** `text` without its trailing `.,;!?`. */
+function withoutTrailingPunctuation(text: string): string {
+  let end = text.length;
+  while (end > 0 && '.,;!?'.includes(text[end - 1]!)) end--;
+  return text.slice(0, end);
+}
+
 /**
- * Shortens the absolute paths in a message.
+ * Shows the absolute paths of a message relative to the project, and those in a package from the package name. A path outside the project is shown relative to it only when it exists; any other text that looks like a path is kept.
  *
  * @example
  * ```ts
  * displayPaths('in /project/src/Button.vue', '/project'); // 'in ./src/Button.vue'
  * displayPaths('in /project/node_modules/vue/index.js', '/project'); // 'in vue/index.js'
+ * displayPaths('in /shared/Button.vue', '/project'); // 'in ../shared/Button.vue'
  * ```
  */
 export function displayPaths(text: string, cwd: string = process.cwd()): string {
-  const root = `${normalize(cwd)}/`;
-  return text.replace(ABSOLUTE_PATH, (match) => {
-    const written = match.replace(/[.,;!?]+$/, '');
+  const root = normalize(cwd);
+  return text.replace(ABSOLUTE_PATH, (match, offset: number) => {
+    // `https://…`, `file:///…`
+    if (match.startsWith('//') && text[offset - 1] === ':') return match;
+    const written = withoutTrailingPunctuation(match);
     const path = normalize(written);
     const nodeModules = path.lastIndexOf('/node_modules/');
-    if (nodeModules === -1 && !path.startsWith(root)) return match;
-    const shown =
-      nodeModules === -1
-        ? toImportPath(path, root)
-        : path.slice(nodeModules + '/node_modules/'.length);
-    return shown + match.slice(written.length);
+    if (nodeModules !== -1) {
+      return path.slice(nodeModules + '/node_modules/'.length) + match.slice(written.length);
+    }
+    const shown = toImportPath(path, root);
+    const isShown =
+      path.startsWith(`${root}/`) ||
+      // Outside the project: a file or folder on this drive, not a UNC path.
+      (!path.startsWith('//') && !isAbsolute(shown) && existsSync(path));
+    return isShown ? shown + match.slice(written.length) : match;
   });
 }
 
@@ -56,7 +71,7 @@ export interface RestoreOptions {
 export function createRestore(options: RestoreOptions): Restore {
   const { replacements, cachePaths, importPath, cwd } = options;
   const restore = (text: string) =>
-    replacements.reduce((result, [from, to]) => result.replaceAll(from, to), text);
+    replacements.reduce((result, [from, to]) => result.replaceAll(from, () => to), text);
   return {
     restore,
     restoreMessage: (message) => {
@@ -71,7 +86,7 @@ export function createRestore(options: RestoreOptions): Restore {
       text = text
         .split('\n')
         // Code frames: `> 3 | export default …` and `    | ^`.
-        .filter((line) => !/^\s*>?\s*\d+\s*\|/.test(line) && !/^\s*\|\s*\^/.test(line))
+        .filter((line) => !/^\s*(?:>\s*)?\d+\s*\|/.test(line) && !/^\s*\|\s*\^/.test(line))
         // Positions in the CSF file: `(3:0)` at the end of a line, `(line 3, col 41)`.
         .map((line) => line.replace(/:? \(\d+:\d+\)$/, '').replace(/ \(line \d+, col \d+\)/g, ''))
         // A line that only named the CSF file.
@@ -95,7 +110,7 @@ export function csfCacheError(
     message:
       // A `VueCsfError` names the file already.
       error instanceof VueCsfError
-        ? message.replace(error.filename, importPath)
+        ? message.replace(error.filename, () => importPath)
         : `${importPath}: ${displayPaths(message, cwd)}`,
   };
 }
