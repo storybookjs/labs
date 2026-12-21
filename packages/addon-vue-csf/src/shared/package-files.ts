@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolvePathSync } from 'mlly';
 import { dirname, join } from 'pathe';
 
+import { AddonVueCsfError } from './errors.ts';
+
 /**
  * Returns the absolute path of an export of this package, such as `./internal/runtime`. Read from `package.json` rather than resolved, so it also works on the unbuilt sources.
  *
@@ -17,7 +19,7 @@ export function packageFile(subpath: string): string {
   };
   const target = exports[subpath];
   if (typeof target !== 'string') {
-    throw new Error(`@storybook/addon-vue-csf has no "${subpath}" export`);
+    throw new AddonVueCsfError(`the package has no "${subpath}" export`);
   }
   return join(dirname(packageJson), target);
 }

@@ -100,4 +100,13 @@ describe('analyzeVueCsf', () => {
   ])('rejects %s', (_, source, message) => {
     expect(() => analyze(source)).toThrow(message);
   });
+  it('points at where the file stops being a valid SFC', () => {
+    expect(() => analyze('<script setup>\nconst a = 1;\n')).toThrow(
+      expect.objectContaining({
+        message:
+          '[@storybook/addon-vue-csf] a.stories.vue:1:1: the file is not a valid Vue SFC: Element is missing end tag.',
+        loc: { file: 'a.stories.vue', line: 1, column: 0 },
+      })
+    );
+  });
 });

@@ -7,9 +7,9 @@ import type {
   ObjectPattern,
   Statement,
 } from '@babel/types';
-import { babelParse, type SFCDescriptor, walk } from 'vue/compiler-sfc';
+import { babelParse, type SFCDescriptor, type SFCScriptBlock, walk } from 'vue/compiler-sfc';
 
-import { VueCsfError } from '../errors.ts';
+import { babelSyntaxError, nodePosition, VueCsfError, vuePosition } from '../errors.ts';
 import { checkMetaReferences } from './macro.ts';
 import { propertyKey, staticString, staticStringArray, unwrapTs } from './static-values.ts';
 
@@ -90,23 +90,20 @@ export function readScript(
   if (!scriptSetup) {
     throw new VueCsfError(filename, 'a stories file needs a `<script setup>` block');
   }
-  for (const lang of [script?.lang, scriptSetup.lang]) {
+  for (const block of [script, scriptSetup]) {
+    const lang = block?.lang;
     if (lang && lang !== 'js' && lang !== 'ts') {
       throw new VueCsfError(
         filename,
-        `\`lang="${lang}"\` is not supported in a stories file: write its scripts in JavaScript or with \`lang="ts"\``
+        `\`lang="${lang}"\` is not supported in a stories file: write its scripts in JavaScript or with \`lang="ts"\``,
+        { loc: vuePosition(block.loc.start) }
       );
     }
   }
-  const parse = (content: string, lang: string | undefined) =>
-    babelParse(content, {
-      sourceType: 'module',
-      plugins: lang === 'ts' ? ['typescript'] : [],
-    }).program.body;
 
-  const scriptBody = script ? parse(script.content, script.lang) : [];
+  const scriptBody = script ? parseBlock(script, filename) : [];
   checkPlainScript(scriptBody, filename);
-  const setupBody = parse(scriptSetup.content, scriptSetup.lang);
+  const setupBody = parseBlock(scriptSetup, filename);
   checkNoTopLevelAwait(setupBody, filename);
   const imports = [...scriptBody, ...setupBody].filter(
     (statement): statement is ImportDeclaration =>
@@ -115,15 +112,18 @@ export function readScript(
 
   const setupDeclared = new Set(setupBody.flatMap(declaredValueNames));
   const { meta, statement } = findMeta(setupBody, imports, setupDeclared, filename);
-  if (countMetaCalls([...scriptBody, ...setupBody], meta.previewLocal) > 1) {
+  const [, secondCall] = metaCalls([...scriptBody, ...setupBody], meta.previewLocal);
+  if (secondCall) {
     throw new VueCsfError(
       filename,
-      `only one \`${meta.previewLocal}.meta()\` call is allowed per file`
+      `only one \`${meta.previewLocal}.meta()\` call is allowed per file`,
+      { loc: nodePosition(secondCall) }
     );
   }
   const [argument] = statement.call.arguments;
   checkMetaReferences({
     content: scriptSetup.content,
+    start: scriptSetup.loc.start,
     lang: scriptSetup.lang,
     argument: { start: argument!.start!, end: argument!.end! },
     filename,
@@ -146,7 +146,7 @@ export function readScript(
     ...scriptBody.flatMap(declaredValueNames),
   ]);
   const bindings = new Set([...plainBindings, ...importedNames(setupBody), ...setupDeclared]);
-  checkGeneratedNames(meta, plainBindings, bindings, filename);
+  checkGeneratedNames(meta, { plainBindings, bindings, scriptBody, setupBody }, filename);
   const importsOf = (body: Statement[], from: number): VueCsfImport[] =>
     imports
       .filter((declaration) => body.includes(declaration))
@@ -208,15 +208,21 @@ export function readScript(
  */
 function checkGeneratedNames(
   meta: VueCsfMeta,
-  plainBindings: ReadonlySet<string>,
-  bindings: ReadonlySet<string>,
+  scripts: {
+    plainBindings: ReadonlySet<string>;
+    bindings: ReadonlySet<string>;
+    scriptBody: Statement[];
+    setupBody: Statement[];
+  },
   filename: string
 ): void {
+  const { plainBindings, bindings, scriptBody, setupBody } = scripts;
   const reserved = [...bindings].find((name) => name.startsWith(RESERVED_PREFIX));
   if (reserved) {
     throw new VueCsfError(
       filename,
-      `\`${reserved}\` cannot be used: names starting with \`${RESERVED_PREFIX}\` are reserved for the code the addon generates`
+      `\`${reserved}\` cannot be used: names starting with \`${RESERVED_PREFIX}\` are reserved for the code the addon generates`,
+      { loc: declarationPosition(reserved, [...scriptBody, ...setupBody]) }
     );
   }
   const taken = [meta.storyLocal, meta.templateLocal].find(
@@ -225,7 +231,39 @@ function checkGeneratedNames(
   if (taken) {
     throw new VueCsfError(
       filename,
-      `\`${taken}\` is taken from the meta call and is also a name of the plain \`<script>\`, where the meta call runs. Rename one, e.g. \`const { Story: ${taken}Component } = ${meta.previewLocal}.meta({ … })\`.`
+      `\`${taken}\` is taken from the meta call and is also a name of the plain \`<script>\`, where the meta call runs. Rename one, e.g. \`const { Story: ${taken}Component } = ${meta.previewLocal}.meta({ … })\`.`,
+      { loc: declarationPosition(taken, scriptBody) }
+    );
+  }
+}
+
+/** Position of the first top-level statement that imports or declares `name`. */
+function declarationPosition(name: string, body: Statement[]) {
+  const statement = body.find((node) =>
+    node.type === 'ImportDeclaration'
+      ? node.specifiers.some((specifier) => specifier.local.name === name)
+      : declaredValueNames(node).includes(name)
+  );
+  return statement && nodePosition(statement);
+}
+
+/** Parse a script block, with the positions of its nodes in the whole file. */
+function parseBlock(block: SFCScriptBlock, filename: string): Statement[] {
+  try {
+    return babelParse(block.content, {
+      sourceType: 'module',
+      plugins: block.lang === 'ts' ? ['typescript'] : [],
+      startLine: block.loc.start.line,
+      startColumn: block.loc.start.column - 1,
+      // Lines and columns are in the file, offsets stay in the block.
+      startIndex: 0,
+    }).program.body;
+  } catch (cause) {
+    const tag = block.setup ? '<script setup>' : '<script>';
+    throw babelSyntaxError(
+      filename,
+      cause,
+      (reason) => `the \`${tag}\` cannot be parsed: ${reason}`
     );
   }
 }
@@ -283,7 +321,8 @@ function checkPlainScript(body: Statement[], filename: string) {
     if (isValueExport) {
       throw new VueCsfError(
         filename,
-        'the plain `<script>` of a stories file cannot export anything: its exports would become exports of the stories module, where only stories are allowed. Keep shared values local to the block; `<script setup>` and the template can use them.'
+        'the plain `<script>` of a stories file cannot export anything: its exports would become exports of the stories module, where only stories are allowed. Keep shared values local to the block; `<script setup>` and the template can use them.',
+        { loc: nodePosition(statement) }
       );
     }
   }
@@ -291,7 +330,7 @@ function checkPlainScript(body: Statement[], filename: string) {
 
 /** Throw on a top-level `await` or `for await` in `<script setup>`. */
 function checkNoTopLevelAwait(body: Statement[], filename: string) {
-  const visit = (node: Node): boolean => {
+  const visit = (node: Node): Node | undefined => {
     if (
       node.type === 'FunctionDeclaration' ||
       node.type === 'FunctionExpression' ||
@@ -302,24 +341,28 @@ function checkNoTopLevelAwait(body: Statement[], filename: string) {
       node.type === 'ClassDeclaration' ||
       node.type === 'ClassExpression'
     ) {
-      return false;
+      return undefined;
     }
-    if (node.type === 'AwaitExpression') return true;
-    if (node.type === 'ForOfStatement' && node.await) return true;
+    if (node.type === 'AwaitExpression') return node;
+    if (node.type === 'ForOfStatement' && node.await) return node;
     for (const key of Object.keys(node) as (keyof Node)[]) {
       if (key === 'loc' || key === 'leadingComments' || key === 'trailingComments') continue;
       const value = node[key] as unknown;
       const children = Array.isArray(value) ? value : [value];
       for (const child of children) {
-        if (child && typeof (child as Node).type === 'string' && visit(child as Node)) return true;
+        const found =
+          child && typeof (child as Node).type === 'string' ? visit(child as Node) : undefined;
+        if (found) return found;
       }
     }
-    return false;
+    return undefined;
   };
-  if (body.some(visit)) {
+  const found = body.reduce<Node | undefined>((first, node) => first ?? visit(node), undefined);
+  if (found) {
     throw new VueCsfError(
       filename,
-      'top-level `await` is not supported in the `<script setup>` of a stories file: the script runs synchronously once to read the stories. Move the `await` into a loader, a `play` function or an event handler.'
+      'top-level `await` is not supported in the `<script setup>` of a stories file: the script runs synchronously once to read the stories. Move the `await` into a loader, a `play` function or an event handler.',
+      { loc: nodePosition(found) }
     );
   }
 }
@@ -376,17 +419,17 @@ export function metaCallReceiver(node: Node): string | undefined {
   return object.type === 'Identifier' ? object.name : undefined;
 }
 
-/** Count the `.meta()` calls on a binding, at any depth. */
-function countMetaCalls(body: Statement[], receiver: string): number {
-  let count = 0;
+/** The `.meta()` calls on a binding, at any depth. */
+function metaCalls(body: Statement[], receiver: string): Node[] {
+  const calls: Node[] = [];
   for (const statement of body) {
     walk(statement, {
       enter(node: Node) {
-        if (metaCallReceiver(node) === receiver) count++;
+        if (metaCallReceiver(node) === receiver) calls.push(node);
       },
     });
   }
-  return count;
+  return calls;
 }
 
 function findMeta(
@@ -402,7 +445,7 @@ function findMeta(
     pattern: ObjectPattern;
     receiver: string;
   }[] = [];
-  let undestructured = false;
+  let undestructured: Node | undefined;
   for (const statement of body) {
     const candidates: { init: Expression; id?: Node }[] =
       statement.type === 'VariableDeclaration'
@@ -420,7 +463,7 @@ function findMeta(
       if (id?.type === 'ObjectPattern' && destructured(id).story) {
         found.push({ statement, call: call as CallExpression, pattern: id, receiver });
       } else {
-        undestructured = true;
+        undestructured ??= call;
       }
     }
   }
@@ -430,26 +473,30 @@ function findMeta(
       filename,
       undestructured
         ? 'destructure `Story` from the meta call: `const { Story } = preview.meta({ … })`'
-        : 'no `preview.meta()` call found. Call `.meta()` once at the top level of `<script setup>`, on the preview you import, and take `Story` from it: `const { Story } = preview.meta({ component: Button })`.'
+        : 'no `preview.meta()` call found. Call `.meta()` once at the top level of `<script setup>`, on the preview you import, and take `Story` from it: `const { Story } = preview.meta({ component: Button })`.',
+      { loc: undestructured && nodePosition(undestructured) }
     );
   }
   if (found.length > 1) {
     throw new VueCsfError(
       filename,
-      'only one `preview.meta()` call that `Story` is taken from is allowed per file'
+      'only one `preview.meta()` call that `Story` is taken from is allowed per file',
+      { loc: nodePosition(found[1]!.call) }
     );
   }
   const { statement, call, pattern, receiver } = found[0]!;
   if (statement.type === 'VariableDeclaration' && statement.kind !== 'const') {
     throw new VueCsfError(
       filename,
-      'declare the meta call with `const`: `const { Story } = preview.meta({ … })`'
+      'declare the meta call with `const`: `const { Story } = preview.meta({ … })`',
+      { loc: nodePosition(statement) }
     );
   }
   if (statement.type === 'VariableDeclaration' && statement.declarations.length > 1) {
     throw new VueCsfError(
       filename,
-      'declare the meta call on its own: `const { Story } = preview.meta({ … })`, without other variables in the same statement'
+      'declare the meta call on its own: `const { Story } = preview.meta({ … })`, without other variables in the same statement',
+      { loc: nodePosition(statement) }
     );
   }
   for (const property of pattern.properties) {
@@ -463,7 +510,8 @@ function findMeta(
     if (key !== 'Story' && key !== 'Template') {
       throw new VueCsfError(
         filename,
-        'only `Story` and `Template` can be taken from the meta call: `const { Story, Template } = preview.meta({ … })`'
+        'only `Story` and `Template` can be taken from the meta call: `const { Story, Template } = preview.meta({ … })`',
+        { loc: nodePosition(property) }
       );
     }
   }
@@ -471,7 +519,9 @@ function findMeta(
   const { story: storyLocal, template: templateLocal } = destructured(pattern);
 
   if (call.arguments.length > 1) {
-    throw new VueCsfError(filename, '`preview.meta()` takes one argument: the meta object');
+    throw new VueCsfError(filename, '`preview.meta()` takes one argument: the meta object', {
+      loc: nodePosition(call.arguments[1]!),
+    });
   }
   const [argument] = call.arguments;
   const input =
@@ -479,7 +529,9 @@ function findMeta(
       ? unwrapTs(argument as Expression)
       : undefined;
   if (input?.type !== 'ObjectExpression') {
-    throw new VueCsfError(filename, 'the argument of `preview.meta()` must be an object literal');
+    throw new VueCsfError(filename, 'the argument of `preview.meta()` must be an object literal', {
+      loc: nodePosition(argument ?? call),
+    });
   }
 
   const meta: VueCsfMeta = {
@@ -545,7 +597,8 @@ function readStaticMeta(
     if (property.type === 'SpreadElement') {
       throw new VueCsfError(
         filename,
-        'the `preview.meta()` object cannot use a spread (`...`): tools read its `title`, `tags` and `component` without running the file, and a spread could hide them. Write the properties out.'
+        'the `preview.meta()` object cannot use a spread (`...`): tools read its `title`, `tags` and `component` without running the file, and a spread could hide them. Write the properties out.',
+        { loc: nodePosition(property) }
       );
     }
     const key = property.computed ? staticString(property.key) : propertyKey(property);
@@ -553,40 +606,55 @@ function readStaticMeta(
       if (!property.computed) continue;
       throw new VueCsfError(
         filename,
-        'the `preview.meta()` object cannot use a computed key: tools read its `title`, `tags` and `component` without running the file, and a computed key could hide them. Write the key out.'
+        'the `preview.meta()` object cannot use a computed key: tools read its `title`, `tags` and `component` without running the file, and a computed key could hide them. Write the key out.',
+        { loc: nodePosition(property.key) }
       );
     }
     if (key === 'includeStories' || key === 'excludeStories') {
       throw new VueCsfError(
         filename,
-        `the meta \`${key}\` is not supported in a stories file: every <Story> is a story`
+        `the meta \`${key}\` is not supported in a stories file: every <Story> is a story`,
+        { loc: nodePosition(property) }
+      );
+    }
+    if (key === 'render') {
+      throw new VueCsfError(
+        filename,
+        'the meta `render` is not supported in a stories file: write what every story renders in a `<Template>`',
+        { loc: nodePosition(property) }
       );
     }
     if (!STATIC_META_KEYS.has(key)) continue;
     if (property.type !== 'ObjectProperty') {
       throw new VueCsfError(
         filename,
-        `the meta \`${key}\` must be a plain value, not a method or an accessor`
+        `the meta \`${key}\` must be a plain value, not a method or an accessor`,
+        { loc: nodePosition(property) }
       );
     }
     const value = unwrapTs(property.value as Expression);
     if (key === 'title' || key === 'id') {
       const text = staticString(value);
       if (text === undefined) {
-        throw new VueCsfError(filename, `the meta \`${key}\` must be a string literal`);
+        throw new VueCsfError(filename, `the meta \`${key}\` must be a string literal`, {
+          loc: nodePosition(value),
+        });
       }
       meta[key] = text;
     } else if (key === 'tags') {
       const tags = staticStringArray(value);
       if (!tags) {
-        throw new VueCsfError(filename, 'the meta `tags` must be an array of string literals');
+        throw new VueCsfError(filename, 'the meta `tags` must be an array of string literals', {
+          loc: nodePosition(value),
+        });
       }
       meta.tags = tags;
     } else {
       if (value.type !== 'Identifier') {
         throw new VueCsfError(
           filename,
-          'the meta `component` must be the name of a component: `component: Button`'
+          'the meta `component` must be the name of a component: `component: Button`',
+          { loc: nodePosition(value) }
         );
       }
       const componentImport = importOf(value.name, imports);

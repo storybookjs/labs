@@ -154,7 +154,7 @@ describe('the stories of the template', () => {
     [
       'an empty binding',
       sfc(metaScript, '<Story :name="" />'),
-      /a\.stories\.vue: `` is not an expression/,
+      /a\.stories\.vue:6:15: `` is not an expression: Unexpected token/,
     ],
     [
       'a text value for as-child',
@@ -225,5 +225,36 @@ describe('the stories of the template', () => {
     ['a blank name', sfc(metaScript, '<Story name="  " />'), /`name` of a <Story> cannot be blank/],
   ])('rejects %s', (_, source, message) => {
     expect(() => analyze(source)).toThrow(message);
+  });
+});
+
+describe('the place of an error in the template', () => {
+  const at = (line: number, column: number) =>
+    expect.objectContaining({ loc: { file: 'a.stories.vue', line, column } });
+
+  it('is the element that breaks a rule', () => {
+    const source = sfc(metaScript, '<Story name="A" />\n<div>\n  <Story name="B" />\n</div>');
+    expect(() => analyze(source)).toThrow(at(7, 0));
+    expect(() => analyze(source)).toThrow(
+      /^\[@storybook\/addon-vue-csf\] a\.stories\.vue:7:1: <div> is at the root/
+    );
+  });
+
+  it('is the first character of text at the root', () => {
+    expect(() => analyze(sfc(metaScript, '<Story name="A" />\n  stray text'))).toThrow(at(7, 2));
+  });
+
+  it('is the attribute that breaks a rule', () => {
+    expect(() => analyze(sfc(metaScript, '<Story name="A"\n  :tags="tags" />'))).toThrow(at(7, 2));
+  });
+
+  it('is the token an expression cannot be parsed at', () => {
+    const source = sfc(metaScript, `<Story name="A"\n  :tags="['a' 'b']" />`);
+    expect(() => analyze(source)).toThrow(at(7, 14));
+    expect(() => analyze(source)).toThrow(
+      /a\.stories\.vue:7:15: the file is not a valid Vue SFC: Error parsing JavaScript expression: Unexpected token, expected ","$/
+    );
+    const multiline = sfc(metaScript, `<Story name="A"\n  :tags="[\n'a' +\n]" />`);
+    expect(() => analyze(multiline)).toThrow(at(9, 0));
   });
 });
