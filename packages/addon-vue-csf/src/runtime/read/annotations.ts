@@ -10,7 +10,7 @@ import type {
   StaticStory,
   StoryContextLike,
 } from '../types.ts';
-import { playOnCanvas } from './play.ts';
+import { playOnCanvas, sendHeldArgs } from './play.ts';
 import type { Registry } from './registry.ts';
 
 type ArgTypes = Record<string, Annotations | undefined>;
@@ -95,6 +95,8 @@ export function storyAnnotations(
       annotations.play = playOnCanvas(
         registry.stories.get(playStory.exportName)!.props.play as PlayFunctionLike
       );
+      // Core runs the `afterEach` of a story last to first: this one runs after the user's.
+      annotations.afterEach = [sendHeldArgs, ...[annotations.afterEach ?? []].flat()];
     }
     stories[story.exportName] = annotations;
   }

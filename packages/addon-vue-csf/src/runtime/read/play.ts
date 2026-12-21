@@ -8,7 +8,7 @@ function mountIsNotSupported(): never {
 }
 
 export function playOnCanvas(readPlay: PlayFunctionLike): PlayFunctionLike {
-  return (context: StoryContextLike) => {
+  return async (context: StoryContextLike) => {
     const canvas = context.canvasElement ? canvases.get(context.canvasElement) : undefined;
     // Storybook creates a new context for each `step`: it needs the canvas args as well.
     const onCanvas = (given: StoryContextLike): StoryContextLike => ({
@@ -20,6 +20,20 @@ export function playOnCanvas(readPlay: PlayFunctionLike): PlayFunctionLike {
       }),
       mount: mountIsNotSupported,
     });
-    return (canvas?.play?.() ?? readPlay)(onCanvas(context));
+    // Storybook re-renders a playing story at once for each args update, and runs the loaders
+    // again, which restore every spy: the args the script changes wait for `afterEach`.
+    const hold = canvas?.hold;
+    hold?.start();
+    try {
+      return await (canvas?.play?.() ?? readPlay)(onCanvas(context));
+    } finally {
+      hold?.settle();
+    }
   };
+}
+
+/** Sends the args held while the play function ran, once Storybook queues a re-render. */
+export function sendHeldArgs(context: StoryContextLike): void {
+  const canvas = context.canvasElement ? canvases.get(context.canvasElement) : undefined;
+  canvas?.hold?.end();
 }
