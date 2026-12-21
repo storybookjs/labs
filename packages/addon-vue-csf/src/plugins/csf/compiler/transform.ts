@@ -12,6 +12,8 @@ export interface TransformVueCsfOptions {
   code: string;
   /** Path of the stories file. */
   filename: string;
+  /** Root of the project, which the meta key of the file is relative to. */
+  root: string;
   /** Result of `analyzeVueCsf()` for the stories file. */
   analysis: VueCsfAnalysis;
 }
@@ -98,32 +100,20 @@ function topLevelNames(body: Statement[]): Set<string> {
   );
 }
 
-/** Throws when a story's export name is already declared at the top level of the module. */
-function checkExportNames(analysis: VueCsfAnalysis, names: ReadonlySet<string>, filename: string) {
-  const taken = analysis.stories.find((story) => names.has(story.exportName));
-  if (taken) {
-    throw new VueCsfError(
-      filename,
-      `a story cannot have the export name "${taken.exportName}": the code Vue compiles from the file already declares \`${taken.exportName}\`. Give the story another \`export-name\`.`
-    );
-  }
-}
-
 /**
  * Turns the stories component compiled by `@vitejs/plugin-vue` into a CSF factories module, with one export per story.
  */
 export function transformVueCsf(options: TransformVueCsfOptions): TransformVueCsfResult {
-  const { code, filename, analysis } = options;
+  const { code, filename, root, analysis } = options;
   const s = new MagicString(code);
   const { body } = babelParse(code, { sourceType: 'module', plugins: ['typescript'] }).program;
 
   const names = topLevelNames(body);
   const metaIsHere = names.has(ID.meta);
-  checkExportNames(analysis, names, filename);
   replaceDefaultExport(s, body, filename);
   removeComponentOnlyCode(s, body, code);
   s.prepend(runtimeImport(RUNTIME_ID, metaIsHere));
-  s.append(storyExports({ filename, analysis, metaIsHere }));
+  s.append(storyExports({ filename, root, analysis, metaIsHere }));
 
   return {
     code: s.toString(),

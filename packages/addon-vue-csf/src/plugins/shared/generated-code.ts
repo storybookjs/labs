@@ -1,5 +1,5 @@
 import { digest } from 'ohash';
-import { normalize } from 'pathe';
+import { relative } from 'pathe';
 import type { MagicString } from 'vue/compiler-sfc';
 
 /** Module id of the addon's runtime. */
@@ -15,11 +15,13 @@ export const ID = {
   component: '__vueCsf_component',
   info: '__vueCsf_info',
   meta: '__vueCsf_meta',
+  /** Prefix of the local each story is declared as, followed by its index. */
+  story: '__vueCsf_story',
 } as const;
 
-/** Returns the runtime key of a stories file's meta: a short hash of its path. */
-export function metaKey(filename: string): string {
-  return digest(normalize(filename)).slice(0, 16);
+/** Returns the runtime key of a stories file's meta: a short hash of its path from `root`. */
+export function metaKey(filename: string, root: string): string {
+  return digest(relative(root, filename)).slice(0, 16);
 }
 
 /** Result of a transform. */

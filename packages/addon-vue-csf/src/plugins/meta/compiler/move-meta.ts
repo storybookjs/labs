@@ -14,6 +14,8 @@ export interface MoveVueCsfMetaOptions {
   code: string;
   /** Path of the stories file. */
   filename: string;
+  /** Root of the project, which the meta key of the file is relative to. */
+  root: string;
   /** Result of `analyzeVueCsf(code)`. */
   analysis: VueCsfAnalysis;
   /** Module id of the preview proxy. */
@@ -40,7 +42,7 @@ export interface MoveVueCsfMetaOptions {
  * ```
  */
 export function moveVueCsfMeta(options: MoveVueCsfMetaOptions): TransformVueCsfResult {
-  const { code, filename, analysis, previewProxyId, runtimeId = RUNTIME_ID } = options;
+  const { code, filename, root, analysis, previewProxyId, runtimeId = RUNTIME_ID } = options;
   const { descriptor } = parseSfc(code, { filename, ignoreEmpty: false });
   const { script, scriptSetup } = descriptor;
   if (!scriptSetup)
@@ -57,7 +59,7 @@ export function moveVueCsfMeta(options: MoveVueCsfMetaOptions): TransformVueCsfR
   const imports =
     `import ${ID.preview} from ${JSON.stringify(previewProxyId)};\n` +
     `import { storyComponents as ${ID.storyComponents} } from ${JSON.stringify(runtimeId)};\n`;
-  const components = `const ${statement.pattern.text} = ${ID.storyComponents}(${ID.meta}, ${JSON.stringify(metaKey(filename))});`;
+  const components = `const ${statement.pattern.text} = ${ID.storyComponents}(${ID.meta}, ${JSON.stringify(metaKey(filename, root))});`;
 
   s.overwrite(statement.pattern.start, statement.pattern.end, ID.meta);
   s.overwrite(statement.receiver.start, statement.receiver.end, ID.preview);

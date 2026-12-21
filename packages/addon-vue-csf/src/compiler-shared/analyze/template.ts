@@ -134,11 +134,20 @@ export function readTemplate(
   return { stories, hasTemplate: templates > 0 };
 }
 
+type Attribute = { value: string | true } | { expression: string };
+
 function readStory(node: ElementNode, filename: string): VueCsfStory {
-  const attributes = new Map<string, { value: string | true } | { expression: string }>();
+  const attributes = new Map<string, Attribute>();
+  const setAttribute = (key: string, attribute: Attribute) => {
+    // Two spellings of one prop: Vue keeps the first (same name) or the last (kebab and camel).
+    if (attributes.has(key)) {
+      throw new VueCsfError(filename, `a <${node.tag}> sets \`${hyphenate(key)}\` twice`);
+    }
+    attributes.set(key, attribute);
+  };
   for (const prop of node.props) {
     if (prop.type === NodeTypes.ATTRIBUTE) {
-      attributes.set(camelize(prop.name), { value: prop.value?.content ?? true });
+      setAttribute(camelize(prop.name), { value: prop.value?.content ?? true });
     } else if (prop.name === 'bind') {
       const arg = simpleExpression(prop.arg);
       if (!arg || !arg.isStatic) {
@@ -149,7 +158,7 @@ function readStory(node: ElementNode, filename: string): VueCsfStory {
       }
       // `:tags` alone is short for `:tags="tags"`.
       const key = camelize(arg.content);
-      attributes.set(key, { expression: simpleExpression(prop.exp)?.content ?? key });
+      setAttribute(key, { expression: simpleExpression(prop.exp)?.content ?? key });
     } else if (prop.name === 'model') {
       throw new VueCsfError(
         filename,
@@ -178,6 +187,9 @@ function readStory(node: ElementNode, filename: string): VueCsfStory {
   };
 
   const name = readString('name');
+  if (name !== undefined && !name.trim()) {
+    throw new VueCsfError(filename, 'the `name` of a <Story> cannot be blank');
+  }
   const exportName = readString('exportName') ?? (name ? storyNameToExportName(name) : undefined);
   if (!exportName) {
     throw new VueCsfError(filename, 'every <Story> needs a `name` or an `export-name`');

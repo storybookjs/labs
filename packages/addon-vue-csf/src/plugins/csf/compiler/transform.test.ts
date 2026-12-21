@@ -10,6 +10,7 @@ import {
   key,
   moved,
   proxy,
+  root,
   runtime,
   simple,
   source,
@@ -48,7 +49,7 @@ export default /*#__PURE__*/ _export_sfc(_sfc_main, [["render", _sfc_render]]);
 const splitOutput = `import _sfc_main from "${filename}?vue&type=script&setup=true&lang.ts";\nexport * from "${filename}?vue&type=script&setup=true&lang.ts";\nexport default _sfc_main;\n`;
 
 function transform(code: string, sfc = source) {
-  return transformVueCsf({ code, filename, analysis: analyzeVueCsf(sfc, filename) }).code;
+  return transformVueCsf({ code, filename, root, analysis: analyzeVueCsf(sfc, filename) }).code;
 }
 
 describe('transformVueCsf', () => {
@@ -66,11 +67,12 @@ describe('transformVueCsf', () => {
     expect(appendix).toMatchInlineSnapshot(`
       "const __vueCsf_info = {"filename":"Button.stories.vue","hasTemplate":true,"stories":[{"exportName":"Primary","name":"Primary","slots":[]},{"exportName":"WithIcon","name":"With icon","slots":["default","badge"]},{"exportName":"Counter","name":"Counter","slots":["template"]},{"exportName":"Guidelines","asChild":true,"slots":["default"]},{"exportName":"PrimaryDisabled","name":"Primary disabled","extend":"Primary","slots":[]}]};
       const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
-      export const Primary = __vueCsf_meta.story({ ...__vueCsf_stories["Primary"], name: "Primary", tags: ["a","b"] });
-      export const WithIcon = __vueCsf_meta.story({ ...__vueCsf_stories["WithIcon"], name: "With icon", tags: [] });
-      export const Counter = __vueCsf_meta.story({ ...__vueCsf_stories["Counter"], name: "Counter", tags: [] });
-      export const Guidelines = __vueCsf_meta.story({ ...__vueCsf_stories["Guidelines"], name: "Guidelines", tags: [] });
-      export const PrimaryDisabled = Primary.extend({ ...__vueCsf_stories["PrimaryDisabled"], name: "Primary disabled", tags: [] });
+      const __vueCsf_story0 = __vueCsf_meta.story({ ...__vueCsf_stories["Primary"], name: "Primary", tags: ["a","b"] });
+      const __vueCsf_story1 = __vueCsf_meta.story({ ...__vueCsf_stories["WithIcon"], name: "With icon", tags: [] });
+      const __vueCsf_story2 = __vueCsf_meta.story({ ...__vueCsf_stories["Counter"], name: "Counter", tags: [] });
+      const __vueCsf_story3 = __vueCsf_meta.story({ ...__vueCsf_stories["Guidelines"], name: "Guidelines", tags: [] });
+      const __vueCsf_story4 = __vueCsf_story0.extend({ ...__vueCsf_stories["PrimaryDisabled"], name: "Primary disabled", tags: [] });
+      export { __vueCsf_story0 as Primary, __vueCsf_story1 as WithIcon, __vueCsf_story2 as Counter, __vueCsf_story3 as Guidelines, __vueCsf_story4 as PrimaryDisabled };
       export const __namedExportsOrder = ["Primary","WithIcon","Counter","Guidelines","PrimaryDisabled"];
       "
     `);
@@ -121,7 +123,7 @@ describe('transformVueCsf', () => {
     expect(result.code).toContain('const __vueCsf_meta = __vueCsf_preview.meta({');
     expect(result.code).not.toContain('metaInput');
     expect(result.code).toContain(
-      '_test("Primary disabled", _testStory({ exportName: "PrimaryDisabled", story: PrimaryDisabled, meta: __vueCsf_meta, skipTags: [], storyId: "atoms-button--primary-disabled"'
+      '_test("Primary disabled", _testStory({ exportName: "PrimaryDisabled", story: __vueCsf_story4, meta: __vueCsf_meta, skipTags: [], storyId: "atoms-button--primary-disabled"'
     );
   });
 
@@ -159,16 +161,6 @@ describe('transformVueCsf', () => {
     expect(dev).not.toContain('__VUE_HMR_RUNTIME__.reload');
   });
 
-  it('rejects an export name the compiled module already declares', () => {
-    const sfc = simple(
-      'const { Story } = preview.meta({ component: Button });',
-      '<Story export-name="_sfc_main" />'
-    );
-    expect(() => transform(devOutput, sfc)).toThrow(
-      /export name "_sfc_main": the code Vue compiles from the file already declares `_sfc_main`/
-    );
-  });
-
   it('gets the meta from the runtime when plugin-vue compiled the script into its own module', () => {
     const out = transform(splitOutput);
     expect(out).not.toMatch(/export \*/);
@@ -180,7 +172,7 @@ describe('transformVueCsf', () => {
     );
     expect(out).toContain(`const __vueCsf_meta = __vueCsf_metaOf(${key}, "Button.stories.vue");`);
     expect(out).toContain('const __vueCsf_component = _sfc_main;');
-    expect(out).toContain('export const Primary = __vueCsf_meta.story(');
+    expect(out).toContain('const __vueCsf_story0 = __vueCsf_meta.story(');
     // The script module, compiled from the moved file, holds the meta call at module level.
     const { descriptor } = parse(moved(source).code, { filename });
     const script = compileScript(descriptor, { id: 'abc', inlineTemplate: true }).content;

@@ -49,6 +49,7 @@ export function metaPlugin(context: VueCsfPluginContext): UnpluginOptions {
         return moveVueCsfMeta({
           code,
           filename: id,
+          root: context.root,
           analysis,
           previewProxyId: previewProxyId(resolved, analysis.meta.previewImported),
         });
