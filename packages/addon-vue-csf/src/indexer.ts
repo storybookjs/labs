@@ -5,10 +5,11 @@ import type { IndexInput, Indexer } from 'storybook/internal/types';
 
 import { analyzeVueCsf } from './compiler-shared/analyze/index.ts';
 import { storyTags } from './compiler-shared/analyze/stories.ts';
+import { STORIES_FILE } from './shared/stories-file.ts';
 
 export function createVueCsfIndexer(): Indexer {
   return {
-    test: /\.stories\.vue$/,
+    test: STORIES_FILE,
     createIndex: async (fileName, { makeTitle }) => {
       const source = await readFile(fileName, 'utf8');
       return indexVueCsf(source, fileName, makeTitle);

@@ -1,0 +1,49 @@
+{
+  "apiDescription": "## Props
+
+```
+export type StatementLabelProps = {
+  text?: string;
+  count?: number;
+}
+```",
+  "argTypes": {
+    "count": {
+      "description": "",
+      "name": "count",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "number",
+        },
+      },
+      "type": {
+        "name": "number",
+        "required": false,
+      },
+    },
+    "text": {
+      "description": "",
+      "name": "text",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": false,
+      },
+    },
+  },
+  "description": "The CSF text only has the constants of the plain script.",
+  "id": "plain-script-statements",
+  "jsDocTags": {},
+  "name": "StatementLabel",
+  "path": "./plain-script-statements/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

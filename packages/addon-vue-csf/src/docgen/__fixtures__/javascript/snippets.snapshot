@@ -1,0 +1,8 @@
+<!-- Constant -->
+<script lang="ts" setup>
+import JsLabel from './JsLabel.vue';
+</script>
+
+<template>
+  <JsLabel text="Text" />
+</template>

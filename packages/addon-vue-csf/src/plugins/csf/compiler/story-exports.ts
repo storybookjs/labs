@@ -4,7 +4,7 @@ import { storyNameFromExport } from 'storybook/internal/csf';
 import type { VueCsfAnalysis } from '../../../compiler-shared/analyze/index.ts';
 import { resolveStories } from '../../../compiler-shared/analyze/resolve.ts';
 import { orderByParents } from '../../../compiler-shared/analyze/stories.ts';
-import { ID, metaKey } from '../../shared/generated-code.ts';
+import { ID, metaKey, RUNTIME_ID } from '../../shared/generated-code.ts';
 
 export interface StoryExportsOptions {
   /** Path of the stories file. */
@@ -17,10 +17,10 @@ export interface StoryExportsOptions {
   metaIsHere: boolean;
 }
 
-export function runtimeImport(runtimeId: string, metaIsHere: boolean): string {
+export function runtimeImport(metaIsHere: boolean): string {
   const names = [`readStories as ${ID.readStories}`];
   if (!metaIsHere) names.push(`metaOf as ${ID.metaOf}`);
-  return `import { ${names.join(', ')} } from ${JSON.stringify(runtimeId)};\n`;
+  return `import { ${names.join(', ')} } from ${JSON.stringify(RUNTIME_ID)};\n`;
 }
 
 /**

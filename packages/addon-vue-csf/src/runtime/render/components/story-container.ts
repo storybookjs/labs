@@ -35,7 +35,6 @@ export const StoryContainer: Component = defineComponent({
   name: 'VueCsfStoryContainer',
   props: {
     component: { type: [Object, Function] as PropType<Component>, required: true },
-    exportName: { type: String, required: true },
     contentExportName: { type: String, required: true },
     playExportName: String,
     render: { type: String as PropType<RenderKind>, required: true },

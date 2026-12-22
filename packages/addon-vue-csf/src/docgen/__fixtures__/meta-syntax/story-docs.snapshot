@@ -1,0 +1,20 @@
+{
+  "id": "meta-syntax",
+  "name": "SyntaxCard",
+  "path": "./meta-syntax/input.stories.vue",
+  "stories": {
+    "fixtures-meta-syntax--default": {
+      "description": undefined,
+      "id": "fixtures-meta-syntax--default",
+      "name": "Default",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import SyntaxCard from './SyntaxCard.vue';
+</script>
+
+<template>
+  <SyntaxCard⟦props * except=[] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+  },
+}

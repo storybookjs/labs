@@ -1,0 +1,20 @@
+<!-- Constant -->
+<script lang="ts" setup>
+import StatementLabel from './StatementLabel.vue';
+</script>
+
+<template>
+  <StatementLabel text="Text" />
+</template>
+
+<!-- Variable -->
+<!-- no snippet -->
+
+<!-- Declared -->
+<script lang="ts" setup>
+import StatementLabel from './StatementLabel.vue';
+</script>
+
+<template>
+  <StatementLabel />
+</template>

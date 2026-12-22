@@ -1,0 +1,58 @@
+{
+  "apiDescription": "## Props
+
+```
+export type KnownCardProps = {
+  x?: unknown;
+}
+```
+
+## Slots
+
+Each slot is typed with the props it passes to its content.
+
+```
+export type KnownCardSlots = {
+  default: {};
+}
+```",
+  "argTypes": {
+    "default": {
+      "description": "",
+      "name": "default",
+      "table": {
+        "category": "slots",
+        "type": {
+          "summary": "{}",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "{}",
+      },
+    },
+    "x": {
+      "description": "",
+      "name": "x",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "unknown",
+        },
+      },
+      "type": {
+        "name": "other",
+        "required": false,
+        "value": "unknown",
+      },
+    },
+  },
+  "description": "A card, in stories that use components the file does not import.",
+  "id": "unknown-components",
+  "jsDocTags": {},
+  "name": "KnownCard",
+  "path": "./unknown-components/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

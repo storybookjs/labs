@@ -60,7 +60,7 @@ const storyDocs = async (entry: IndexEntry) => {
 };
 
 const titleOf = (fixture: string) =>
-  /title: '([^']+)'/.exec(readFileSync(join(FIXTURES, fixture, STORIES_FILE), 'utf8'))![1]!;
+  /title: ['`]([^'`]+)['`]/.exec(readFileSync(join(FIXTURES, fixture, STORIES_FILE), 'utf8'))![1]!;
 const entryOf = (fixture: string): IndexEntry =>
   ({
     type: 'story',

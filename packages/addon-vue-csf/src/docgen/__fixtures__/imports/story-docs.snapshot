@@ -1,0 +1,48 @@
+{
+  "id": "imports",
+  "name": "ImportedLabel",
+  "path": "./imports/input.stories.vue",
+  "stories": {
+    "fixtures-imports--quoted-path": {
+      "description": "A path with a quote is written in double quotes.",
+      "id": "fixtures-imports--quoted-path",
+      "name": "Quoted path",
+      "summary": undefined,
+    },
+    "fixtures-imports--size": {
+      "description": "Has the name of an imported type, which is not copied.",
+      "id": "fixtures-imports--size",
+      "name": "Size",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ImportedLabel from './ImportedLabel.vue';
+</script>
+
+<template>
+  <ImportedLabel⟦attr text ~" "⟫ text="small"⟧⟦props * except=["text","default"] separator=" " ~" "⟫⟧⟦slots * slots=["default"] indent="    " tag="ImportedLabel" closing=" />"⟫ />⟧
+</template>",
+    },
+    "fixtures-imports--value": {
+      "description": "The snippet only has the import its template uses.",
+      "id": "fixtures-imports--value",
+      "name": "Value",
+      "summary": undefined,
+    },
+    "fixtures-imports--value-in-a-slot": {
+      "description": "An import used in a slot.",
+      "id": "fixtures-imports--value-in-a-slot",
+      "name": "Value in a slot",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ImportedLabel from './ImportedLabel.vue';
+import { sizes as allSizes } from './labels.ts';
+</script>
+
+<template>
+  <ImportedLabel⟦props * except=["default"] separator=" " ~" "⟫⟧>
+    <i>{{ allSizes.join() }}</i>
+  </ImportedLabel>
+</template>",
+    },
+  },
+}

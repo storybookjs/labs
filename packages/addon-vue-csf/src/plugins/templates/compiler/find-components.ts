@@ -14,17 +14,10 @@ import {
 } from '@vue/compiler-dom';
 import { walk } from 'vue/compiler-sfc';
 
+import { propertyKey } from '../../../compiler-shared/analyze/static-values.ts';
 import { ID } from '../../shared/generated-code.ts';
 
-type Member = ObjectExpression['properties'][number];
-
-export function keyOf(member: Member): string | undefined {
-  if (member.type === 'SpreadElement' || member.computed) return undefined;
-  if (member.key.type === 'Identifier') return member.key.name;
-  return member.key.type === 'StringLiteral' ? member.key.value : undefined;
-}
-
-export function unwrap(node: Node | null | undefined): Node | undefined {
+function unwrap(node: Node | null | undefined): Node | undefined {
   return node ? (unwrapTSNode(node) as Node) : undefined;
 }
 
@@ -90,15 +83,12 @@ interface Scope {
   names: Map<string, Node | undefined>;
 }
 
-type Positioned = Node & { start: number; end: number };
-
 /** Collects the scopes of the module, to resolve an identifier to the value it is declared with. */
 function collectScopes(program: Program): Scope[] {
   const scopes: Scope[] = [];
   const scopeOf = (node: Node) => {
-    const { start, end } = node as Positioned;
     const names = new Map<string, Node | undefined>();
-    scopes.push({ start, end, names });
+    scopes.push({ start: node.start!, end: node.end!, names });
     return names;
   };
   const declareAll = (names: Map<string, Node | undefined>, pattern: Node | null | undefined) => {
@@ -191,9 +181,7 @@ export function csfComponents(program: Program): ObjectExpression[] {
     }
   }
 
-  /**
-   * Returns the values an expression can evaluate to, following identifiers, `$setup.name`, `object.key`, `Template.bind({})`, `_unref()`, and both sides of `?:`, `||` and `??`.
-   */
+  // Returns the values an expression can evaluate to, following identifiers, `$setup.name`, `object.key`, `Template.bind({})`, `_unref()`, and both sides of `?:`, `||` and `??`.
   function resolve(node: Node | null | undefined, path = new Set<Node>()): Node[] {
     const value = unwrap(node);
     if (!value || path.has(value)) return [];
@@ -207,7 +195,7 @@ export function csfComponents(program: Program): ObjectExpression[] {
 
   function valuesOf(value: Node, path: Set<Node>): Node[] {
     if (value.type === 'Identifier') {
-      const declared = declarationOf(value.name, (value as Positioned).start)?.value;
+      const declared = declarationOf(value.name, value.start!)?.value;
       if (declared || value.name !== SETUP_BINDINGS) return resolve(declared, path);
       return resolve(declarationOf(SETUP_RETURNED)?.value, path);
     }
@@ -221,7 +209,7 @@ export function csfComponents(program: Program): ObjectExpression[] {
     if (member) {
       return resolve(member.object, path).flatMap((object) => {
         if (object.type !== 'ObjectExpression') return [];
-        const property = object.properties.findLast((entry) => keyOf(entry) === member.name);
+        const property = object.properties.findLast((entry) => propertyKey(entry) === member.name);
         if (property?.type === 'ObjectMethod') return [property];
         return property?.type === 'ObjectProperty' ? resolve(property.value, path) : [];
       });
@@ -271,7 +259,7 @@ export function csfComponents(program: Program): ObjectExpression[] {
           annotations(member.argument, keys, visited);
           continue;
         }
-        const key = keyOf(member);
+        const key = propertyKey(member);
         if (!key || !keys.includes(key)) continue;
         if (member.type === 'ObjectMethod') {
           if (key === 'render') functions.add(member);
@@ -290,12 +278,12 @@ export function csfComponents(program: Program): ObjectExpression[] {
       if (init?.type !== 'CallExpression' || init.callee.type !== 'Identifier') return;
       if (init.callee.name !== ID.storyComponents) return;
       for (const property of node.id.properties) {
-        if (property.type !== 'ObjectProperty' || keyOf(property) !== 'Story') continue;
+        if (property.type !== 'ObjectProperty' || propertyKey(property) !== 'Story') continue;
         if (property.value.type === 'Identifier') storyComponents.add(property.value.name);
       }
     },
   });
-  /** Whether a vnode's type is a `<Story>`: `Story`, `_unref(Story)` or `$setup["Story"]`. */
+  // Whether a vnode's type is a `<Story>`: `Story`, `_unref(Story)` or `$setup["Story"]`.
   const isStoryComponent = (node: Node | undefined): boolean => {
     const value = unwrap(node);
     if (value?.type === 'Identifier') return storyComponents.has(value.name);

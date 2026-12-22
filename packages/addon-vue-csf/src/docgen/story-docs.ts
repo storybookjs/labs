@@ -1,4 +1,4 @@
-import { getComponentIdFromEntry, getStoryImportPathFromEntry } from 'storybook/internal/common';
+import { getStoryImportPathFromEntry } from 'storybook/internal/common';
 import { storyNameFromExport, toId } from 'storybook/internal/csf';
 import { type SnippetTemplate, stripHoles } from 'storybook/internal/docs-tools';
 import { logger } from 'storybook/internal/node-logger';
@@ -9,11 +9,12 @@ import type {
   StoryDocsProvider,
 } from 'storybook/internal/types';
 
+import { escapeRegExp } from '../shared/escape-regexp.ts';
 import { packageFile } from '../shared/package-files.ts';
+import { STORIES_FILE } from '../shared/stories-file.ts';
 import { type CsfCacheFile, writeCsfCacheFile } from './cache/index.ts';
-import { csfCacheError } from './cache/restore.ts';
-import { VUE_CSF_STORY_FILE_TEST, withStoryFile } from './entry.ts';
-import { escapeRegExp, unescapeComment } from './compiler/text.ts';
+import { unescapeComment } from './compiler/text.ts';
+import { failedPayload, withStoryFile } from './entry.ts';
 
 /** Story info passed to a {@link SnippetHook}. */
 export interface SnippetContext {
@@ -47,21 +48,14 @@ export function createVueCsfStoryDocsProvider(hook?: SnippetHook) {
     }
     const extract: StoryDocsProvider['extract'] = async (input) => {
       const importPath = getStoryImportPathFromEntry(input.entry);
-      if (!importPath || !VUE_CSF_STORY_FILE_TEST.test(importPath)) {
+      if (!importPath || !STORIES_FILE.test(importPath)) {
         return nextStoryDocs.extract(input);
       }
       let cache: CsfCacheFile;
       try {
         cache = await writeCsfCacheFile(importPath);
       } catch (error) {
-        // Report the failure on the stories file, the same way the docgen worker does.
-        return {
-          id: getComponentIdFromEntry(input.entry),
-          name: input.entry.title.split('/').at(-1)!,
-          path: importPath,
-          stories: {},
-          error: csfCacheError(importPath, error),
-        };
+        return { ...failedPayload(input.entry, importPath, error), stories: {} };
       }
       const payload = await nextStoryDocs.extract({
         entry: withStoryFile(input.entry, cache.cacheImportPath),
@@ -88,9 +82,9 @@ export function finishStoryDocs(
   );
   const componentName = payload.name;
   const componentWord = new RegExp(`\\b${escapeRegExp(componentName)}\\b`);
-  /** Stories whose template the hooked snippet cannot be mapped onto. */
+  // Stories whose template the hooked snippet cannot be mapped onto.
   const unfollowed: string[] = [];
-  /** Stories whose template the hook threw on, with the error. */
+  // Stories whose template the hook threw on, with the error.
   const failed: string[] = [];
   const stories = Object.fromEntries(
     Object.entries(payload.stories).map(([id, doc]) => {

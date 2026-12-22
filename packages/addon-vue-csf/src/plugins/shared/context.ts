@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 
 import { analyzeVueCsf, type VueCsfAnalysis } from '../../compiler-shared/analyze/index.ts';
+import { STORIES_FILE } from '../../shared/stories-file.ts';
 
 /** Options of the build-time compilation of `template` strings. */
 export interface VueCsfTemplateCompilationOptions {
@@ -54,7 +55,7 @@ export function parseModuleId(id: string): { file: string; query?: string } {
 }
 
 export function createPluginContext(options: VueCsfPluginOptions = {}): VueCsfPluginContext {
-  const { source, flags } = options.include ?? /\.stories\.vue$/;
+  const { source, flags } = options.include ?? STORIES_FILE;
   // Without `g` and `y`, which make `test` depend on the previous call.
   const include = new RegExp(source, flags.replace(/[gy]/g, ''));
 

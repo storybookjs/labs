@@ -10,14 +10,16 @@ export function quoteAttribute(value: string): string {
 
 const indentOf = (line: string) => line.match(/^[ \t]*/)![0].length;
 
+/** Smallest indentation of the lines that are not blank. */
+function commonIndent(lines: string[]): number {
+  const indents = lines.filter((line) => line.trim()).map(indentOf);
+  return indents.length ? Math.min(...indents) : 0;
+}
+
 /** Turns an HTML comment into a description, removing leading `*` and common indentation. */
 export function commentText(text: string): string {
   const lines = text.split('\n').map((line) => line.replace(/^\s*\*(?: |$)/, ''));
-  const indents = lines
-    .slice(1)
-    .filter((line) => line.trim())
-    .map(indentOf);
-  const common = indents.length ? Math.min(...indents) : 0;
+  const common = commonIndent(lines.slice(1));
   return lines
     .map((line, index) => (index === 0 ? line : line.slice(common)))
     .join('\n')
@@ -32,8 +34,7 @@ export function sliceBlock(source: string, start: number, end: number): string {
   const leading = source.slice(lineStart, start);
   const text = (/^\s*$/.test(leading) ? leading : '') + source.slice(start, end);
   const lines = text.split('\n');
-  const indents = lines.filter((line) => line.trim()).map(indentOf);
-  const common = indents.length ? Math.min(...indents) : 0;
+  const common = commonIndent(lines);
   return lines
     .map((line) => line.slice(Math.min(common, indentOf(line))))
     .join('\n')
@@ -57,8 +58,4 @@ export function escapeComment(text: string): string {
 /** Reverts {@link escapeComment}. */
 export function unescapeComment(text: string): string {
   return text.replace(/\*(\\*)\\\//g, '*$1/');
-}
-
-export function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

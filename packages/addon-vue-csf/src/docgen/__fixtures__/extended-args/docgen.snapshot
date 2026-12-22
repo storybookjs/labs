@@ -1,0 +1,89 @@
+{
+  "apiDescription": "## Props
+
+```
+export type ExtendedCardProps = {
+  heading?: string;
+  size?: string;
+  wide?: boolean;
+}
+```
+
+## Slots
+
+Each slot is typed with the props it passes to its content.
+
+```
+export type ExtendedCardSlots = {
+  default: {};
+}
+```",
+  "argTypes": {
+    "default": {
+      "description": "",
+      "name": "default",
+      "table": {
+        "category": "slots",
+        "type": {
+          "summary": "{}",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "{}",
+      },
+    },
+    "heading": {
+      "description": "",
+      "name": "heading",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": false,
+      },
+    },
+    "size": {
+      "description": "",
+      "name": "size",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": false,
+      },
+    },
+    "wide": {
+      "description": "",
+      "name": "wide",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "boolean",
+        },
+      },
+      "type": {
+        "name": "boolean",
+        "required": false,
+      },
+    },
+  },
+  "description": "A card, in stories that extend each other.",
+  "id": "extended-args",
+  "jsDocTags": {},
+  "name": "ExtendedCard",
+  "path": "./extended-args/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

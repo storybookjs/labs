@@ -1,0 +1,33 @@
+import NamedButton from './NamedButton.vue';
+
+/** `Story` and `Template` under other names, and tags in kebab-case. */
+export default {
+  title: "Fixtures/Local names",
+  component: NamedButton,
+};
+
+/** Rendered by the template of the file. */
+export const Renamed = {
+  name: "Renamed",
+  args: { label: 'Button' },
+  render: (args) => ({
+    components: { NamedButton },
+    setup() {
+      return { args };
+    },
+    template: "<named-button v-bind=\"args\" />",
+  }),
+};
+
+/** A story without a name is named after its export. */
+export const KebabCase = {
+  name: "Kebab Case",
+  args: {  },
+  render: (args) => ({
+    components: { NamedButton },
+    setup() {
+      return { args };
+    },
+    template: "<p>Use one <named-button label=\"primary\" /> per view.</p>",
+  }),
+};

@@ -1,0 +1,38 @@
+<!-- Value -->
+<script lang="ts" setup>
+import { label } from './labels.ts';
+</script>
+
+<template>
+  <b>{{ label }}</b>
+</template>
+
+<!-- Quoted path -->
+<script lang="ts" setup>
+import QuotedLabel from "./it's/QuotedLabel.vue";
+</script>
+
+<template>
+  <QuotedLabel text="Name" />
+</template>
+
+<!-- Value in a slot -->
+<script lang="ts" setup>
+import ImportedLabel from './ImportedLabel.vue';
+import { sizes as allSizes } from './labels.ts';
+</script>
+
+<template>
+  <ImportedLabel>
+    <i>{{ allSizes.join() }}</i>
+  </ImportedLabel>
+</template>
+
+<!-- Size -->
+<script lang="ts" setup>
+import ImportedLabel from './ImportedLabel.vue';
+</script>
+
+<template>
+  <ImportedLabel text="small" />
+</template>

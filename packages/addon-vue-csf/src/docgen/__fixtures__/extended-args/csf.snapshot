@@ -1,0 +1,86 @@
+import ExtendedCard from './ExtendedCard.vue';
+
+/** A card, in stories that extend each other. */
+export default {
+  title: "Fixtures/Extended args",
+  component: ExtendedCard,
+  args: { heading: 'Meta' },
+};
+
+/** Overrides the arg of the meta. */
+export const Parent = {
+  name: "Parent",
+  args: { heading: 'Parent', size: 'small', "default": undefined },
+  render: (args) => ({
+    components: { ExtendedCard },
+    setup() {
+      return { args };
+    },
+    template: "<ExtendedCard v-bind=\"args\">\n  <b>Parent content</b>\n</ExtendedCard>",
+  }),
+};
+
+/** Its args win over the ones it extends, and it takes their content. */
+export const Child = {
+  name: "Child",
+  args: { heading: 'Parent', size: 'large', "default": undefined },
+  render: (args) => ({
+    components: { ExtendedCard },
+    setup() {
+      return { args };
+    },
+    template: "<ExtendedCard v-bind=\"args\">\n  <b>Parent content</b>\n</ExtendedCard>",
+  }),
+};
+
+/** A spread stays in its place, after the args it can override. */
+export const Spread = {
+  name: "Spread",
+  args: { heading: 'Parent', size: 'large', ...more, "default": undefined },
+  render: (args) => ({
+    components: { ExtendedCard },
+    setup() {
+      return { args };
+    },
+    template: "<ExtendedCard v-bind=\"args\">\n  <b>Parent content</b>\n</ExtendedCard>",
+  }),
+};
+
+/** An arg set after an inherited spread moves after it, to win over it. */
+export const OverASpread = {
+  name: "Over a spread",
+  args: { heading: 'Parent', ...more, size: 'tiny', "default": undefined },
+  render: (args) => ({
+    components: { ExtendedCard },
+    setup() {
+      return { args };
+    },
+    template: "<ExtendedCard v-bind=\"args\">\n  <b>Parent content</b>\n</ExtendedCard>",
+  }),
+};
+
+/** Args that are not an object literal are spread. */
+export const Variable = {
+  name: "Variable",
+  args: { heading: 'Parent', size: 'large', ...(more), "default": undefined },
+  render: (args) => ({
+    components: { ExtendedCard },
+    setup() {
+      return { args };
+    },
+    template: "<ExtendedCard v-bind=\"args\">\n  <b>Parent content</b>\n</ExtendedCard>",
+  }),
+};
+
+/** The object literal is read through its TypeScript type. */
+export const Typed = {
+  name: "Typed",
+  args: { heading: 'Parent', size: 'medium', "default": undefined },
+  render: (args) => ({
+    components: { ExtendedCard },
+    setup() {
+      return { args };
+    },
+    template: "<ExtendedCard v-bind=\"args\">\n  <b>Parent content</b>\n</ExtendedCard>",
+  }),
+};

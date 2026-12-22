@@ -1,0 +1,33 @@
+{
+  "apiDescription": "## Props
+
+```
+export type DescribedNoteProps = {
+  text?: string;
+}
+```",
+  "argTypes": {
+    "text": {
+      "description": "",
+      "name": "text",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": false,
+      },
+    },
+  },
+  "description": undefined,
+  "id": "descriptions",
+  "jsDocTags": {},
+  "name": "DescribedNote",
+  "path": "./descriptions/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

@@ -1,0 +1,65 @@
+<!-- Slot prop -->
+<script lang="ts" setup>
+import ScopedList from './ScopedList.vue';
+</script>
+
+<template>
+  <ScopedList v-slot="{ value }">{{ value }}</ScopedList>
+</template>
+
+<!-- Slot prop on its element -->
+<script lang="ts" setup>
+import ScopedList from './ScopedList.vue';
+</script>
+
+<template>
+  <ScopedList v-slot="{ value }" :x="value">{{ value }}</ScopedList>
+</template>
+
+<!-- Loop alias -->
+<template>
+  <p v-for="(value, index) in [1, 2]" :key="index">{{ value }}</p>
+</template>
+
+<!-- Loop source -->
+<template>
+  <p v-for="item in items" :key="item">{{ item }}</p>
+</template>
+
+<!-- Loop with a slot -->
+<script lang="ts" setup>
+import ScopedList from './ScopedList.vue';
+</script>
+
+<template>
+  <ScopedList v-for="item in [1]" :key="item" v-slot="{ x = item }">{{ x }}</ScopedList>
+</template>
+
+<!-- Default in a loop -->
+<template>
+  <p v-for="({ a = fallback }, i) of [{}]" :key="i">{{ a }}</p>
+</template>
+
+<!-- Dynamic slot name -->
+<script lang="ts" setup>
+import ScopedList from './ScopedList.vue';
+</script>
+
+<template>
+  <ScopedList>
+    <template #[slotName]="{ x }">{{ x }}</template>
+  </ScopedList>
+</template>
+
+<!-- Slot of the story -->
+<script lang="ts" setup>
+import ScopedList from './ScopedList.vue';
+</script>
+
+<template>
+  <ScopedList>
+    <template #default="{ n = fallback }">
+      {{ n }}
+    </template>
+  </ScopedList>
+</template>

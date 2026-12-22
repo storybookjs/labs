@@ -1,0 +1,34 @@
+{
+  "id": "meta-id",
+  "name": "IdBadge",
+  "path": "./meta-id/input.stories.vue",
+  "stories": {
+    "fixed-id--first": {
+      "description": "The id of a story comes from its export name, not from its name.",
+      "id": "fixed-id--first",
+      "name": "One",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import IdBadge from './IdBadge.vue';
+</script>
+
+<template>
+  <IdBadge text="1" />
+</template>",
+    },
+    "fixed-id--second": {
+      "description": "Its warning is found by that id.",
+      "id": "fixed-id--second",
+      "name": "Two",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import IdBadge from './IdBadge.vue';
+</script>
+
+<template>
+  <IdBadge :text="text" />
+</template>",
+      "warning": "The snippet uses `text` from the stories file, which it does not declare.",
+    },
+  },
+}

@@ -1,4 +1,4 @@
-import { type Component, h } from 'vue';
+import { camelize, type Component, h } from 'vue';
 
 import { VueCsfExtractionError } from '../errors.ts';
 import { StoryContainer } from '../render/components/story-container.ts';
@@ -63,7 +63,6 @@ export function storyAnnotations(
     annotations.render = (args: Record<string, unknown>, context: StoryContextLike) => () =>
       h(StoryContainer, {
         component,
-        exportName: story.exportName,
         contentExportName: story.content,
         playExportName: playStory,
         render: story.render,
@@ -89,12 +88,7 @@ export function storyAnnotations(
 }
 
 function camelizeKeys(record: Annotations): Annotations {
-  return Object.fromEntries(
-    Object.entries(record).map(([key, value]) => [
-      key.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()),
-      value,
-    ])
-  );
+  return Object.fromEntries(Object.entries(record).map(([key, value]) => [camelize(key), value]));
 }
 
 /** Merges arg types field by field: the last source to set a field wins. */

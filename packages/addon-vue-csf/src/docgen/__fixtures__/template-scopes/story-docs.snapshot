@@ -1,0 +1,101 @@
+{
+  "id": "template-scopes",
+  "name": "ScopedList",
+  "path": "./template-scopes/input.stories.vue",
+  "stories": {
+    "fixtures-template-scopes--default-in-a-loop": {
+      "description": "A warning for `fallback`, a default in the alias of the loop.",
+      "id": "fixtures-template-scopes--default-in-a-loop",
+      "name": "Default in a loop",
+      "summary": undefined,
+      "template": "<template>
+  <p v-for="({ a = fallback }, i) of [{}]" :key="i">{{ a }}</p>
+</template>",
+      "warning": "The snippet uses `fallback` from the stories file, which it does not declare.",
+    },
+    "fixtures-template-scopes--dynamic-slot-name": {
+      "description": "A warning for `slotName`.",
+      "id": "fixtures-template-scopes--dynamic-slot-name",
+      "name": "Dynamic slot name",
+      "summary": undefined,
+      "warning": "The snippet uses `slotName` from the stories file, which it does not declare.",
+    },
+    "fixtures-template-scopes--loop-alias": {
+      "description": "No warning: `value` is the alias of the loop.",
+      "id": "fixtures-template-scopes--loop-alias",
+      "name": "Loop alias",
+      "summary": undefined,
+      "template": "<template>
+  <p v-for="(value, index) in [1, 2]" :key="index">{{ value }}</p>
+</template>",
+    },
+    "fixtures-template-scopes--loop-source": {
+      "description": "A warning for `items`, the source of the loop.",
+      "id": "fixtures-template-scopes--loop-source",
+      "name": "Loop source",
+      "summary": undefined,
+      "template": "<template>
+  <p v-for="item in items" :key="item">{{ item }}</p>
+</template>",
+      "warning": "The snippet uses `items` from the stories file, which it does not declare.",
+    },
+    "fixtures-template-scopes--loop-with-a-slot": {
+      "description": "No warning: the alias of the loop is in scope in the slot props.",
+      "id": "fixtures-template-scopes--loop-with-a-slot",
+      "name": "Loop with a slot",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ScopedList from './ScopedList.vue';
+</script>
+
+<template>
+  <ScopedList v-for="item in [1]" :key="item" v-slot="{ x = item }">{{ x }}</ScopedList>
+</template>",
+    },
+    "fixtures-template-scopes--slot-of-the-story": {
+      "description": "A warning for `fallback`, not for `n`, the slot prop of the story.",
+      "id": "fixtures-template-scopes--slot-of-the-story",
+      "name": "Slot of the story",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ScopedList from './ScopedList.vue';
+</script>
+
+<template>
+  <ScopedList⟦props * except=["default","footer"] separator=" " ~" "⟫⟧>
+    <template #default="{ n = fallback }">
+      {{ n }}
+    </template>
+  </ScopedList>
+</template>",
+      "warning": "The snippet uses `fallback` from the stories file, which it does not declare.",
+    },
+    "fixtures-template-scopes--slot-prop": {
+      "description": "No warning: `value` is the slot prop.",
+      "id": "fixtures-template-scopes--slot-prop",
+      "name": "Slot prop",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ScopedList from './ScopedList.vue';
+</script>
+
+<template>
+  <ScopedList v-slot="{ value }">{{ value }}</ScopedList>
+</template>",
+    },
+    "fixtures-template-scopes--slot-prop-on-its-element": {
+      "description": "A warning for `value`: slot props are not in scope on the element itself.",
+      "id": "fixtures-template-scopes--slot-prop-on-its-element",
+      "name": "Slot prop on its element",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ScopedList from './ScopedList.vue';
+</script>
+
+<template>
+  <ScopedList v-slot="{ value }" :x="value">{{ value }}</ScopedList>
+</template>",
+      "warning": "The snippet uses `value` from the stories file, which it does not declare.",
+    },
+  },
+}

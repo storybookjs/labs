@@ -1,0 +1,52 @@
+{
+  "id": "script-locals",
+  "name": "LocalPanel",
+  "path": "./script-locals/input.stories.vue",
+  "stories": {
+    "fixtures-script-locals--component": {
+      "description": undefined,
+      "id": "fixtures-script-locals--component",
+      "name": "Component",
+      "summary": undefined,
+      "template": "<template>
+  <LocalThing />
+</template>",
+      "warning": "The snippet uses `LocalThing` from the stories file, which it does not declare.",
+    },
+    "fixtures-script-locals--default-of-a-slot-prop": {
+      "description": undefined,
+      "id": "fixtures-script-locals--default-of-a-slot-prop",
+      "name": "Default of a slot prop",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import LocalPanel from './LocalPanel.vue';
+</script>
+
+<template>
+  <LocalPanel #default="{ x = fallback }">{{ x }}</LocalPanel>
+</template>",
+      "warning": "The snippet uses `fallback` from the stories file, which it does not declare.",
+    },
+    "fixtures-script-locals--dynamic-argument": {
+      "description": undefined,
+      "id": "fixtures-script-locals--dynamic-argument",
+      "name": "Dynamic argument",
+      "summary": undefined,
+      "warning": "The snippet uses `attribute` from the stories file, which it does not declare.",
+    },
+    "fixtures-script-locals--same-name-shorthand": {
+      "description": undefined,
+      "id": "fixtures-script-locals--same-name-shorthand",
+      "name": "Same-name shorthand",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import LocalPanel from './LocalPanel.vue';
+</script>
+
+<template>
+  <LocalPanel :heading />
+</template>",
+      "warning": "The snippet uses `heading` from the stories file, which it does not declare.",
+    },
+  },
+}

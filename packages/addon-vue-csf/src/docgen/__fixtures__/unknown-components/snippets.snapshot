@@ -1,0 +1,39 @@
+<!-- Built-in -->
+<script lang="ts" setup>
+import KnownCard from './KnownCard.vue';
+</script>
+
+<template>
+  <Transition>
+    <KeepAlive><component :is="KnownCard" /></KeepAlive>
+  </Transition>
+  <Teleport to="body">
+    <Suspense>
+      <KnownCard />
+    </Suspense>
+  </Teleport>
+  <transition-group /><TransitionGroup /><keep-alive />
+</template>
+
+<!-- Namespace -->
+<script lang="ts" setup>
+import * as Icons from './icons.ts';
+</script>
+
+<template>
+  <Icons.Thing />
+</template>
+
+<!-- One missing -->
+<template>
+  <MissingCard />
+</template>
+
+<!-- Two missing -->
+<template>
+  <MissingCard />
+  <OtherCard />
+</template>
+
+<!-- In a template -->
+<!-- no snippet -->

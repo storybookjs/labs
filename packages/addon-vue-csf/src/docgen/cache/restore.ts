@@ -3,8 +3,8 @@ import { existsSync } from 'node:fs';
 import { isAbsolute, normalize } from 'pathe';
 
 import { VueCsfError } from '../../compiler-shared/errors.ts';
+import { escapeRegExp } from '../../shared/escape-regexp.ts';
 import { toImportPath } from './paths.ts';
-import { escapeRegExp } from '../compiler/text.ts';
 
 /** Absolute POSIX, Windows drive or UNC path after a space, quote, `(`, `=` or `:`. */
 const ABSOLUTE_PATH = /(?<=^|[\s'"`(=:])(?:[A-Za-z]:[\\/]|\\\\|\/)[^\s'"`()<>]+/g;

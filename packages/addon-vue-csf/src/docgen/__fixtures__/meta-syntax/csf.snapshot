@@ -1,0 +1,13 @@
+import SyntaxCard from './SyntaxCard.vue';
+
+/** A meta with quoted and computed keys, a template literal title and a TypeScript wrapper. */
+export default {
+  title: "Fixtures/Meta syntax",
+  component: SyntaxCard,
+  tags: ['autodocs'],
+};
+
+export const Default = {
+  name: "Default",
+  args: {  },
+};

@@ -1,4 +1,8 @@
 import { fileURLToPath } from 'mlly';
+import type { Plugin } from 'vite';
+
+import { vueCsfUnplugin } from '../index.ts';
+import { CSF_PLUGIN_NAME, META_PLUGIN_NAME, MODULES_PLUGIN_NAME } from '../shared/names.ts';
 
 type Hook = (this: unknown, ...args: unknown[]) => unknown;
 
@@ -17,6 +21,22 @@ export const pluginContext: {
   resolve: async (source) =>
     source === '#.storybook/preview' ? { id: '/project/.storybook/preview.ts' } : null,
 };
+
+/** Returns the plugins of one `vueCsfPlugin()` call, as Vite sets them up for a project in `/project`. */
+export function vitePlugins(): { meta: Plugin; modules: Plugin; csf: Plugin } {
+  const plugins = [vueCsfUnplugin.vite(undefined)].flat() as Plugin[];
+  const named = (name: string) => plugins.find((plugin) => plugin.name === name)!;
+  const [meta, modules, csf] = [
+    named(META_PLUGIN_NAME),
+    named(MODULES_PLUGIN_NAME),
+    named(CSF_PLUGIN_NAME),
+  ];
+  handler(csf.configResolved).call(
+    {},
+    { root: '/project', plugins: [meta, modules, { name: 'vite:vue' }, csf] }
+  );
+  return { meta, modules, csf };
+}
 
 /** Returns the source of a stories file with one story named `name`. */
 export const storiesFile = (name: string): string =>

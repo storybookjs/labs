@@ -108,7 +108,7 @@ export function mergeLiveArgs(options: MergeLiveArgsOptions): { args: Args; send
   const isInitial = (key: string) =>
     !initialArgs || serialize(storeArgs[key]) === serialize(initialArgs[key]);
 
-  /** Returns which side's value to render for `key`, based on what changed since the last call. */
+  // Returns which side's value to render for `key`, based on what changed since the last call.
   const winnerOf = (key: string, live: ArgState['live'], store: string): ArgState['winner'] => {
     const last = state.get(key);
     if (!last) return isInitial(key) ? 'live' : 'store';

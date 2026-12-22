@@ -1,0 +1,20 @@
+{
+  "id": "javascript",
+  "name": "JsLabel",
+  "path": "./javascript/input.stories.vue",
+  "stories": {
+    "fixtures-javascript--constant": {
+      "description": "Reads a constant of the plain script.",
+      "id": "fixtures-javascript--constant",
+      "name": "Constant",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import JsLabel from './JsLabel.vue';
+</script>
+
+<template>
+  <JsLabel⟦attr text ~" "⟫ text="Text"⟧⟦props * except=["text"] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+  },
+}

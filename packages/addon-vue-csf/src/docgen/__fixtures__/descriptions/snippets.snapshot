@@ -1,0 +1,53 @@
+<!-- Starred -->
+<script lang="ts" setup>
+import DescribedNote from './DescribedNote.vue';
+</script>
+
+<template>
+  <DescribedNote />
+</template>
+
+<!-- Above a directive -->
+<script lang="ts" setup>
+import DescribedNote from './DescribedNote.vue';
+</script>
+
+<template>
+  <DescribedNote />
+</template>
+
+<!-- Formatter directive -->
+<script lang="ts" setup>
+import DescribedNote from './DescribedNote.vue';
+</script>
+
+<template>
+  <DescribedNote />
+</template>
+
+<!-- TypeScript directive -->
+<script lang="ts" setup>
+import DescribedNote from './DescribedNote.vue';
+</script>
+
+<template>
+  <DescribedNote />
+</template>
+
+<!-- Coverage directives -->
+<script lang="ts" setup>
+import DescribedNote from './DescribedNote.vue';
+</script>
+
+<template>
+  <DescribedNote />
+</template>
+
+<!-- Without a comment -->
+<script lang="ts" setup>
+import DescribedNote from './DescribedNote.vue';
+</script>
+
+<template>
+  <DescribedNote />
+</template>

@@ -1,0 +1,57 @@
+{
+  "apiDescription": "## Props
+
+```
+export type LocalPanelProps = {
+  heading?: string;
+}
+```
+
+## Slots
+
+Each slot is typed with the props it passes to its content.
+
+```
+export type LocalPanelSlots = {
+  default: { x?: number | undefined; };
+}
+```",
+  "argTypes": {
+    "default": {
+      "description": "",
+      "name": "default",
+      "table": {
+        "category": "slots",
+        "type": {
+          "summary": "{ x?: number; }",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "{ x?: number | undefined; }",
+      },
+    },
+    "heading": {
+      "description": "",
+      "name": "heading",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": false,
+      },
+    },
+  },
+  "description": "A panel, in stories whose templates use what the script declares. Each gets a warning.",
+  "id": "script-locals",
+  "jsDocTags": {},
+  "name": "LocalPanel",
+  "path": "./script-locals/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

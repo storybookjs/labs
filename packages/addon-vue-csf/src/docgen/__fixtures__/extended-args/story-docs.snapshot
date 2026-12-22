@@ -1,0 +1,100 @@
+{
+  "id": "extended-args",
+  "name": "ExtendedCard",
+  "path": "./extended-args/input.stories.vue",
+  "stories": {
+    "fixtures-extended-args--child": {
+      "description": "Its args win over the ones it extends, and it takes their content.",
+      "id": "fixtures-extended-args--child",
+      "name": "Child",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ExtendedCard from './ExtendedCard.vue';
+</script>
+
+<template>
+  <ExtendedCard⟦attr heading ~" "⟫ heading="Parent"⟧⟦attr size ~" "⟫ size="large"⟧⟦props * except=["heading","size","default"] separator=" " ~" "⟫⟧>
+    <b>Parent content</b>
+  </ExtendedCard>
+</template>",
+    },
+    "fixtures-extended-args--over-a-spread": {
+      "description": "An arg set after an inherited spread moves after it, to win over it.",
+      "id": "fixtures-extended-args--over-a-spread",
+      "name": "Over a spread",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ExtendedCard from './ExtendedCard.vue';
+</script>
+
+<template>
+  <ExtendedCard⟦attr heading ~" "⟫ heading="Parent"⟧⟦attr size ~" "⟫ size="tiny"⟧⟦props * except=["heading","size","default"] separator=" " ~" "⟫⟧>
+    <b>Parent content</b>
+  </ExtendedCard>
+</template>",
+      "warning": "Incomplete snippet: `...more` could not be resolved statically.",
+    },
+    "fixtures-extended-args--parent": {
+      "description": "Overrides the arg of the meta.",
+      "id": "fixtures-extended-args--parent",
+      "name": "Parent",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ExtendedCard from './ExtendedCard.vue';
+</script>
+
+<template>
+  <ExtendedCard⟦attr heading ~" "⟫ heading="Parent"⟧⟦attr size ~" "⟫ size="small"⟧⟦props * except=["heading","size","default"] separator=" " ~" "⟫⟧>
+    <b>Parent content</b>
+  </ExtendedCard>
+</template>",
+    },
+    "fixtures-extended-args--spread": {
+      "description": "A spread stays in its place, after the args it can override.",
+      "id": "fixtures-extended-args--spread",
+      "name": "Spread",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ExtendedCard from './ExtendedCard.vue';
+</script>
+
+<template>
+  <ExtendedCard⟦attr heading ~" "⟫ heading="Parent"⟧⟦attr size ~" "⟫ size="large"⟧⟦props * except=["heading","size","default"] separator=" " ~" "⟫⟧>
+    <b>Parent content</b>
+  </ExtendedCard>
+</template>",
+      "warning": "Incomplete snippet: `...more` could not be resolved statically.",
+    },
+    "fixtures-extended-args--typed": {
+      "description": "The object literal is read through its TypeScript type.",
+      "id": "fixtures-extended-args--typed",
+      "name": "Typed",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ExtendedCard from './ExtendedCard.vue';
+</script>
+
+<template>
+  <ExtendedCard⟦attr heading ~" "⟫ heading="Parent"⟧⟦attr size ~" "⟫ size="medium"⟧⟦props * except=["heading","size","default"] separator=" " ~" "⟫⟧>
+    <b>Parent content</b>
+  </ExtendedCard>
+</template>",
+    },
+    "fixtures-extended-args--variable": {
+      "description": "Args that are not an object literal are spread.",
+      "id": "fixtures-extended-args--variable",
+      "name": "Variable",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import ExtendedCard from './ExtendedCard.vue';
+</script>
+
+<template>
+  <ExtendedCard⟦attr heading ~" "⟫ heading="Parent"⟧⟦attr size ~" "⟫ size="large"⟧⟦props * except=["heading","size","default"] separator=" " ~" "⟫⟧>
+    <b>Parent content</b>
+  </ExtendedCard>
+</template>",
+      "warning": "Incomplete snippet: `...(more)` could not be resolved statically.",
+    },
+  },
+}

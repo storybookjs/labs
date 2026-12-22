@@ -1,0 +1,15 @@
+import { readStories as __vueCsf_readStories, metaOf as __vueCsf_metaOf } from "@storybook/addon-vue-csf/internal/runtime";
+import _sfc_main from "/project/src/Button.stories.vue?vue&type=script&setup=true&lang.ts";
+
+const __vueCsf_component = _sfc_main;
+
+const __vueCsf_meta = __vueCsf_metaOf("DJYSgHpAr2SZJDc8", "Button.stories.vue");
+const __vueCsf_info = {"filename":"Button.stories.vue","stories":[{"exportName":"Primary","chain":["Primary"],"content":"Primary","render":"fileTemplate","slots":[]},{"exportName":"WithIcon","chain":["WithIcon"],"content":"WithIcon","render":"slots","slots":["default","badge"]},{"exportName":"Counter","chain":["Counter"],"content":"Counter","render":"template","slots":[]},{"exportName":"Guidelines","chain":["Guidelines"],"content":"Guidelines","render":"asChild","slots":[]},{"exportName":"PrimaryDisabled","chain":["PrimaryDisabled","Primary"],"content":"PrimaryDisabled","render":"fileTemplate","slots":[]}]};
+const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
+const __vueCsf_story0 = __vueCsf_meta.story({ ...__vueCsf_stories["Primary"], name: "Primary", tags: ["a","b"] });
+const __vueCsf_story1 = __vueCsf_meta.story({ ...__vueCsf_stories["WithIcon"], name: "With icon", tags: [] });
+const __vueCsf_story2 = __vueCsf_meta.story({ ...__vueCsf_stories["Counter"], name: "Counter", tags: [] });
+const __vueCsf_story3 = __vueCsf_meta.story({ ...__vueCsf_stories["Guidelines"], name: "Guidelines", tags: [] });
+const __vueCsf_story4 = __vueCsf_story0.extend({ ...__vueCsf_stories["PrimaryDisabled"], name: "Primary disabled", tags: [] });
+export { __vueCsf_story0 as Primary, __vueCsf_story1 as WithIcon, __vueCsf_story2 as Counter, __vueCsf_story3 as Guidelines, __vueCsf_story4 as PrimaryDisabled };
+export const __namedExportsOrder = ["Primary","WithIcon","Counter","Guidelines","PrimaryDisabled"];

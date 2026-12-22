@@ -1,0 +1,31 @@
+<!-- Component -->
+<template>
+  <LocalThing />
+</template>
+
+<!-- Same-name shorthand -->
+<script lang="ts" setup>
+import LocalPanel from './LocalPanel.vue';
+</script>
+
+<template>
+  <LocalPanel :heading />
+</template>
+
+<!-- Dynamic argument -->
+<script lang="ts" setup>
+import LocalPanel from './LocalPanel.vue';
+</script>
+
+<template>
+  <LocalPanel :[attribute]="1" />
+</template>
+
+<!-- Default of a slot prop -->
+<script lang="ts" setup>
+import LocalPanel from './LocalPanel.vue';
+</script>
+
+<template>
+  <LocalPanel #default="{ x = fallback }">{{ x }}</LocalPanel>
+</template>

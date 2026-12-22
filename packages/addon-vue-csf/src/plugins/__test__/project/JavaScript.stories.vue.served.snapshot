@@ -1,0 +1,57 @@
+import { createHotContext as __vite__createHotContext } from "/@vite/client";import.meta.hot = __vite__createHotContext("<project>/JavaScript.stories.vue");import { readStories as __vueCsf_readStories } from "<addon>/dist/internal/runtime.mjs";
+import preview from "/.storybook/preview.ts";
+import Button from "/Button.vue";
+
+
+
+import __vueCsf_preview from "/@id/__x00__virtual:vue-csf/<preview>/preview";
+import { storyComponents as __vueCsf_storyComponents } from "<addon>/dist/internal/runtime.mjs";
+const __vueCsf_meta = __vueCsf_preview.meta({ title: 'Atoms/Button', component: Button, tags: ['autodocs'] });
+const { Story } = __vueCsf_storyComponents(__vueCsf_meta, "q7b2922ErCNNS08q");
+
+const _sfc_main = {
+  __name: 'JavaScript.stories',
+  setup(__props, { expose: __expose }) {
+  __expose();
+
+
+const __returned__ = { __vueCsf_meta, Story, get __vueCsf_preview() { return __vueCsf_preview }, get __vueCsf_storyComponents() { return __vueCsf_storyComponents }, get preview() { return preview }, Button }
+Object.defineProperty(__returned__, '__isScriptSetup', { enumerable: false, value: true })
+return __returned__
+}
+
+}
+import { createVNode as _createVNode, Fragment as _Fragment, openBlock as _openBlock, createElementBlock as _createElementBlock } from "<node_modules>/vue/dist/vue.runtime.esm-bundler.js"
+
+function _sfc_render(_ctx, _cache, $props, $setup, $data, $options) {
+  return (_openBlock(), _createElementBlock(_Fragment, null, [
+    _createVNode($setup["Story"], {
+      name: "Disabled",
+      extend: "Primary"
+    }),
+    _createVNode($setup["Story"], {
+      name: "Primary",
+      tags: ['a']
+    }),
+    _createVNode($setup["Story"], { name: "Größe" })
+  ], 64 /* STABLE_FRAGMENT */))
+}
+
+
+import "/JavaScript.stories.vue?vue&type=style&index=0&scoped=abb6f6f7&lang.css"
+
+_sfc_main.__hmrId = "abb6f6f7"
+typeof __VUE_HMR_RUNTIME__ !== 'undefined' && __VUE_HMR_RUNTIME__.createRecord(_sfc_main.__hmrId, _sfc_main)
+import.meta.hot.on('file-changed', ({ file }) => {
+  __VUE_HMR_RUNTIME__.CHANGED_FILE = file
+})
+
+import _export_sfc from "/@id/__x00__plugin-vue:export-helper"
+const __vueCsf_component = _export_sfc(_sfc_main, [['render',_sfc_render],['__scopeId',"data-v-abb6f6f7"],['__file',"<project>/JavaScript.stories.vue"]])
+const __vueCsf_info = {"filename":"JavaScript.stories.vue","stories":[{"exportName":"Disabled","chain":["Disabled","Primary"],"content":"Disabled","render":"component","slots":[]},{"exportName":"Primary","chain":["Primary"],"content":"Primary","render":"component","slots":[]},{"exportName":"Größe","chain":["Größe"],"content":"Größe","render":"component","slots":[]}]};
+const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
+const __vueCsf_story1 = __vueCsf_meta.story({ ...__vueCsf_stories["Primary"], name: "Primary", tags: ["a"] });
+const __vueCsf_story0 = __vueCsf_story1.extend({ ...__vueCsf_stories["Disabled"], name: "Disabled", tags: [] });
+const __vueCsf_story2 = __vueCsf_meta.story({ ...__vueCsf_stories["Größe"], name: "Größe", tags: [] });
+export { __vueCsf_story0 as Disabled, __vueCsf_story1 as Primary, __vueCsf_story2 as Größe };
+export const __namedExportsOrder = ["Disabled","Primary","Größe"];

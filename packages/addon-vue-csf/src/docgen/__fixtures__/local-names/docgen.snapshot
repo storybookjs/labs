@@ -1,0 +1,57 @@
+{
+  "apiDescription": "## Props
+
+```
+export type NamedButtonProps = {
+  label?: string;
+}
+```
+
+## Slots
+
+Each slot is typed with the props it passes to its content.
+
+```
+export type NamedButtonSlots = {
+  default: {};
+}
+```",
+  "argTypes": {
+    "default": {
+      "description": "",
+      "name": "default",
+      "table": {
+        "category": "slots",
+        "type": {
+          "summary": "{}",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "{}",
+      },
+    },
+    "label": {
+      "description": "",
+      "name": "label",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": false,
+      },
+    },
+  },
+  "description": "`Story` and `Template` under other names, and tags in kebab-case.",
+  "id": "local-names",
+  "jsDocTags": {},
+  "name": "NamedButton",
+  "path": "./local-names/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

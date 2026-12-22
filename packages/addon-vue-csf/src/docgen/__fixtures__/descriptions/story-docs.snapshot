@@ -1,0 +1,87 @@
+{
+  "id": "descriptions",
+  "name": "DescribedNote",
+  "path": "./descriptions/input.stories.vue",
+  "stories": {
+    "fixtures-descriptions--above-a-directive": {
+      "description": "Kept above a tool directive.",
+      "id": "fixtures-descriptions--above-a-directive",
+      "name": "Above a directive",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import DescribedNote from './DescribedNote.vue';
+</script>
+
+<template>
+  <DescribedNote⟦props * except=[] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+    "fixtures-descriptions--coverage-directives": {
+      "description": undefined,
+      "id": "fixtures-descriptions--coverage-directives",
+      "name": "Coverage directives",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import DescribedNote from './DescribedNote.vue';
+</script>
+
+<template>
+  <DescribedNote⟦props * except=[] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+    "fixtures-descriptions--formatter-directive": {
+      "description": undefined,
+      "id": "fixtures-descriptions--formatter-directive",
+      "name": "Formatter directive",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import DescribedNote from './DescribedNote.vue';
+</script>
+
+<template>
+  <DescribedNote⟦props * except=[] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+    "fixtures-descriptions--starred": {
+      "description": "The first line.
+
+The second line, without the stars.",
+      "id": "fixtures-descriptions--starred",
+      "name": "Starred",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import DescribedNote from './DescribedNote.vue';
+</script>
+
+<template>
+  <DescribedNote⟦props * except=[] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+    "fixtures-descriptions--type-script-directive": {
+      "description": undefined,
+      "id": "fixtures-descriptions--type-script-directive",
+      "name": "TypeScript directive",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import DescribedNote from './DescribedNote.vue';
+</script>
+
+<template>
+  <DescribedNote⟦props * except=[] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+    "fixtures-descriptions--without-a-comment": {
+      "description": undefined,
+      "id": "fixtures-descriptions--without-a-comment",
+      "name": "Without a comment",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import DescribedNote from './DescribedNote.vue';
+</script>
+
+<template>
+  <DescribedNote⟦props * except=[] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+  },
+}

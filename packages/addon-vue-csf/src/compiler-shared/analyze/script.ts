@@ -1,6 +1,7 @@
 import type {
   CallExpression,
   Expression,
+  Identifier,
   ImportDeclaration,
   Node,
   ObjectExpression,
@@ -36,7 +37,7 @@ export interface VueCsfMeta {
 }
 
 /** Start and end offsets in the stories file. */
-export interface SourceRange {
+interface SourceRange {
   start: number;
   end: number;
 }
@@ -62,10 +63,11 @@ export interface VueCsfImport extends SourceRange {
 }
 
 /** AST nodes of the meta statement in `<script setup>`. */
-export interface MetaStatementNodes {
+interface MetaStatementNodes {
   statement: Statement;
   call: CallExpression;
-  receiver: Node;
+  /** Identifier `.meta()` is called on. */
+  receiver: Identifier;
   pattern: ObjectPattern;
   /** Meta object literal, without TypeScript wrappers. */
   object: ObjectExpression;
@@ -85,6 +87,8 @@ export function readScript(
   /** Top-level names of both script blocks. */
   bindings: Set<string>;
   imports: VueCsfImport[];
+  /** Top-level `const` declarations of the plain `<script>`, as written. */
+  constants: string[];
 } {
   const { script, scriptSetup } = descriptor;
   if (!scriptSetup) {
@@ -105,10 +109,7 @@ export function readScript(
   checkPlainScript(scriptBody, filename);
   const setupBody = parseBlock(scriptSetup, filename);
   checkNoTopLevelAwait(setupBody, filename);
-  const imports = [...scriptBody, ...setupBody].filter(
-    (statement): statement is ImportDeclaration =>
-      statement.type === 'ImportDeclaration' && statement.importKind !== 'type'
-  );
+  const imports = [...valueImports(scriptBody), ...valueImports(setupBody)];
 
   const setupDeclared = new Set(setupBody.flatMap(declaredValueNames));
   const { meta, statement } = findMeta(setupBody, imports, setupDeclared, filename);
@@ -135,53 +136,29 @@ export function readScript(
     start: offset + node.start!,
     end: offset + node.end!,
   });
-  const importedNames = (body: Statement[]) =>
-    imports
-      .filter((declaration) => body.includes(declaration))
-      .flatMap((declaration) => declaration.specifiers)
-      .filter((specifier) => !('importKind' in specifier && specifier.importKind === 'type'))
-      .map(({ local }) => local.name);
+  const scriptImports = script ? readImports(scriptBody, script.loc.start.offset) : [];
+  const setupImports = readImports(setupBody, offset);
+  const localNames = (from: VueCsfImport[]) =>
+    from.flatMap(({ specifiers }) => specifiers.map(({ local }) => local));
   const plainBindings = new Set([
-    ...importedNames(scriptBody),
+    ...localNames(scriptImports),
     ...scriptBody.flatMap(declaredValueNames),
   ]);
-  const bindings = new Set([...plainBindings, ...importedNames(setupBody), ...setupDeclared]);
+  const bindings = new Set([...plainBindings, ...localNames(setupImports), ...setupDeclared]);
   checkGeneratedNames(meta, { plainBindings, bindings, scriptBody, setupBody }, filename);
-  const importsOf = (body: Statement[], from: number): VueCsfImport[] =>
-    imports
-      .filter((declaration) => body.includes(declaration))
-      .map((declaration) => ({
-        start: from + declaration.start!,
-        end: from + declaration.end!,
-        source: {
-          start: from + declaration.source.start!,
-          end: from + declaration.source.end!,
-          value: declaration.source.value,
-        },
-        specifiers: declaration.specifiers
-          .filter((specifier) => !('importKind' in specifier && specifier.importKind === 'type'))
-          .map((specifier) => ({
-            local: specifier.local.name,
-            imported:
-              specifier.type === 'ImportDefaultSpecifier'
-                ? 'default'
-                : specifier.type === 'ImportNamespaceSpecifier'
-                  ? '*'
-                  : specifier.imported.type === 'Identifier'
-                    ? specifier.imported.name
-                    : specifier.imported.value,
-          })),
-      }));
   const jsDoc = statement.statement.leadingComments?.findLast(
     (comment) => comment.type === 'CommentBlock' && comment.value.startsWith('*')
   );
   return {
     meta,
     bindings,
-    imports: [
-      ...(script ? importsOf(scriptBody, script.loc.start.offset) : []),
-      ...importsOf(setupBody, offset),
-    ],
+    imports: [...scriptImports, ...setupImports],
+    // `let` and `var` can be reassigned, and `declare` names are not in `bindings`.
+    constants: scriptBody
+      .filter(
+        (node) => node.type === 'VariableDeclaration' && node.kind === 'const' && !node.declare
+      )
+      .map((node) => script!.content.slice(node.start!, node.end!)),
     metaStatement: {
       ...range(statement.statement),
       receiver: range(statement.receiver),
@@ -367,34 +344,60 @@ function checkNoTopLevelAwait(body: Statement[], filename: string) {
   }
 }
 
+type Specifier = ImportDeclaration['specifiers'][number];
+
+function valueImports(body: Statement[]): ImportDeclaration[] {
+  return body.filter(
+    (statement) => statement.type === 'ImportDeclaration' && statement.importKind !== 'type'
+  ) as ImportDeclaration[];
+}
+
+/** Whether a specifier is `type X`, which has no runtime binding. */
+function isTypeSpecifier(specifier: Specifier): boolean {
+  return specifier.type === 'ImportSpecifier' && specifier.importKind === 'type';
+}
+
+/** `default`, `*` or the export name a specifier imports. */
+function importedName(specifier: Specifier): string {
+  if (specifier.type === 'ImportDefaultSpecifier') return 'default';
+  if (specifier.type === 'ImportNamespaceSpecifier') return '*';
+  const { imported } = specifier;
+  return imported.type === 'Identifier' ? imported.name : imported.value;
+}
+
+/** Value imports of a script block that starts at `offset` in the file. */
+function readImports(body: Statement[], offset: number): VueCsfImport[] {
+  return valueImports(body).map(({ start, end, source, specifiers }) => ({
+    start: offset + start!,
+    end: offset + end!,
+    source: { start: offset + source.start!, end: offset + source.end!, value: source.value },
+    specifiers: specifiers
+      .filter((specifier) => !isTypeSpecifier(specifier))
+      .map((specifier) => ({ local: specifier.local.name, imported: importedName(specifier) })),
+  }));
+}
+
 function importOf(local: string, imports: ImportDeclaration[]) {
-  for (const declaration of imports) {
-    for (const specifier of declaration.specifiers) {
-      if (specifier.local.name !== local) continue;
-      if (specifier.type === 'ImportNamespaceSpecifier') return undefined;
-      // `import { type X }` has no runtime binding.
-      if (specifier.type === 'ImportSpecifier' && specifier.importKind === 'type') return undefined;
-      const imported =
-        specifier.type === 'ImportDefaultSpecifier'
-          ? 'default'
-          : specifier.imported.type === 'Identifier'
-            ? specifier.imported.name
-            : specifier.imported.value;
-      return { source: declaration.source.value, imported };
-    }
+  for (const { source, specifiers } of imports) {
+    const specifier = specifiers.find((candidate) => candidate.local.name === local);
+    if (!specifier) continue;
+    const imported = importedName(specifier);
+    return imported === '*' || isTypeSpecifier(specifier)
+      ? undefined
+      : { source: source.value, imported };
   }
   return undefined;
 }
 
 /**
- * Name of the identifier a `.meta()` call is made on, skipping `.type<…>()` calls.
+ * Identifier a `.meta()` call is made on, skipping `.type<…>()` calls.
  *
  * @example
  * ```ts
- * preview.type<Args>().meta({}); // 'preview'
+ * preview.type<Args>().meta({}); // the `preview` node
  * ```
  */
-export function metaCallReceiver(node: Node): string | undefined {
+function metaCallReceiver(node: Node): Identifier | undefined {
   if (node.type !== 'CallExpression') return undefined;
   const { callee } = node;
   if (
@@ -416,7 +419,7 @@ export function metaCallReceiver(node: Node): string | undefined {
   ) {
     object = object.callee.object;
   }
-  return object.type === 'Identifier' ? object.name : undefined;
+  return object.type === 'Identifier' ? object : undefined;
 }
 
 /** The `.meta()` calls on a binding, at any depth. */
@@ -425,7 +428,7 @@ function metaCalls(body: Statement[], receiver: string): Node[] {
   for (const statement of body) {
     walk(statement, {
       enter(node: Node) {
-        if (metaCallReceiver(node) === receiver) calls.push(node);
+        if (metaCallReceiver(node)?.name === receiver) calls.push(node);
       },
     });
   }
@@ -439,12 +442,7 @@ function findMeta(
   filename: string
 ): { meta: VueCsfMeta; statement: MetaStatementNodes } {
   // Only `.meta()` on an import counts, so a schema library's `.meta()` is ignored.
-  const found: {
-    statement: Statement;
-    call: CallExpression;
-    pattern: ObjectPattern;
-    receiver: string;
-  }[] = [];
+  const found: Omit<MetaStatementNodes, 'object'>[] = [];
   let undestructured: Node | undefined;
   for (const statement of body) {
     const candidates: { init: Expression; id?: Node }[] =
@@ -459,7 +457,9 @@ function findMeta(
       const call = unwrapTs(init);
       const receiver = metaCallReceiver(call);
       // A `<script setup>` variable of the same name hides an import of the plain `<script>`.
-      if (!receiver || setupDeclared.has(receiver) || !importOf(receiver, imports)) continue;
+      if (!receiver || setupDeclared.has(receiver.name) || !importOf(receiver.name, imports)) {
+        continue;
+      }
       if (id?.type === 'ObjectPattern' && destructured(id).story) {
         found.push({ statement, call: call as CallExpression, pattern: id, receiver });
       } else {
@@ -500,13 +500,7 @@ function findMeta(
     );
   }
   for (const property of pattern.properties) {
-    const key =
-      property.type === 'ObjectProperty' &&
-      !property.computed &&
-      property.key.type === 'Identifier' &&
-      property.value.type === 'Identifier'
-        ? property.key.name
-        : undefined;
+    const key = destructuredName(property)?.key;
     if (key !== 'Story' && key !== 'Template') {
       throw new VueCsfError(
         filename,
@@ -515,7 +509,7 @@ function findMeta(
       );
     }
   }
-  const previewImport = importOf(receiver, imports)!;
+  const previewImport = importOf(receiver.name, imports)!;
   const { story: storyLocal, template: templateLocal } = destructured(pattern);
 
   if (call.arguments.length > 1) {
@@ -535,7 +529,7 @@ function findMeta(
   }
 
   const meta: VueCsfMeta = {
-    previewLocal: receiver,
+    previewLocal: receiver.name,
     previewSource: previewImport.source,
     previewImported: previewImport.imported,
     storyLocal: storyLocal!,
@@ -543,20 +537,17 @@ function findMeta(
     tags: [],
   };
   readStaticMeta(input, meta, imports, filename);
-  return {
-    meta,
-    statement: { statement, call, receiver: receiverNode(call)!, pattern, object: input },
-  };
+  return { meta, statement: { ...found[0]!, object: input } };
 }
 
-/** Identifier node `.meta()` is called on, skipping `.type<…>()` calls. */
-function receiverNode(call: CallExpression): Node | undefined {
-  if (call.callee.type !== 'MemberExpression') return undefined;
-  let object: Node = call.callee.object;
-  while (object.type === 'CallExpression' && object.callee.type === 'MemberExpression') {
-    object = object.callee.object;
-  }
-  return object.type === 'Identifier' ? object : undefined;
+/** Key and local name of a `Key` or `Key: Local` property of a destructuring pattern. */
+function destructuredName(property: ObjectPattern['properties'][number]) {
+  return property.type === 'ObjectProperty' &&
+    !property.computed &&
+    property.key.type === 'Identifier' &&
+    property.value.type === 'Identifier'
+    ? { key: property.key.name, local: property.value.name }
+    : undefined;
 }
 
 /**
@@ -567,19 +558,12 @@ function receiverNode(call: CallExpression): Node | undefined {
  * const { Story, Template: T } = preview.meta({}); // { story: 'Story', template: 'T' }
  * ```
  */
-export function destructured(pattern: ObjectPattern): { story?: string; template?: string } {
+function destructured(pattern: ObjectPattern): { story?: string; template?: string } {
   const names: { story?: string; template?: string } = {};
   for (const property of pattern.properties) {
-    if (
-      property.type !== 'ObjectProperty' ||
-      property.computed ||
-      property.key.type !== 'Identifier' ||
-      property.value.type !== 'Identifier'
-    ) {
-      continue;
-    }
-    if (property.key.name === 'Story') names.story = property.value.name;
-    if (property.key.name === 'Template') names.template = property.value.name;
+    const name = destructuredName(property);
+    if (name?.key === 'Story') names.story = name.local;
+    if (name?.key === 'Template') names.template = name.local;
   }
   return names;
 }

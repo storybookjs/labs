@@ -2,10 +2,13 @@ import type { UnpluginOptions } from 'unplugin';
 
 import { VueCsfPluginOrderError } from '../../compiler-shared/errors.ts';
 import type { VueCsfPluginContext } from '../shared/context.ts';
-import { CSF_PLUGIN_NAME, META_PLUGIN_NAME, MODULES_PLUGIN_NAME } from '../shared/names.ts';
+import {
+  CSF_PLUGIN_NAME,
+  META_PLUGIN_NAME,
+  MODULES_PLUGIN_NAME,
+  VUE_PLUGIN_NAME,
+} from '../shared/names.ts';
 import { transformVueCsf } from './compiler/transform.ts';
-
-const VUE_PLUGIN_NAME = 'vite:vue';
 
 /**
  * Throws when:

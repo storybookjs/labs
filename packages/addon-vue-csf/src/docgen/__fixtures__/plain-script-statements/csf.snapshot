@@ -1,0 +1,27 @@
+import StatementLabel from './StatementLabel.vue';
+
+const TEXT = 'Text';
+const SIZE: Size = 'small';
+
+/** The CSF text only has the constants of the plain script. */
+export default {
+  title: "Fixtures/Plain script statements",
+  component: StatementLabel,
+};
+
+/** A constant is known to the snippet; a variable, which can change, is not. */
+export const Constant = {
+  name: "Constant",
+  args: { text: TEXT },
+};
+
+export const Variable = {
+  name: "Variable",
+  args: { count },
+};
+
+/** Has the name of a constant that is only declared. */
+export const Declared = {
+  name: "Declared",
+  args: {  },
+};

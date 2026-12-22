@@ -42,7 +42,7 @@ function storyIdPart(exportName: string): string {
 }
 
 /** Why an export name is invalid, e.g. `is a reserved word in JavaScript`. */
-export function exportNameProblem(value: string): string | undefined {
+function exportNameProblem(value: string): string | undefined {
   if (!/^[\p{ID_Start}$_][\p{ID_Continue}$\u200C\u200D]*$/u.test(value)) {
     return 'is not a valid JavaScript identifier';
   }
@@ -57,7 +57,7 @@ export function exportNameProblem(value: string): string | undefined {
 }
 
 /** A valid export name close to `value`, that the script does not take. */
-export function suggestExportName(value: string, taken: ReadonlySet<string>): string {
+function suggestExportName(value: string, taken: ReadonlySet<string>): string {
   const cleaned = value.replace(/[^\p{ID_Continue}$]/gu, '');
   const base = /^[\p{ID_Start}$_]/u.test(cleaned) ? cleaned : `Story${cleaned}`;
   const isFree = (candidate: string) => !exportNameProblem(candidate) && !taken.has(candidate);
@@ -161,7 +161,7 @@ export function checkStories(
 }
 
 /** Story an `extend` value points at, by name first, then by export name. */
-export function resolveExtend(value: string, stories: VueCsfStory[]): VueCsfStory | undefined {
+function resolveExtend(value: string, stories: VueCsfStory[]): VueCsfStory | undefined {
   return (
     stories.find((story) => story.name === value) ??
     stories.find((story) => story.exportName === value)

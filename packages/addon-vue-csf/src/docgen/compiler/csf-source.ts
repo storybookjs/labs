@@ -1,7 +1,6 @@
 import { analyzeVueCsf } from '../../compiler-shared/analyze/index.ts';
 import { resolveStories } from '../../compiler-shared/analyze/resolve.ts';
 import { scriptImports } from './imports.ts';
-import { plainScriptConstants } from './plain-script.ts';
 import { readStoryMarkups } from './story-markup.ts';
 import { type CsfSourceStory, storySource } from './story-source.ts';
 
@@ -59,7 +58,7 @@ export function sfcToCsfSource(
   options: CsfSourceOptions = {}
 ): CsfSource {
   const analysis = analyzeVueCsf(source, filename);
-  const { metaStatement } = analysis;
+  const { metaStatement, constants } = analysis;
   const imports = scriptImports(analysis, options.rewriteImport);
   const context = { analysis, imports, ...readStoryMarkups(source, filename, analysis) };
 
@@ -70,7 +69,6 @@ export function sfcToCsfSource(
       const text = key === 'title' || key === 'id' ? analysis.meta[key] : undefined;
       return `${key}: ${text === undefined ? source.slice(range.start, range.end) : JSON.stringify(text)}`;
     });
-  const constants = plainScriptConstants(source, filename);
   const lines = [
     ...imports.statements,
     '',

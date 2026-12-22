@@ -1,0 +1,57 @@
+{
+  "apiDescription": "## Props
+
+```
+export type ImportedLabelProps = {
+  text?: string;
+}
+```
+
+## Slots
+
+Each slot is typed with the props it passes to its content.
+
+```
+export type ImportedLabelSlots = {
+  default: {};
+}
+```",
+  "argTypes": {
+    "default": {
+      "description": "",
+      "name": "default",
+      "table": {
+        "category": "slots",
+        "type": {
+          "summary": "{}",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "{}",
+      },
+    },
+    "text": {
+      "description": "",
+      "name": "text",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": false,
+      },
+    },
+  },
+  "description": "A label, in stories that use what the scripts import.",
+  "id": "imports",
+  "jsDocTags": {},
+  "name": "ImportedLabel",
+  "path": "./imports/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

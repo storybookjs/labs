@@ -3,7 +3,7 @@ import { onBeforeUnmount } from 'vue';
 import type { PlayFunctionLike, StoryContextLike } from '../types.ts';
 
 /** Values of the story on a canvas, used instead of the read mount's when `play` runs. */
-export interface Canvas {
+interface Canvas {
   /** Returns the `play` prop of the `<Story>` on the canvas. */
   play?: () => PlayFunctionLike | undefined;
   /** Returns the args the canvas renders the story with. */

@@ -1,0 +1,33 @@
+{
+  "id": "local-names",
+  "name": "NamedButton",
+  "path": "./local-names/input.stories.vue",
+  "stories": {
+    "fixtures-local-names--kebab-case": {
+      "description": "A story without a name is named after its export.",
+      "id": "fixtures-local-names--kebab-case",
+      "name": "Kebab Case",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import NamedButton from './NamedButton.vue';
+</script>
+
+<template>
+  <p>Use one <named-button label="primary" /> per view.</p>
+</template>",
+    },
+    "fixtures-local-names--renamed": {
+      "description": "Rendered by the template of the file.",
+      "id": "fixtures-local-names--renamed",
+      "name": "Renamed",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import NamedButton from './NamedButton.vue';
+</script>
+
+<template>
+  <named-button⟦attr label ~" "⟫ label="Button"⟧⟦props * except=["label","default"] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+  },
+}

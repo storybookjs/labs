@@ -1,10 +1,10 @@
-import type { Node, Statement } from '@babel/types';
+import type { Statement } from '@babel/types';
 import { babelParse, MagicString } from 'vue/compiler-sfc';
 
 import type { VueCsfAnalysis } from '../../../compiler-shared/analyze/index.ts';
 import { declaredValueNames } from '../../../compiler-shared/analyze/script.ts';
 import { VueCsfError } from '../../../compiler-shared/errors.ts';
-import { ID, RUNTIME_ID, type TransformVueCsfResult } from '../../shared/generated-code.ts';
+import { ID, type TransformVueCsfResult } from '../../shared/generated-code.ts';
 import { runtimeImport, storyExports } from './story-exports.ts';
 
 export interface TransformVueCsfOptions {
@@ -17,8 +17,6 @@ export interface TransformVueCsfOptions {
   /** Result of `analyzeVueCsf()` for the stories file. */
   analysis: VueCsfAnalysis;
 }
-
-type Positioned<T extends Node = Node> = T & { start: number; end: number };
 
 /**
  * Replaces the default export with a local constant, as a CSF factories file has none.
@@ -37,7 +35,7 @@ function replaceDefaultExport(s: MagicString, body: Statement[], filename: strin
   if (!exportDefault) {
     throw new VueCsfError(filename, 'the compiled component has no default export');
   }
-  const declaration = exportDefault.declaration as Positioned;
+  const { declaration } = exportDefault;
   if (
     declaration.type === 'FunctionDeclaration' ||
     declaration.type === 'ClassDeclaration' ||
@@ -45,7 +43,7 @@ function replaceDefaultExport(s: MagicString, body: Statement[], filename: strin
   ) {
     throw new VueCsfError(filename, 'unexpected default export in the compiled component');
   }
-  s.overwrite((exportDefault as Positioned).start, declaration.start, `const ${ID.component} = `);
+  s.overwrite(exportDefault.start!, declaration.start!, `const ${ID.component} = `);
 }
 
 /** Whether a statement is the `import.meta.hot.accept()` handler of the Vue plugin. */
@@ -55,12 +53,12 @@ function isVueHmrHandler(statement: Statement, code: string): boolean {
   if (expression.type !== 'CallExpression' || expression.callee.type !== 'MemberExpression') {
     return false;
   }
-  const { start, end } = expression.callee as Positioned;
-  const [handler] = expression.arguments as Positioned[];
+  const { callee } = expression;
+  const [handler] = expression.arguments;
   return (
-    code.slice(start, end) === 'import.meta.hot.accept' &&
+    code.slice(callee.start!, callee.end!) === 'import.meta.hot.accept' &&
     (handler?.type === 'ArrowFunctionExpression' || handler?.type === 'FunctionExpression') &&
-    code.slice(handler.start, handler.end).includes('__VUE_HMR_RUNTIME__')
+    code.slice(handler.start!, handler.end!).includes('__VUE_HMR_RUNTIME__')
   );
 }
 
@@ -72,7 +70,7 @@ function isVueHmrHandler(statement: Statement, code: string): boolean {
  * - the Vue HMR handler, so updates go to Storybook.
  */
 function removeComponentOnlyCode(s: MagicString, body: Statement[], code: string) {
-  for (const statement of body as Positioned<Statement>[]) {
+  for (const statement of body) {
     const isRerenderFlag =
       statement.type === 'ExportNamedDeclaration' &&
       statement.declaration?.type === 'VariableDeclaration' &&
@@ -84,7 +82,7 @@ function removeComponentOnlyCode(s: MagicString, body: Statement[], code: string
       statement.type === 'ExportAllDeclaration' &&
       /\?vue&type=script\b/.test(statement.source.value);
     if (isRerenderFlag || isScriptReexport || isVueHmrHandler(statement, code)) {
-      s.remove(statement.start, statement.end);
+      s.remove(statement.start!, statement.end!);
     }
   }
 }
@@ -112,7 +110,7 @@ export function transformVueCsf(options: TransformVueCsfOptions): TransformVueCs
   const metaIsHere = names.has(ID.meta);
   replaceDefaultExport(s, body, filename);
   removeComponentOnlyCode(s, body, code);
-  s.prepend(runtimeImport(RUNTIME_ID, metaIsHere));
+  s.prepend(runtimeImport(metaIsHere));
   s.append(storyExports({ filename, root, analysis, metaIsHere }));
 
   return {
