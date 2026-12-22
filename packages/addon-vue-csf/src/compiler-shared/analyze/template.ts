@@ -302,18 +302,28 @@ function readStory(node: ElementNode, filename: string): VueCsfStory {
 
   const slots = new Set<string>();
   const ownSlot = slotOf(node);
+  // Vue makes no slot of comments and blank text alone.
+  const children = node.children.filter(
+    (child) =>
+      child.type !== NodeTypes.COMMENT && !(child.type === NodeTypes.TEXT && !child.content.trim())
+  );
   if (ownSlot) {
     // With a slot on the tag, every child belongs to that slot.
-    slots.add(ownSlot);
+    if (children.length > 0) slots.add(ownSlot);
   } else {
-    for (const child of node.children) {
-      if (child.type === NodeTypes.COMMENT) continue;
-      if (child.type === NodeTypes.TEXT && !child.content.trim()) continue;
+    for (const child of children) {
       const slot =
         child.type === NodeTypes.ELEMENT && child.tag === 'template' ? slotOf(child) : undefined;
       slots.add(slot ?? 'default');
     }
   }
 
-  return { name, exportName, extend: readString('extend'), tags, asChild, slots: [...slots] };
+  return {
+    name,
+    exportName,
+    extend: readString('extend'),
+    tags,
+    asChild,
+    slots: [...slots],
+  };
 }

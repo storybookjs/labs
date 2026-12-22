@@ -1,0 +1,28 @@
+{
+  "id": "empty-file-template",
+  "name": "EmptyTemplateTag",
+  "path": "./empty-file-template/input.stories.vue",
+  "stories": {
+    "fixtures-empty-file-template--default": {
+      "description": "Rendered by the empty template of the file: nothing renders.",
+      "id": "fixtures-empty-file-template--default",
+      "name": "Default",
+      "summary": undefined,
+    },
+    "fixtures-empty-file-template--own-content": {
+      "description": "A story with content of its own does not use the template of the file.",
+      "id": "fixtures-empty-file-template--own-content",
+      "name": "Own content",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import EmptyTemplateTag from './EmptyTemplateTag.vue';
+</script>
+
+<template>
+  <EmptyTemplateTag⟦attr label ~" "⟫ label="Tag"⟧⟦props * except=["label"] separator=" " ~" "⟫⟧>
+    Ignored
+  </EmptyTemplateTag>
+</template>",
+    },
+  },
+}

@@ -1,0 +1,33 @@
+import EmptyTemplateTag from './EmptyTemplateTag.vue';
+
+/** A tag, in a file whose `<Template>` is empty. */
+export default {
+  title: "Fixtures/Empty file template",
+  component: EmptyTemplateTag,
+};
+
+/** Rendered by the empty template of the file: nothing renders. */
+export const Default = {
+  name: "Default",
+  args: { label: 'Tag' },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args };
+    },
+    template: "",
+  }),
+};
+
+/** A story with content of its own does not use the template of the file. */
+export const OwnContent = {
+  name: "Own content",
+  args: { label: 'Tag', "default": undefined },
+  render: (args) => ({
+    components: { EmptyTemplateTag },
+    setup() {
+      return { args };
+    },
+    template: "<EmptyTemplateTag v-bind=\"args\">\n  Ignored\n</EmptyTemplateTag>",
+  }),
+};

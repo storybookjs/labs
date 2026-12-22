@@ -1,0 +1,14 @@
+{
+  "description": "Stories whose meta has no component to take their slots.",
+  "error": {
+    "message": "We could not detect the component from your story file. Specify meta.component.
+
+Reported on the CSF code the Vue CSF addon generates from ./slots-without-component/input.stories.vue for the Vue renderer, not on the stories file itself.",
+    "name": "No component found",
+  },
+  "id": "slots-without-component",
+  "jsDocTags": {},
+  "name": "Slotswithoutcomponent",
+  "path": "./slots-without-component/input.stories.vue",
+  "summary": undefined,
+}

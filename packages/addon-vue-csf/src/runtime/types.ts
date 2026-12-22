@@ -1,5 +1,7 @@
 import type { Component } from 'vue';
 
+import type { StaticStory } from '../shared/static-story.ts';
+
 export type Annotations = Record<string, unknown>;
 /** The parts of Storybook's story context that the runtime uses. */
 export type StoryContextLike = Record<string, unknown> & {
@@ -13,24 +15,12 @@ export type StoryContextLike = Record<string, unknown> & {
 };
 export type PlayFunctionLike = (context: StoryContextLike) => unknown;
 
-/** What the compiler reads from a `<Story>` without running the file. */
-export interface StaticStory {
-  exportName: string;
-  name?: string;
-  /** Export name of the story this one extends. */
-  extend?: string;
-  /** Whether the story renders its default slot as is (`as-child`). */
-  asChild?: boolean;
-  /** Names of the slots written on the `<Story>`. */
-  slots: string[];
-}
+export type { RenderKind, StaticStory } from '../shared/static-story.ts';
 
 /** What the compiler reads from a stories file without running it. */
 export interface StaticInfo {
   /** Name of the stories file, for error messages. */
   filename?: string;
-  /** Whether the file has a `<Template>`. */
-  hasTemplate?: boolean;
   /** The file's `<Story>` components, in template order. */
   stories: StaticStory[];
 }

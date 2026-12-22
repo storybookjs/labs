@@ -1,0 +1,34 @@
+<!-- Filled -->
+<script lang="ts" setup>
+import EmptySlotPanel from './EmptySlotPanel.vue';
+</script>
+
+<template>
+  <EmptySlotPanel>
+    <p>Body</p>
+    <template #footer>Footer</template>
+  </EmptySlotPanel>
+</template>
+
+<!-- Slot without content -->
+<script lang="ts" setup>
+import EmptySlotPanel from './EmptySlotPanel.vue';
+</script>
+
+<template>
+  <EmptySlotPanel>
+    <p>Body</p>
+    <template #footer>Footer</template>
+  </EmptySlotPanel>
+</template>
+
+<!-- Empty footer -->
+<script lang="ts" setup>
+import EmptySlotPanel from './EmptySlotPanel.vue';
+</script>
+
+<template>
+  <EmptySlotPanel>
+    <template #footer></template>
+  </EmptySlotPanel>
+</template>

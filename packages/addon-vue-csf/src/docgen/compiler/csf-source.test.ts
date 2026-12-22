@@ -59,7 +59,7 @@ describe('sfcToCsfSource', () => {
       /** children are forwarded to the component's slots */
       export const WithIcon = {
         name: "With icon",
-        args: { variant: 'primary', "badge": undefined, "default": undefined },
+        args: { variant: 'primary', "default": undefined, "badge": undefined },
         render: (args) => ({
           components: { Button },
           setup() {

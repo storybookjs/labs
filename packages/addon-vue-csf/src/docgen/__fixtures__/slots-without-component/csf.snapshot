@@ -1,0 +1,31 @@
+
+/** Stories whose meta has no component to take their slots. */
+export default {
+  title: "Fixtures/Slots without component",
+};
+
+/** A named slot has no component to go to: nothing renders. */
+export const NamedSlot = {
+  name: "Named slot",
+  args: { "footer": undefined },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args };
+    },
+    template: "",
+  }),
+};
+
+/** The default slot renders alone. */
+export const DefaultAndNamedSlots = {
+  name: "Default and named slots",
+  args: { "default": undefined, "footer": undefined },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args };
+    },
+    template: "<p>Body</p>",
+  }),
+};

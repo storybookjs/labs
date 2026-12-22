@@ -1,4 +1,5 @@
 import { analyzeVueCsf } from '../../compiler-shared/analyze/index.ts';
+import { resolveStories } from '../../compiler-shared/analyze/resolve.ts';
 import { scriptImports } from './imports.ts';
 import { plainScriptConstants } from './plain-script.ts';
 import { readStoryMarkups } from './story-markup.ts';
@@ -82,8 +83,9 @@ export function sfcToCsfSource(
     '',
   ];
   const stories: CsfSourceStory[] = [];
-  for (const story of analysis.stories) {
-    const { lines: storyLines, info } = storySource(story, context);
+  const resolved = resolveStories(analysis);
+  for (const [index, story] of analysis.stories.entries()) {
+    const { lines: storyLines, info } = storySource(story, resolved[index]!, context);
     lines.push(...storyLines, '');
     stories.push(info);
   }

@@ -6,4 +6,4 @@ export { readStories } from './read/index.ts';
 export { getSlotArgs } from './render/slots.ts';
 export { Story } from './render/components/story.ts';
 export { Template } from './render/components/template.ts';
-export type { StaticInfo, StaticStory } from './types.ts';
+export type { RenderKind, StaticInfo, StaticStory } from './types.ts';

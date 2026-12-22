@@ -53,6 +53,16 @@ const Card = defineComponent({
 /** `Story` and `Template`, as the meta call at module level gets them. */
 const components = storyComponents({ input: { component: Card } });
 
+/** What the compiler resolves for a story: by default, one that renders the meta component. */
+const resolved = (exportName: string, rest: Partial<StaticStory> = {}): StaticStory => ({
+  exportName,
+  chain: [exportName],
+  content: exportName,
+  render: 'component',
+  slots: [],
+  ...rest,
+});
+
 /** A stories component: what plugin-vue compiles a `.stories.vue` file into, written by hand. */
 function storiesComponent(
   render: (runtime: ReturnType<typeof storyComponents>) => VNodeChild
@@ -77,7 +87,8 @@ async function renderStory(
   annotations: Annotations,
   {
     args = {} as Annotations,
-    component = Card as Component | undefined,
+    // `null` for no meta component: `undefined` takes the default.
+    component = Card as Component | null,
     initialArgs = undefined as Annotations | undefined,
     id = `story-${++storyIds}`,
   } = {}
@@ -88,7 +99,7 @@ async function renderStory(
   document.body.append(element);
   const context: Annotations = {
     id,
-    component,
+    component: component ?? undefined,
     playFunction,
     canvasElement: element,
     initialArgs,
@@ -127,10 +138,7 @@ describe('readStories', () => {
       },
     });
     const stories = await readStories(Stories, {
-      stories: [
-        { exportName: 'A', name: 'A', slots: [] },
-        { exportName: 'B', name: 'B b', slots: [] },
-      ],
+      stories: [resolved('A'), resolved('B')],
     });
     expect(stories.A).toMatchObject({ args: { title: 'A' }, parameters: { p: 1 } });
     expect(stories.A).not.toHaveProperty('name');
@@ -150,7 +158,7 @@ describe('readStories', () => {
           return () => [h(components.Story, { name: 'A', args: { title } })];
         },
       });
-    const info: StaticInfo = { stories: [{ exportName: 'A', name: 'A', slots: [] }] };
+    const info: StaticInfo = { stories: [resolved('A')] };
     const first = make('first');
     expect(await readStories(first, info)).toBe(await readStories(first, info));
     expect(reads).toBe(1);
@@ -169,7 +177,7 @@ describe('readStories', () => {
         throw new Error('boom');
       },
     });
-    const info = { filename: 'X.stories.vue', stories: [{ exportName: 'A', slots: [] }] };
+    const info = { filename: 'X.stories.vue', stories: [resolved('A')] };
     for (let i = 0; i < 2; i++) {
       await expect(readStories(Stories, info)).rejects.toThrow(
         /X\.stories\.vue failed while its stories were read.*Cause: boom/
@@ -193,7 +201,9 @@ describe('readStories', () => {
   it('never calls the slots of <Story>', async () => {
     const slot = vi.fn<() => string>(() => 'content');
     const Stories = storiesComponent(({ Story }) => [h(Story, { name: 'A' }, { default: slot })]);
-    await readStories(Stories, { stories: [{ exportName: 'A', name: 'A', slots: ['default'] }] });
+    await readStories(Stories, {
+      stories: [resolved('A', { render: 'slots', slots: ['default'] })],
+    });
     expect(slot).not.toHaveBeenCalled();
   });
 
@@ -211,7 +221,7 @@ describe('readStories', () => {
         return () => h(components.Story, { name: 'A', args: { title } });
       },
     });
-    const stories = await readStories(Stories, { stories: [{ exportName: 'A', slots: [] }] });
+    const stories = await readStories(Stories, { stories: [resolved('A')] });
     expect(stories.A).toMatchObject({ args: { title: 'from setup' } });
   });
 
@@ -228,7 +238,7 @@ describe('readStories', () => {
         };
       },
     });
-    const error = await readStories(Stories, { stories: [{ exportName: 'A', slots: [] }] }).catch(
+    const error = await readStories(Stories, { stories: [resolved('A')] }).catch(
       (caught: unknown) => caught
     );
     expect(error).toBeInstanceOf(VueCsfExtractionError);
@@ -240,9 +250,9 @@ describe('readStories', () => {
       (_app: App, context: { globals: unknown }) => context.globals,
     ]);
     const Stories = storiesComponent(() => null);
-    await expect(
-      readStories(Stories, { stories: [{ exportName: 'A', slots: [] }] })
-    ).rejects.toThrow(/the story context, is `undefined` then/);
+    await expect(readStories(Stories, { stories: [resolved('A')] })).rejects.toThrow(
+      /the story context, is `undefined` then/
+    );
   });
 });
 
@@ -259,10 +269,7 @@ describe('rendering', () => {
   it('renders only the active story, with reactive args', async () => {
     const stories = await extractOne(
       ({ Story }) => [h(Story, { name: 'A' }), h(Story, { name: 'B' })],
-      [
-        { exportName: 'A', name: 'A', slots: [] },
-        { exportName: 'B', name: 'B', slots: [] },
-      ]
+      [resolved('A'), resolved('B')]
     );
     const { element, args } = await renderStory(stories.B!, { args: { title: 'one' } });
     expect(element.querySelectorAll('section')).toHaveLength(1);
@@ -281,14 +288,8 @@ describe('rendering', () => {
             h('p', `template ${(args as { title: string }).title}`),
         }),
       ]);
-    const info = { hasTemplate: true };
-    const story = async (render: (Story: Component) => VNodeChild[], slots: string[]) =>
-      (
-        await readStories(Stories(render), {
-          ...info,
-          stories: [{ exportName: 'A', name: 'A', slots }],
-        })
-      ).A!;
+    const story = async (render: (Story: Component) => VNodeChild[], rest: Partial<StaticStory>) =>
+      (await readStories(Stories(render), { stories: [resolved('A', rest)] })).A!;
 
     const withTemplateSlot = await story(
       (S) => [
@@ -301,31 +302,28 @@ describe('rendering', () => {
           }
         ),
       ],
-      ['template', 'default']
+      { render: 'template' }
     );
     expect(text((await renderStory(withTemplateSlot, { args: { title: 'T' } })).element)).toBe(
       'own T'
     );
 
-    const forwarded = await story(
-      (S) => [h(S, { name: 'A' }, { default: () => 'forwarded' })],
-      ['default']
-    );
+    const forwarded = await story((S) => [h(S, { name: 'A' }, { default: () => 'forwarded' })], {
+      render: 'slots',
+      slots: ['default'],
+    });
     const rendered = await renderStory(forwarded, {
       args: { title: 'T', default: 'slot arg' },
     });
     expect(text(rendered.element.querySelector('main')!)).toBe('forwarded');
 
-    const bare = await story((S) => [h(S, { name: 'A' })], []);
+    const bare = await story((S) => [h(S, { name: 'A' })], { render: 'fileTemplate' });
     const withSlotArg = await renderStory(bare, {
       args: { title: 'T', default: 'slot arg' },
     });
     expect(text(withSlotArg.element)).toBe('template T');
 
-    const noTemplate = await extractOne(
-      ({ Story }) => [h(Story, { name: 'A' })],
-      [{ exportName: 'A', name: 'A', slots: [] }]
-    );
+    const noTemplate = await extractOne(({ Story }) => [h(Story, { name: 'A' })], [resolved('A')]);
     const { element } = await renderStory(noTemplate.A!, {
       args: { title: 'T', default: 'slot arg' },
     });
@@ -336,7 +334,7 @@ describe('rendering', () => {
   it('forwards the slots of <Story> together with the slot args, the slots winning', async () => {
     const stories = await extractOne(
       ({ Story }) => [h(Story, { name: 'A' }, { default: () => 'own default' })],
-      [{ exportName: 'A', name: 'A', slots: ['default'] }]
+      [resolved('A', { render: 'slots', slots: ['default'] })]
     );
     const { element } = await renderStory(stories.A!, {
       args: { title: 'T', default: 'arg default', footer: 'arg footer' },
@@ -351,21 +349,20 @@ describe('rendering', () => {
         h(Story, { name: 'A' }, { default: () => [createCommentVNode('note')] }),
         h(Template, null, { default: () => h('p', 'shared template') }),
       ],
-      [{ exportName: 'A', name: 'A', slots: [] }],
-      { hasTemplate: true }
+      [resolved('A', { render: 'fileTemplate' })]
     );
     expect(text((await renderStory(stories.A!, { args: { title: 'T' } })).element)).toBe(
       'shared template'
     );
     // Without a meta component too.
-    const rendered = await renderStory(stories.A!, { component: undefined });
+    const rendered = await renderStory(stories.A!, { component: null });
     expect(text(rendered.element)).toBe('shared template');
   });
 
   it('renders the static markup of an `as-child` story', async () => {
     const stories = await extractOne(
       ({ Story }) => [h(Story, { name: 'A', asChild: true }, { default: () => h('p', 'static') })],
-      [{ exportName: 'A', name: 'A', asChild: true, slots: ['default'] }]
+      [resolved('A', { render: 'asChild' })]
     );
     const { element } = await renderStory(stories.A!);
     expect(element.querySelector('section')).toBeNull();
@@ -379,8 +376,8 @@ describe('rendering', () => {
         h(Story, { name: 'B', extend: 'A', asChild: false }),
       ],
       [
-        { exportName: 'A', name: 'A', asChild: true, slots: ['default'] },
-        { exportName: 'B', name: 'B', extend: 'A', asChild: false, slots: [] },
+        resolved('A', { render: 'asChild' }),
+        resolved('B', { chain: ['B', 'A'], content: 'A', render: 'slots', slots: ['default'] }),
       ]
     );
     const { element } = await renderStory(stories.B!, { args: { title: 'T' } });
@@ -398,8 +395,7 @@ describe('rendering', () => {
       h(Template, null, { default: () => h('p', 'templated') }),
     ]);
     const stories = await readStories(Stories, {
-      hasTemplate: true,
-      stories: [{ exportName: 'A', name: 'A', slots: [] }],
+      stories: [resolved('A', { render: 'fileTemplate' })],
     });
     const { element } = await renderStory(stories.A!, { component: Counted });
     expect(text(element)).toBe('templated');
@@ -418,9 +414,9 @@ describe('rendering', () => {
         h(Story, { name: 'C', extend: 'B' }, { default: () => 'C content' }),
       ],
       [
-        { exportName: 'A', name: 'A', slots: ['template'] },
-        { exportName: 'B', name: 'B', extend: 'A', slots: [] },
-        { exportName: 'C', name: 'C', extend: 'B', slots: ['default'] },
+        resolved('A', { render: 'template' }),
+        resolved('B', { chain: ['B', 'A'], content: 'A', render: 'template' }),
+        resolved('C', { chain: ['C', 'B', 'A'], render: 'slots', slots: ['default'] }),
       ]
     );
     expect(text((await renderStory(stories.B!, { args: { title: 'from B' } })).element)).toBe(
@@ -429,6 +425,61 @@ describe('rendering', () => {
     expect(
       text((await renderStory(stories.C!, { args: { title: 'T' } })).element.querySelector('main')!)
     ).toBe('C content');
+  });
+
+  it('renders the default slot alone without a meta component, and a named slot not at all', async () => {
+    const both = { default: () => h('p', 'body'), footer: () => 'footer' };
+    const stories = await extractOne(
+      ({ Story }) => [
+        h(Story, { name: 'A' }, both),
+        h(Story, { name: 'B' }, { footer: () => 'footer' }),
+      ],
+      [
+        resolved('A', { render: 'slots', slots: ['default', 'footer'] }),
+        resolved('B', { render: 'slots', slots: ['footer'] }),
+      ]
+    );
+    const a = await renderStory(stories.A!, { component: null });
+    expect(a.element.querySelector('p')?.outerHTML).toBe('<p>body</p>');
+    expect(text(a.element)).toBe('body');
+    const b = await renderStory(stories.B!, { component: null });
+    expect(text(b.element)).toBe('');
+  });
+
+  it('renders the <Template> for a named slot without a meta component', async () => {
+    const stories = await extractOne(
+      ({ Story, Template }) => [
+        h(Story, { name: 'A' }, { footer: () => 'footer' }),
+        h(Template, null, { default: () => h('p', 'shared template') }),
+      ],
+      [resolved('A', { render: 'slots', slots: ['footer'] })]
+    );
+    const { element } = await renderStory(stories.A!, { component: null });
+    expect(text(element)).toBe('shared template');
+  });
+
+  it('renders an empty <Template> as nothing, not as the meta component', async () => {
+    const stories = await extractOne(
+      ({ Story, Template }) => [h(Story, { name: 'A' }), h(Template)],
+      [resolved('A', { render: 'fileTemplate' })]
+    );
+    const { element } = await renderStory(stories.A!, { args: { title: 'T' } });
+    expect(text(element)).toBe('');
+    expect(element.querySelector('section')).toBeNull();
+  });
+
+  it('renders the meta component for a slot written but not given, even with a <Template>', async () => {
+    const stories = await extractOne(
+      // What Vue compiles `<template v-if="no" #footer>` to, when `no` is false.
+      ({ Story, Template }) => [
+        h(Story, { name: 'A' }, {}),
+        h(Template, null, { default: () => h('p', 'shared template') }),
+      ],
+      [resolved('A', { render: 'slots', slots: ['footer'] })]
+    );
+    const { element } = await renderStory(stories.A!, { args: { title: 'T', footer: 'arg' } });
+    expect(text(element.querySelector('h2')!)).toBe('T');
+    expect(text(element.querySelector('footer')!)).toBe('arg');
   });
 });
 
@@ -444,10 +495,7 @@ describe('play', () => {
       ];
     });
     const stories = await readStories(Stories, {
-      stories: [
-        { exportName: 'A', name: 'A', slots: [] },
-        { exportName: 'B', name: 'B', extend: 'A', slots: [] },
-      ],
+      stories: [resolved('A'), resolved('B', { chain: ['B', 'A'] })],
     });
     // Instance 1 is the read mount. Rendering mounts instance 2 for story A.
     const a = await renderStory(stories.A!);
@@ -458,6 +506,25 @@ describe('play', () => {
     expect(seen).toEqual([2, 3]);
   });
 
+  it('runs the play function of the story extended when the story sets `play` to `undefined`', async () => {
+    const seen: number[] = [];
+    let instances = 0;
+    const Stories = storiesComponent(({ Story }) => {
+      const instance = ++instances;
+      return [
+        h(Story, { name: 'A', play: () => seen.push(instance) }),
+        h(Story, { name: 'B', extend: 'A', play: undefined }),
+      ];
+    });
+    const stories = await readStories(Stories, {
+      stories: [resolved('A'), resolved('B', { chain: ['B', 'A'] })],
+    });
+    const b = await renderStory(stories.B!);
+    await (stories.B!.play as PlayFunction)(b.context);
+    // Instance 1 is the read mount; B's canvas is instance 2.
+    expect(seen).toEqual([2]);
+  });
+
   it('gives each canvas of a story its own play function', async () => {
     const seen: number[] = [];
     let instances = 0;
@@ -466,7 +533,7 @@ describe('play', () => {
       return [h(Story, { name: 'A', play: () => seen.push(instance) })];
     });
     const stories = await readStories(Stories, {
-      stories: [{ exportName: 'A', name: 'A', slots: [] }],
+      stories: [resolved('A')],
     });
     const play = stories.A!.play as PlayFunction;
     const first = await renderStory(stories.A!);
@@ -490,7 +557,7 @@ describe('play', () => {
       }),
     ]);
     const stories = await readStories(Stories, {
-      stories: [{ exportName: 'A', name: 'A', slots: [] }],
+      stories: [resolved('A')],
     });
     const { context } = await renderStory(stories.A!);
     ready.value = true;
@@ -505,10 +572,7 @@ describe('play', () => {
       h(Story, { name: 'B', extend: 'A' }),
     ]);
     const stories = await readStories(Stories, {
-      stories: [
-        { exportName: 'A', name: 'A', slots: [] },
-        { exportName: 'B', name: 'B', extend: 'A', slots: [] },
-      ],
+      stories: [resolved('A'), resolved('B', { chain: ['B', 'A'] })],
     });
     expect(stories.A).not.toHaveProperty('play');
     expect(stories.B).not.toHaveProperty('play');
@@ -518,7 +582,7 @@ describe('play', () => {
     const play = async ({ mount }: { mount: () => Promise<unknown> }) => mount();
     const Stories = storiesComponent(({ Story }) => [h(Story, { name: 'A', play })]);
     const stories = await readStories(Stories, {
-      stories: [{ exportName: 'A', name: 'A', slots: [] }],
+      stories: [resolved('A')],
     });
     // Core reads the parameters of the play function to know whether it mounts the story itself.
     expect(String(stories.A!.play)).not.toMatch(/^[^)]*\bmount\b/);
@@ -567,8 +631,8 @@ describe('live args', () => {
     });
     return readStories(Stories, {
       stories: [
-        { exportName: 'A', name: 'A', slots: ['template'] },
-        { exportName: 'B', name: 'B', extend: 'A', slots: [] },
+        resolved('A', { render: 'template' }),
+        resolved('B', { chain: ['B', 'A'], content: 'A', render: 'template' }),
       ],
     });
   };
@@ -763,10 +827,7 @@ describe('live args', () => {
     const stories = await readStories(
       Stories,
       {
-        stories: [
-          { exportName: 'A', name: 'A', slots: [] },
-          { exportName: 'B', name: 'B', extend: 'A', slots: [] },
-        ],
+        stories: [resolved('A'), resolved('B', { chain: ['B', 'A'] })],
       },
       { input: { component: Card, argTypes: { title: { mapping: { short: 'Mapped title' } } } } }
     );

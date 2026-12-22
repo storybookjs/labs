@@ -1,0 +1,54 @@
+{
+  "id": "empty-slots",
+  "name": "EmptySlotPanel",
+  "path": "./empty-slots/input.stories.vue",
+  "stories": {
+    "fixtures-empty-slots--empty-footer": {
+      "description": "An empty `<template #footer>` is an empty footer, instead of the content it extends.",
+      "id": "fixtures-empty-slots--empty-footer",
+      "name": "Empty footer",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import EmptySlotPanel from './EmptySlotPanel.vue';
+</script>
+
+<template>
+  <EmptySlotPanel⟦props * except=["default","footer"] separator=" " ~" "⟫⟧>
+    <template #footer></template>
+  </EmptySlotPanel>
+</template>",
+    },
+    "fixtures-empty-slots--filled": {
+      "description": "A body and a footer.",
+      "id": "fixtures-empty-slots--filled",
+      "name": "Filled",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import EmptySlotPanel from './EmptySlotPanel.vue';
+</script>
+
+<template>
+  <EmptySlotPanel⟦props * except=["default","footer"] separator=" " ~" "⟫⟧>
+    <p>Body</p>
+    <template #footer>Footer</template>
+  </EmptySlotPanel>
+</template>",
+    },
+    "fixtures-empty-slots--slot-without-content": {
+      "description": "A slot on the story without content is no slot: the content of the story it extends.",
+      "id": "fixtures-empty-slots--slot-without-content",
+      "name": "Slot without content",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import EmptySlotPanel from './EmptySlotPanel.vue';
+</script>
+
+<template>
+  <EmptySlotPanel⟦props * except=["default","footer"] separator=" " ~" "⟫⟧>
+    <p>Body</p>
+    <template #footer>Footer</template>
+  </EmptySlotPanel>
+</template>",
+    },
+  },
+}
