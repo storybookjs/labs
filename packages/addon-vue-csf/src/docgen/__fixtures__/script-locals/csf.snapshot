@@ -1,0 +1,56 @@
+import { defineComponent } from 'vue';
+import LocalPanel from './LocalPanel.vue';
+
+/** A panel, in stories whose templates use what the script declares. Each gets a warning. */
+export default {
+  title: "Fixtures/Script locals",
+  component: LocalPanel,
+};
+
+export const Component = {
+  name: "Component",
+  args: {  },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args };
+    },
+    template: "<LocalThing />",
+  }),
+};
+
+export const SameNameShorthand = {
+  name: "Same-name shorthand",
+  args: {  },
+  render: (args) => ({
+    components: { LocalPanel },
+    setup() {
+      return { args };
+    },
+    template: "<LocalPanel :heading />",
+  }),
+};
+
+export const DynamicArgument = {
+  name: "Dynamic argument",
+  args: {  },
+  render: (args) => ({
+    components: { LocalPanel },
+    setup() {
+      return { args };
+    },
+    template: "<LocalPanel :[attribute]=\"1\" />",
+  }),
+};
+
+export const DefaultOfASlotProp = {
+  name: "Default of a slot prop",
+  args: {  },
+  render: (args) => ({
+    components: { LocalPanel },
+    setup() {
+      return { args };
+    },
+    template: "<LocalPanel #default=\"{ x = fallback }\">{{ x }}</LocalPanel>",
+  }),
+};

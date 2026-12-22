@@ -1,0 +1,17 @@
+<!-- One -->
+<script lang="ts" setup>
+import IdBadge from './IdBadge.vue';
+</script>
+
+<template>
+  <IdBadge text="1" />
+</template>
+
+<!-- Two -->
+<script lang="ts" setup>
+import IdBadge from './IdBadge.vue';
+</script>
+
+<template>
+  <IdBadge :text="text" />
+</template>

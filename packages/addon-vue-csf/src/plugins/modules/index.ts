@@ -1,5 +1,6 @@
 import type { UnpluginOptions } from 'unplugin';
 
+import { escapeRegExp } from '../../shared/escape-regexp.ts';
 import { packageFile } from '../../shared/package-files.ts';
 import { RUNTIME_ID } from '../shared/generated-code.ts';
 import { MODULES_PLUGIN_NAME } from '../shared/names.ts';
@@ -9,7 +10,6 @@ import {
   RESOLVED_PREVIEW_PROXY_FILTER,
 } from './compiler/preview-proxy.ts';
 
-const escapeRegExp = (text: string) => text.replace(/[/\\^$*+?.()|[\]{}-]/g, '\\$&');
 const RUNTIME_OR_PREVIEW_PROXY = new RegExp(
   `^${escapeRegExp(RUNTIME_ID)}$|${PREVIEW_PROXY_FILTER.source}`
 );

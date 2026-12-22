@@ -21,6 +21,8 @@ export interface VueCsfAnalysis {
   imports: VueCsfImport[];
   /** Top-level names of both script blocks. */
   bindings: Set<string>;
+  /** Top-level `const` declarations of the plain `<script>`, as written. */
+  constants: string[];
   /** `<Story>` components, in template order. */
   stories: VueCsfStory[];
   /** Whether the template has a `<Template>`. */
@@ -50,10 +52,10 @@ export function analyzeVueCsf(source: string, filename: string): VueCsfAnalysis 
     );
   }
 
-  const { meta, metaStatement, bindings, imports } = readScript(descriptor, filename);
+  const { meta, metaStatement, bindings, imports, constants } = readScript(descriptor, filename);
   const { stories, hasTemplate } = readTemplate(template.ast, meta, bindings, filename);
   checkStories(stories, bindings, filename);
-  return { meta, metaStatement, imports, bindings, stories, hasTemplate };
+  return { meta, metaStatement, imports, bindings, constants, stories, hasTemplate };
 }
 
 function sfcError(filename: string, error: CompilerError | SyntaxError): VueCsfError {

@@ -1,0 +1,47 @@
+{
+  "id": "unknown-components",
+  "name": "KnownCard",
+  "path": "./unknown-components/input.stories.vue",
+  "stories": {
+    "fixtures-unknown-components--built-in": {
+      "description": "No warning: the components of Vue need no import.",
+      "id": "fixtures-unknown-components--built-in",
+      "name": "Built-in",
+      "summary": undefined,
+    },
+    "fixtures-unknown-components--in-a-template": {
+      "description": "A warning for the component, and one for the props not named `{ args }`.",
+      "id": "fixtures-unknown-components--in-a-template",
+      "name": "In a template",
+      "summary": undefined,
+      "warning": "No static snippet: the story template could not be resolved statically. The template's props are named `props`; the snippet reads only `{ args }`. <GlobalCard> is not imported in the stories file.",
+    },
+    "fixtures-unknown-components--namespace": {
+      "description": "No warning: the namespace is imported.",
+      "id": "fixtures-unknown-components--namespace",
+      "name": "Namespace",
+      "summary": undefined,
+    },
+    "fixtures-unknown-components--one-missing": {
+      "description": undefined,
+      "id": "fixtures-unknown-components--one-missing",
+      "name": "One missing",
+      "summary": undefined,
+      "template": "<template>
+  <MissingCard />
+</template>",
+      "warning": "<MissingCard> is not imported in the stories file.",
+    },
+    "fixtures-unknown-components--two-missing": {
+      "description": undefined,
+      "id": "fixtures-unknown-components--two-missing",
+      "name": "Two missing",
+      "summary": undefined,
+      "template": "<template>
+  <MissingCard />
+  <OtherCard />
+</template>",
+      "warning": "<MissingCard>, <OtherCard> are not imported in the stories file.",
+    },
+  },
+}

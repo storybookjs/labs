@@ -1,9 +1,10 @@
-import type { Expression, Statement } from '@babel/types';
+import type { Expression } from '@babel/types';
 import {
   advancePositionWithClone,
   ElementTypes,
+  findDir,
+  isTemplateNode,
   NodeTypes,
-  type DirectiveNode,
   type ElementNode,
   type ExpressionNode,
   type RootNode,
@@ -12,12 +13,11 @@ import {
   type TemplateChildNode,
 } from '@vue/compiler-dom';
 import { camelize, capitalize } from 'vue';
-import { babelParse } from 'vue/compiler-sfc';
 
 import { storyNameToExportName } from '../../shared/export-name.ts';
 import { babelSyntaxError, VueCsfError, vuePosition } from '../errors.ts';
 import type { VueCsfMeta } from './script.ts';
-import { staticString, staticStringArray, unwrapTs } from './static-values.ts';
+import { parseExpression, staticString, staticStringArray } from './static-values.ts';
 import type { VueCsfStory } from './stories.ts';
 
 /** Narrow a directive argument or expression to a simple expression. */
@@ -27,27 +27,18 @@ export function simpleExpression(
   return node?.type === NodeTypes.SIMPLE_EXPRESSION ? node : undefined;
 }
 
-/** `v-slot` (`#name`) directive of an element. */
-export function slotDirective(node: ElementNode): DirectiveNode | undefined {
-  return node.props.find(
-    (prop): prop is DirectiveNode => prop.type === NodeTypes.DIRECTIVE && prop.name === 'slot'
-  );
-}
-
 /** Parse an attribute expression that starts at `start` in the stories file. */
 function parseTemplateExpression(
   content: string,
   start: SourceLocation['start'],
   filename: string
 ): Expression {
-  let statement: Statement;
   try {
-    statement = babelParse(`(${content})`, {
-      plugins: ['typescript'],
+    return parseExpression(content, {
       startLine: start.line,
       // Babel columns are 0-based, and the expression is wrapped in parentheses.
       startColumn: Math.max(0, start.column - 2),
-    }).program.body[0]!;
+    });
   } catch (cause) {
     throw babelSyntaxError(
       filename,
@@ -55,7 +46,6 @@ function parseTemplateExpression(
       (reason) => `\`${content}\` is not an expression: ${reason}`
     );
   }
-  return unwrapTs((statement as Statement & { expression: Expression }).expression);
 }
 
 function hyphenate(value: string): string {
@@ -208,7 +198,7 @@ function readStory(node: ElementNode, filename: string): VueCsfStory {
     }
   }
 
-  const parseExpression = (attribute: { expression: string; start: SourceLocation['start'] }) =>
+  const parseAttribute = (attribute: { expression: string; start: SourceLocation['start'] }) =>
     parseTemplateExpression(attribute.expression, attribute.start, filename);
   const readString = (key: string): string | undefined => {
     const attribute = attributes.get(key);
@@ -221,7 +211,7 @@ function readStory(node: ElementNode, filename: string): VueCsfStory {
       }
       return attribute.value;
     }
-    const value = staticString(parseExpression(attribute));
+    const value = staticString(parseAttribute(attribute));
     if (value === undefined) {
       throw new VueCsfError(
         filename,
@@ -249,7 +239,7 @@ function readStory(node: ElementNode, filename: string): VueCsfStory {
   const tagsAttribute = attributes.get('tags');
   if (tagsAttribute) {
     const value =
-      'expression' in tagsAttribute ? staticStringArray(parseExpression(tagsAttribute)) : undefined;
+      'expression' in tagsAttribute ? staticStringArray(parseAttribute(tagsAttribute)) : undefined;
     if (!value) {
       throw new VueCsfError(
         filename,
@@ -274,7 +264,7 @@ function readStory(node: ElementNode, filename: string): VueCsfStory {
       }
       asChild = true;
     } else {
-      const value = parseExpression(asChildAttribute);
+      const value = parseAttribute(asChildAttribute);
       if (value.type !== 'BooleanLiteral') {
         throw new VueCsfError(
           filename,
@@ -287,7 +277,7 @@ function readStory(node: ElementNode, filename: string): VueCsfStory {
   }
 
   const slotOf = (element: ElementNode): string | undefined => {
-    const slot = slotDirective(element);
+    const slot = findDir(element, 'slot', true);
     if (!slot) return undefined;
     const arg = simpleExpression(slot.arg);
     if (arg && !arg.isStatic) {
@@ -312,8 +302,7 @@ function readStory(node: ElementNode, filename: string): VueCsfStory {
     if (children.length > 0) slots.add(ownSlot);
   } else {
     for (const child of children) {
-      const slot =
-        child.type === NodeTypes.ELEMENT && child.tag === 'template' ? slotOf(child) : undefined;
+      const slot = isTemplateNode(child) ? slotOf(child) : undefined;
       slots.add(slot ?? 'default');
     }
   }

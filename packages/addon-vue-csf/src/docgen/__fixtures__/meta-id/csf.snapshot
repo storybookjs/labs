@@ -1,0 +1,34 @@
+import IdBadge from './IdBadge.vue';
+
+/** A meta with an `id`, which the ids of the stories start with instead of the title. */
+export default {
+  title: "Fixtures/Meta id",
+  id: "fixed-id",
+  component: IdBadge,
+};
+
+/** The id of a story comes from its export name, not from its name. */
+export const First = {
+  name: "One",
+  args: {  },
+  render: (args) => ({
+    components: { IdBadge },
+    setup() {
+      return { args };
+    },
+    template: "<IdBadge text=\"1\" />",
+  }),
+};
+
+/** Its warning is found by that id. */
+export const Second = {
+  name: "Two",
+  args: {  },
+  render: (args) => ({
+    components: { IdBadge },
+    setup() {
+      return { args };
+    },
+    template: "<IdBadge :text=\"text\" />",
+  }),
+};

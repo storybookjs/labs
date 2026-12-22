@@ -1,0 +1,33 @@
+{
+  "apiDescription": "## Props
+
+```
+export type IdBadgeProps = {
+  text?: string;
+}
+```",
+  "argTypes": {
+    "text": {
+      "description": "",
+      "name": "text",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": false,
+      },
+    },
+  },
+  "description": "A meta with an `id`, which the ids of the stories start with instead of the title.",
+  "id": "meta-id",
+  "jsDocTags": {},
+  "name": "IdBadge",
+  "path": "./meta-id/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

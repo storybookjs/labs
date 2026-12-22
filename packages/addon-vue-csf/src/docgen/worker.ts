@@ -1,30 +1,23 @@
-import { getComponentIdFromEntry, getStoryImportPathFromEntry } from 'storybook/internal/common';
+import { getStoryImportPathFromEntry } from 'storybook/internal/common';
 import type { DocgenMiddleware, DocgenPayload } from 'storybook/internal/types';
 
 import { resolve } from 'pathe';
 
+import { STORIES_FILE } from '../shared/stories-file.ts';
 import { type CsfCacheFile, writeCsfCacheFile } from './cache/index.ts';
 import { toImportPath } from './cache/paths.ts';
-import { csfCacheError } from './cache/restore.ts';
-import { VUE_CSF_STORY_FILE_TEST, withStoryFile } from './entry.ts';
+import { failedPayload, withStoryFile } from './entry.ts';
 
 /** Creates a docgen middleware that documents `.stories.vue` files through their CSF file. */
 export function createDocgenProvider(): DocgenMiddleware {
   return (nextDocgen) => async (input) => {
     const importPath = getStoryImportPathFromEntry(input.entry);
-    if (!importPath || !VUE_CSF_STORY_FILE_TEST.test(importPath)) return nextDocgen(input);
+    if (!importPath || !STORIES_FILE.test(importPath)) return nextDocgen(input);
     let cache: CsfCacheFile;
     try {
       cache = await writeCsfCacheFile(importPath);
     } catch (error) {
-      // Report the failure on the stories file, the same way the story-docs provider does.
-      return {
-        id: getComponentIdFromEntry(input.entry),
-        name: input.entry.title.split('/').at(-1)!,
-        path: importPath,
-        jsDocTags: {},
-        error: csfCacheError(importPath, error),
-      };
+      return { ...failedPayload(input.entry, importPath, error), jsDocTags: {} };
     }
     const payload = await nextDocgen({ entry: withStoryFile(input.entry, cache.cacheImportPath) });
     return payload && restoreDocgen(payload, cache, importPath);

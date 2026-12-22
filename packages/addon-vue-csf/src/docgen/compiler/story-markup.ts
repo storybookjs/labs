@@ -1,17 +1,16 @@
 import {
   type DirectiveNode,
   type ElementNode,
+  findDir,
+  findProp,
+  isTemplateNode,
   NodeTypes,
   type TemplateChildNode,
 } from '@vue/compiler-dom';
 import { parse as parseSfc } from 'vue/compiler-sfc';
 
 import type { VueCsfAnalysis } from '../../compiler-shared/analyze/index.ts';
-import {
-  resolvesTo,
-  simpleExpression,
-  slotDirective,
-} from '../../compiler-shared/analyze/template.ts';
+import { resolvesTo, simpleExpression } from '../../compiler-shared/analyze/template.ts';
 import { commentText, sliceBlock } from './text.ts';
 
 /** Tool directive comments (`eslint-disable`, `@ts-ignore`), which are not descriptions. */
@@ -52,8 +51,8 @@ function slotNameAndParam(slot: DirectiveNode): { name: string; param: string | 
 }
 
 function isSlotTemplate(node: TemplateChildNode, name?: string): node is ElementNode {
-  if (node.type !== NodeTypes.ELEMENT || node.tag !== 'template') return false;
-  const slot = slotDirective(node);
+  if (!isTemplateNode(node)) return false;
+  const slot = findDir(node, 'slot', true);
   return !!slot && (name === undefined || slotNameAndParam(slot).name === name);
 }
 
@@ -66,11 +65,11 @@ function slotsOf(node: ElementNode, source: string): Map<string, SlotSource> {
     nodes.length
       ? sliceBlock(source, nodes[0]!.loc.start.offset, nodes.at(-1)!.loc.end.offset)
       : '';
-  const own = slotDirective(node);
+  const own = findDir(node, 'slot', true);
   const defaults: TemplateChildNode[] = [];
   for (const child of node.children) {
     if (isSlotTemplate(child)) {
-      const { name, param } = slotNameAndParam(slotDirective(child)!);
+      const { name, param } = slotNameAndParam(findDir(child, 'slot', true)!);
       slots.set(name, { content: sliceOf(child.children), param, nodes: child.children });
     } else if (child.type !== NodeTypes.COMMENT || defaults.length > 0) {
       defaults.push(child);
@@ -111,19 +110,12 @@ export function readStoryMarkups(
       template = slotsOf(node, source).get('default');
     } else if (resolvesTo(node, meta.storyLocal)) {
       const story = analysis.stories[index++]!;
-      const args = simpleExpression(
-        node.props.find(
-          (prop): prop is DirectiveNode =>
-            prop.type === NodeTypes.DIRECTIVE &&
-            prop.name === 'bind' &&
-            simpleExpression(prop.arg)?.content === 'args'
-        )?.exp
-      )?.content;
-      const own = slotDirective(node);
+      const args = findProp(node, 'args', true, true) as DirectiveNode | undefined;
+      const own = findDir(node, 'slot', true);
       const innerNodes = node.children.filter((child) => !isSlotTemplate(child, 'template'));
       markups.set(story.exportName, {
         comment,
-        args,
+        args: simpleExpression(args?.exp)?.content,
         slots: slotsOf(node, source),
         inner: innerNodes.some((child) => child.type !== NodeTypes.TEXT || child.content.trim())
           ? sliceBlock(source, innerNodes[0]!.loc.start.offset, innerNodes.at(-1)!.loc.end.offset)

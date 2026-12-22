@@ -60,7 +60,7 @@ export function templateReferences(
       if (isReference && !isLocal && !scope.has(identifier.name)) identifiers.add(identifier.name);
     });
   };
-  /** Adds the names `pattern` declares to `into`; its default values read the `around` scope. */
+  // Adds the names `pattern` declares to `into`; its default values read the `around` scope.
   const declare = (pattern: string | undefined, around: ReadonlySet<string>, into: Set<string>) => {
     collect(pattern && `(${pattern}) => {}`, around);
     declaredNames(pattern).forEach((declared) => into.add(declared));

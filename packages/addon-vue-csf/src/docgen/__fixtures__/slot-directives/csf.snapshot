@@ -1,0 +1,46 @@
+import DirectiveList from './DirectiveList.vue';
+
+/** A list, in stories with a slot directive on the story itself. */
+export default {
+  title: "Fixtures/Slot directives",
+  component: DirectiveList,
+};
+
+/** The props of the default slot. */
+export const Scoped = {
+  name: "Scoped",
+  args: { "default": undefined },
+  render: (args) => ({
+    components: { DirectiveList },
+    setup() {
+      return { args };
+    },
+    template: "<DirectiveList v-bind=\"args\">\n  <template #default=\"{ n }\">\n    {{ n }}\n  </template>\n</DirectiveList>",
+  }),
+};
+
+/** A named slot without props. */
+export const Named = {
+  name: "Named",
+  args: { "footer": undefined },
+  render: (args) => ({
+    components: { DirectiveList },
+    setup() {
+      return { args };
+    },
+    template: "<DirectiveList v-bind=\"args\">\n  <template #footer>\n    Footer\n  </template>\n</DirectiveList>",
+  }),
+};
+
+/** Props with a double quote are written in single quotes. */
+export const Quoted = {
+  name: "Quoted",
+  args: { "default": undefined },
+  render: (args) => ({
+    components: { DirectiveList },
+    setup() {
+      return { args };
+    },
+    template: "<DirectiveList v-bind=\"args\">\n  <template #default='{ n = \"x\" }'>\n    {{ n }}\n  </template>\n</DirectiveList>",
+  }),
+};

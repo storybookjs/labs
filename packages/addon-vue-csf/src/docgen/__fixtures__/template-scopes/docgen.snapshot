@@ -1,0 +1,72 @@
+{
+  "apiDescription": "## Props
+
+```
+export type ScopedListProps = {
+  x?: number;
+}
+```
+
+## Slots
+
+Each slot is typed with the props it passes to its content.
+
+```
+export type ScopedListSlots = {
+  default: { value?: number | undefined; x?: number | undefined; n?: number | undefined; };
+  footer: { x?: number | undefined; };
+}
+```",
+  "argTypes": {
+    "default": {
+      "description": "",
+      "name": "default",
+      "table": {
+        "category": "slots",
+        "type": {
+          "summary": "{ value?: number; x?: number | undefined; n?: number | undefined; }",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "{ value?: number | undefined; x?: number | undefined; n?: number | undefined; }",
+      },
+    },
+    "footer": {
+      "description": "",
+      "name": "footer",
+      "table": {
+        "category": "slots",
+        "type": {
+          "summary": "{ x?: number; }",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "{ x?: number | undefined; }",
+      },
+    },
+    "x": {
+      "description": "",
+      "name": "x",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "number",
+        },
+      },
+      "type": {
+        "name": "number",
+        "required": false,
+      },
+    },
+  },
+  "description": "Names a template declares itself hide the ones of the script; only the latter get a warning.",
+  "id": "template-scopes",
+  "jsDocTags": {},
+  "name": "ScopedList",
+  "path": "./template-scopes/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

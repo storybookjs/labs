@@ -1,11 +1,11 @@
 import { fileURLToPath } from 'mlly';
 import { readFileSync } from 'node:fs';
+import { SourceMap, type SourceMapPayload } from 'node:module';
 import { compileScript, parse } from 'vue/compiler-sfc';
-import { expect } from 'vite-plus/test';
 
 import { analyzeVueCsf } from '../../compiler-shared/analyze/index.ts';
 import { moveVueCsfMeta } from '../meta/compiler/move-meta.ts';
-import { metaKey, type TransformVueCsfResult } from '../shared/generated-code.ts';
+import type { TransformVueCsfResult } from '../shared/generated-code.ts';
 
 /** Path of the fixture stories file. */
 export const filename = '/project/src/Button.stories.vue';
@@ -15,10 +15,7 @@ export const source: string = readFileSync(
   'utf8'
 );
 /** Preview proxy id, never resolved. */
-export const proxy = 'virtual:vue-csf/test/preview';
-export const runtime = '@storybook/addon-vue-csf/internal/runtime';
-/** Meta key of {@link filename}, as JSON. */
-export const key: string = JSON.stringify(metaKey(filename, root));
+const proxy = 'virtual:vue-csf/test/preview';
 
 /** Returns a stories file that imports the preview and `Button`, then runs `script`. */
 export const simple = (
@@ -28,11 +25,13 @@ export const simple = (
 ): string =>
   `<script setup${lang}>\nimport preview from '#.storybook/preview';\nimport Button from './Button.vue';\n${script}\n</script>\n<template>${template}</template>`;
 
-/** Asserts that the code contains both texts, with `first` before `second`. */
-export function expectBefore(code: string, first: string, second: string): void {
-  expect(code).toContain(first);
-  expect(code).toContain(second);
-  expect(code.indexOf(first)).toBeLessThan(code.indexOf(second));
+/** Returns the source line that the first output line with `text` maps to. */
+export function sourceLineOf({ code, map }: TransformVueCsfResult, text: string): string {
+  const line = code.split('\n').findIndex((content) => content.includes(text));
+  const payload = JSON.parse(map.toString()) as SourceMapPayload;
+  const entry = new SourceMap(payload).findEntry(line, 0);
+  if (!('originalLine' in entry)) throw new Error(`"${text}" is not mapped`);
+  return payload.sourcesContent[0]!.split('\n')[entry.originalLine]!;
 }
 
 /** Returns the stories file after the meta plugin. */
@@ -47,9 +46,9 @@ export function moved(sfc: string): TransformVueCsfResult {
 }
 
 /**
- * Returns the script `@vitejs/plugin-vue` compiles from the moved stories file. `inlineTemplate` is on in builds and off in development.
+ * Returns the script `@vitejs/plugin-vue` compiles from the moved stories file in a build.
  */
-export function compile(sfc: string, inlineTemplate = true): string {
+export function compile(sfc: string): string {
   const { descriptor } = parse(moved(sfc).code, { filename });
-  return compileScript(descriptor, { id: 'abc', inlineTemplate }).content;
+  return compileScript(descriptor, { id: 'abc', inlineTemplate: true }).content;
 }

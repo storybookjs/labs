@@ -11,7 +11,12 @@ import { writeCsfCacheFile } from './cache/index.ts';
 import { VueCsfError } from '../compiler-shared/errors.ts';
 import { cacheFileFor } from './cache/paths.ts';
 import { createRestore, csfCacheError, displayPaths } from './cache/restore.ts';
-import { createVueCsfStoryDocsProvider, DOCGEN_WORKER, finishStoryDocs } from './story-docs.ts';
+import {
+  createVueCsfStoryDocsProvider,
+  DOCGEN_WORKER,
+  finishStoryDocs,
+  type SnippetHook,
+} from './story-docs.ts';
 import { createDocgenProvider } from './worker.ts';
 
 vi.mock('storybook/internal/common', async (importOriginal) => ({
@@ -68,31 +73,55 @@ const entry = (importPath: string): IndexEntry =>
   }) as IndexEntry;
 
 describe('the docgen worker', () => {
+  /** The docgen of a stories file, from a renderer whose payload for the file it is given has `parts`. */
+  const docgenOf = (importPath: string, parts: (given: string) => Partial<DocgenPayload>) =>
+    createDocgenProvider()(async ({ entry: { importPath: given } }) => ({
+      id: 'card',
+      name: 'Card',
+      path: given,
+      jsDocTags: {},
+      ...parts(given),
+    }))({ entry: entry(importPath) });
+
   it('hands the renderer the CSF file of a .stories.vue entry and puts the stories file back', async () => {
     const { root, restore } = project();
     try {
-      const next = vi.fn<(input: { entry: IndexEntry }) => Promise<DocgenPayload>>(
-        async ({ entry: given }) => {
-          const importPath = (given as { importPath: string }).importPath;
-          return {
-            id: 'card',
-            name: 'Card',
-            path: importPath,
-            jsDocTags: {},
-            error: { name: 'x', message: `${importPath}: failed in ${join(root, importPath)}` },
-          } as DocgenPayload;
-        }
-      );
-      const payload = await createDocgenProvider()(next)({
-        entry: entry('./src/Card.stories.vue'),
+      let handed = '';
+      const payload = await docgenOf('./src/Card.stories.vue', (given) => {
+        handed = given;
+        return { error: { name: 'x', message: `${given}: failed in ${join(root, given)}` } };
       });
-      const handed = (next.mock.calls[0]![0].entry as { importPath: string }).importPath;
       expect(handed).toMatch(
         /^\.\/node_modules\/\.cache\/test\/addon-vue-csf\/[\w-]+\/src\/Card\.stories\.vue\.stories\.ts$/
       );
-      expect(readFileSync(join(root, handed), 'utf8')).toContain(
-        `import Card from '${root}/src/Card.vue';\n\n/** A card. */\nexport default {\n  component: Card,\n};`
-      );
+      expect(readFileSync(join(root, handed), 'utf8').replaceAll(root, '<root>'))
+        .toMatchInlineSnapshot(`
+        "import Card from '<root>/src/Card.vue';
+
+        /** A card. */
+        export default {
+          component: Card,
+        };
+
+        /** First. */
+        export const A = {
+          name: "A",
+          args: { heading: 'x' },
+        };
+
+        export const Static = {
+          name: "Static",
+          args: {  },
+          render: (args) => ({
+            components: { Card },
+            setup() {
+              return { args };
+            },
+            template: "<Card heading=\\"y\\" />",
+          }),
+        };
+        "
+      `);
       expect(payload?.path).toBe('./src/Card.stories.vue');
       expect(payload?.error?.message).toBe(
         `./src/Card.stories.vue: failed in ./src/Card.stories.vue${GENERATED_NOTE}`
@@ -105,24 +134,14 @@ describe('the docgen worker', () => {
   it('drops the code frame, the position and the CSF text from an error, and says where it comes from', async () => {
     const { root, restore } = project();
     try {
-      const next = vi.fn<(input: { entry: IndexEntry }) => Promise<DocgenPayload>>(
-        async ({ entry: given }) => {
-          const importPath = (given as { importPath: string }).importPath;
-          const code = readFileSync(join(root, importPath), 'utf8');
-          return {
-            id: 'card',
-            name: 'Card',
-            path: importPath,
-            jsDocTags: {},
-            error: {
-              name: 'No component',
-              message: `No component import found\n${join(root, importPath)}: (3:0)\n> 3 | export default { component: Card };\n    | ^\n\n${importPath}:\n${code}`,
-            },
-          } as DocgenPayload;
-        }
-      );
-      const payload = await createDocgenProvider()(next)({
-        entry: entry('./src/Card.stories.vue'),
+      const payload = await docgenOf('./src/Card.stories.vue', (given) => {
+        const code = readFileSync(join(root, given), 'utf8');
+        return {
+          error: {
+            name: 'No component',
+            message: `No component import found\n${join(root, given)}: (3:0)\n> 3 | export default { component: Card };\n    | ^\n\n${given}:\n${code}`,
+          },
+        };
       });
       expect(payload?.error?.message).toBe(`No component import found${GENERATED_NOTE}`);
     } finally {
@@ -135,22 +154,14 @@ describe('the docgen worker', () => {
       'src/Plain.stories.vue': `<script lang="ts">\nconst HEADING = 'From the plain script';\n</script>\n${sfc(`import Card from './Card.vue';\nconst { Story } = preview.meta({ component: Card });`, '<Story name="A" :args="{ heading: HEADING }" />')}`,
     });
     try {
-      const next = async ({ entry: given }: { entry: IndexEntry }) => {
-        const importPath = (given as { importPath: string }).importPath;
-        const code = readFileSync(join(root, importPath), 'utf8');
+      const payload = await docgenOf('./src/Plain.stories.vue', (given) => {
+        const code = readFileSync(join(root, given), 'utf8');
         return {
-          id: 'plain',
-          name: 'Card',
-          path: importPath,
-          jsDocTags: {},
           error: {
             name: 'x',
-            message: `Unexpected value\n${join(root, importPath)}: (3:0)\n> 3 | const HEADING = 'From the plain script';\n    | ^\n\n${importPath}:\n${code}`,
+            message: `Unexpected value\n${join(root, given)}: (3:0)\n> 3 | const HEADING = 'From the plain script';\n    | ^\n\n${given}:\n${code}`,
           },
-        } as DocgenPayload;
-      };
-      const payload = await createDocgenProvider()(next)({
-        entry: entry('./src/Plain.stories.vue'),
+        };
       });
       expect(payload?.error?.message).toBe(
         `Unexpected value${GENERATED_NOTE.replace('Card.stories.vue', 'Plain.stories.vue')}`
@@ -163,20 +174,12 @@ describe('the docgen worker', () => {
   it('keeps the lines of a message that are not a code frame, without positions in the CSF file', async () => {
     const { restore } = project();
     try {
-      const next = async ({ entry: given }: { entry: IndexEntry }) =>
-        ({
-          id: 'card',
-          name: 'Card',
-          path: (given as { importPath: string }).importPath,
-          jsDocTags: {},
-          error: {
-            name: 'x',
-            message: `Unexpected token: (3:0)\nExpected one of\n  | "primary"\n  | "ghost"\nCSF: unexpected title (line 3, col 41)\nUse a ratio (16:9) here, at ${(given as { importPath: string }).importPath}:3:41\n    |      ^ Unexpected token`,
-          },
-        }) as DocgenPayload;
-      const payload = await createDocgenProvider()(next)({
-        entry: entry('./src/Card.stories.vue'),
-      });
+      const payload = await docgenOf('./src/Card.stories.vue', (given) => ({
+        error: {
+          name: 'x',
+          message: `Unexpected token: (3:0)\nExpected one of\n  | "primary"\n  | "ghost"\nCSF: unexpected title (line 3, col 41)\nUse a ratio (16:9) here, at ${given}:3:41\n    |      ^ Unexpected token`,
+        },
+      }));
       expect(payload?.error?.message).toBe(
         `Unexpected token\nExpected one of\n  | "primary"\n  | "ghost"\nCSF: unexpected title\nUse a ratio (16:9) here, at ./src/Card.stories.vue${GENERATED_NOTE}`
       );
@@ -185,11 +188,15 @@ describe('the docgen worker', () => {
     }
   });
 
-  it('passes any other entry on unchanged', async () => {
-    const next = vi.fn<() => Promise<undefined>>(async () => undefined);
-    const input = { entry: entry('./src/Card.stories.ts') };
-    await createDocgenProvider()(next)(input);
-    expect(next).toHaveBeenCalledWith(input);
+  it('gives the docgen of the renderer for any other entry', async () => {
+    const error = { name: 'x', message: 'at /project/src/Card.stories.ts:3:41' };
+    expect(await docgenOf('./src/Card.stories.ts', () => ({ error }))).toEqual({
+      id: 'card',
+      name: 'Card',
+      path: './src/Card.stories.ts',
+      jsDocTags: {},
+      error,
+    });
   });
 });
 
@@ -207,11 +214,23 @@ describe('writeCsfCacheFile', () => {
     });
     try {
       const cache = await writeCsfCacheFile('./src/Alias.stories.vue');
-      const code = readFileSync(cache.cacheFile, 'utf8');
-      expect(code).toContain(`import Card from '${root}/src/components/Card.vue';`);
       // An alias only Vite knows is not resolved; a package resolves from the cache folder.
-      expect(code).toContain("import Other from '~vite/Other.vue';");
-      expect(code).toContain("import { x } from 'pkg';");
+      expect(readFileSync(cache.cacheFile, 'utf8').replaceAll(root, '<root>'))
+        .toMatchInlineSnapshot(`
+        "import Card from '<root>/src/components/Card.vue';
+        import Other from '~vite/Other.vue';
+        import { x } from 'pkg';
+
+        export default {
+          component: Card,
+        };
+
+        export const A = {
+          name: "A",
+          args: {  },
+        };
+        "
+      `);
       expect(cache.restore(`import Card from '${root}/src/components/Card.vue';`)).toBe(
         "import Card from '@/components/Card.vue';"
       );
@@ -235,7 +254,20 @@ describe('writeCsfCacheFile', () => {
     try {
       const cache = await writeCsfCacheFile('./packages/ui/src/Kit.stories.vue');
       const absolute = `import { Kit } from '${root}/packages/ui/node_modules/local-kit/index.js';`;
-      expect(readFileSync(cache.cacheFile, 'utf8')).toContain(absolute);
+      expect(readFileSync(cache.cacheFile, 'utf8').replaceAll(root, '<root>'))
+        .toMatchInlineSnapshot(`
+        "import { Kit } from '<root>/packages/ui/node_modules/local-kit/index.js';
+
+        export default {
+          component: Kit,
+        };
+
+        export const A = {
+          name: "A",
+          args: {  },
+        };
+        "
+      `);
       expect(cache.restore(absolute)).toBe("import { Kit } from 'local-kit';");
     } finally {
       restore();
@@ -358,7 +390,7 @@ describe('a stories file the addon cannot read', () => {
   });
 
   it('gives the same error from the docgen worker and the story-docs provider', async () => {
-    const { root, restore } = project();
+    const { restore } = project();
     try {
       const missing = entry('./src/Missing.stories.vue');
       const docgen = await createDocgenProvider()(async () => undefined)({ entry: missing });
@@ -368,9 +400,18 @@ describe('a stories file the addon cannot read', () => {
         } as never)
       ).extract({ entry: missing });
       expect(docgen?.error).toEqual(storyDocs?.error);
-      expect(docgen).toMatchObject({ id: 'card', path: './src/Missing.stories.vue' });
-      expect(docgen?.error?.message).toContain('./src/Missing.stories.vue');
-      expect(docgen?.error?.message).not.toContain(root);
+      expect(docgen).toMatchInlineSnapshot(`
+        {
+          "error": {
+            "message": "./src/Missing.stories.vue: ENOENT: no such file or directory, open './src/Missing.stories.vue'",
+            "name": "Vue CSF stories file could not be read",
+          },
+          "id": "card",
+          "jsDocTags": {},
+          "name": "Card",
+          "path": "./src/Missing.stories.vue",
+        }
+      `);
     } finally {
       restore();
     }
@@ -409,37 +450,6 @@ describe('the story-docs provider', () => {
 });
 
 describe('finishStoryDocs', () => {
-  it('gives the warnings of a story that has no snippet', async () => {
-    const { restore } = project({
-      'src/Local.stories.vue': sfc(
-        `import Card from './Card.vue';\nconst heading = 'H';\nconst { Story } = preview.meta({ component: Card });`,
-        '<Story name="One"><template #template><Card :heading="heading" /></template></Story>'
-      ),
-    });
-    try {
-      const cache = await writeCsfCacheFile('./src/Local.stories.vue');
-      const finished = finishStoryDocs(
-        {
-          id: 'local',
-          name: 'Card',
-          path: cache.cacheImportPath,
-          stories: { 'local--one': { id: 'local--one', name: 'One', warning: 'No snippet.' } },
-        },
-        cache,
-        { title: 'Local' }
-      );
-      expect(finished.stories['local--one']).toMatchInlineSnapshot(`
-        {
-          "id": "local--one",
-          "name": "One",
-          "warning": "No snippet. The snippet uses \`heading\` from the stories file, which it does not declare.",
-        }
-      `);
-    } finally {
-      restore();
-    }
-  });
-
   it('restores the paths in the template of a snippet, and drops it for a snippet of its own', async () => {
     const { root, restore } = project();
     try {
@@ -665,144 +675,148 @@ describe('finishStoryDocs', () => {
         restore();
       }
     });
-  });
 
-  it('restores the stories file, adds the warnings, uses its own as-child snippets and runs the hook', async () => {
-    const { root, restore } = project();
-    try {
-      const cache = await writeCsfCacheFile('./src/Card.stories.vue');
-      const payload: StoryDocsPayload = {
-        id: 'card',
-        name: 'Card',
-        path: cache.cacheImportPath,
-        stories: {
-          'card--a': {
-            id: 'card--a',
-            name: 'A',
-            description: 'First.',
-            snippet: `<script lang="ts" setup>\nimport Card from '${root}/src/Card.vue';\n</script>\n\n<template>\n  <Card heading="x" />\n</template>`,
-          },
-          'card--static': {
-            id: 'card--static',
-            name: 'Static',
-            warning: 'No static snippet: args.',
-          },
-        },
-      };
-      const hook = vi.fn<(snippet: string, context: unknown) => string>((snippet) =>
-        snippet.replace(/^<script[^]*?<\/script>\n\n/, '')
-      );
-      const finished = finishStoryDocs(payload, cache, { title: 'Card', hook });
-      expect(finished.path).toBe('./src/Card.stories.vue');
-      expect(finished.stories['card--a']).toEqual({
-        id: 'card--a',
-        name: 'A',
-        description: 'First.',
-        snippet: '<template>\n  <Card heading="x" />\n</template>',
-      });
-      expect(hook.mock.calls[0]![1]).toEqual({
-        story: { id: 'card--a', name: 'A', exportName: 'A' },
-        importPath: './src/Card.stories.vue',
-        componentName: 'Card',
-        importStatement: "import Card from './Card.vue';",
-      });
-      expect(finished.stories['card--static']).toEqual({
-        id: 'card--static',
-        name: 'Static',
-        snippet: '<template>\n  <Card heading="y" />\n</template>',
-      });
-    } finally {
-      restore();
-    }
-  });
+    it('keeps the snippet and its template, and logs the error, when the hook throws', async () => {
+      const { restore } = project();
+      try {
+        expect(
+          await hooked(() => {
+            throw new Error('boom');
+          })
+        ).toMatchInlineSnapshot(`
+          {
+            "id": "card--a",
+            "logged": [
+              "The Vue CSF snippet hook failed for the story "A" (A) of ./src/Card.stories.vue; its snippet is kept as is. boom",
+              "The Vue CSF snippet hook failed for the story "B" of ./src/Card.stories.vue; its snippet is kept as is. boom",
+            ],
+            "name": "A",
+            "snippet": "<script lang="ts" setup>
+          import Card from './Card.vue';
+          </script>
 
-  it('keeps the snippet and warns when the hook throws', async () => {
-    const { root, restore } = project();
-    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
-    try {
-      const cache = await writeCsfCacheFile('./src/Card.stories.vue');
-      const snippet = `<script lang="ts" setup>\nimport Card from '${root}/src/Card.vue';\n</script>\n\n<template>\n  <Card heading="x" />\n</template>`;
-      const finished = finishStoryDocs(
-        {
+          <template>
+            <Card heading="x" />
+          </template>",
+            "template": "<script lang="ts" setup>
+          import Card from './Card.vue';
+          </script>
+
+          <template>
+            <Card⟦attr heading ~" "⟫ heading="x"⟧ />
+          </template>",
+          }
+        `);
+      } finally {
+        restore();
+      }
+    });
+
+    it('keeps the snippet of a hook that returns nothing', async () => {
+      const { restore } = project();
+      try {
+        expect(await hooked(() => undefined)).toMatchInlineSnapshot(`
+          {
+            "id": "card--a",
+            "logged": [],
+            "name": "A",
+            "snippet": "<script lang="ts" setup>
+          import Card from './Card.vue';
+          </script>
+
+          <template>
+            <Card heading="x" />
+          </template>",
+            "template": "<script lang="ts" setup>
+          import Card from './Card.vue';
+          </script>
+
+          <template>
+            <Card⟦attr heading ~" "⟫ heading="x"⟧ />
+          </template>",
+          }
+        `);
+      } finally {
+        restore();
+      }
+    });
+
+    it('gets the story, the stories file and the import of the component', async () => {
+      const { restore } = project();
+      try {
+        const cache = await writeCsfCacheFile('./src/Card.stories.vue');
+        const payload: StoryDocsPayload = {
           id: 'card',
           name: 'Card',
           path: cache.cacheImportPath,
-          stories: { 'card--a': { id: 'card--a', name: 'A', snippet } },
-        },
-        cache,
-        {
-          title: 'Card',
-          hook: () => {
-            throw new Error('boom');
-          },
-        }
-      );
-      expect(finished.stories['card--a']!.snippet).toBe(cache.restore(snippet));
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(warn.mock.calls[0]![0]).toMatch(/"A" \(A\) of \.\/src\/Card\.stories\.vue.*boom/);
-    } finally {
-      warn.mockRestore();
-      restore();
-    }
-  });
-
-  it('matches stories by the `id` of the meta when it has one', async () => {
-    const { restore } = project({
-      'src/Id.stories.vue': sfc(
-        `import Card from './Card.vue';\nconst { Story } = preview.meta({ id: 'fixed', title: 'Renamed', component: Card });`,
-        '<Story name="One" as-child><Card heading="1" /></Story>'
-      ),
-    });
-    try {
-      const cache = await writeCsfCacheFile('./src/Id.stories.vue');
-      const finished = finishStoryDocs(
-        {
-          id: 'fixed',
-          name: 'Card',
-          path: cache.cacheImportPath,
-          stories: { 'fixed--one': { id: 'fixed--one', name: 'One', warning: 'No snippet.' } },
-        },
-        cache,
-        { title: 'Renamed' }
-      );
-      expect(finished.stories['fixed--one']!.snippet).toContain('<Card heading="1" />');
-    } finally {
-      restore();
-    }
-  });
-
-  it('matches stories by id', async () => {
-    const { restore } = project({
-      'src/Same.stories.vue': sfc(
-        `import Card from './Card.vue';\nconst { Story } = preview.meta({ component: Card });`,
-        '<Story name="One" export-name="First" as-child><Card heading="1" /></Story>\n<Story name="Two" export-name="Second" as-child><Card heading="2" /></Story>'
-      ),
-    });
-    try {
-      const cache = await writeCsfCacheFile('./src/Same.stories.vue');
-      const hook =
-        vi.fn<(snippet: string, context: { story: { exportName?: string } }) => undefined>();
-      const finished = finishStoryDocs(
-        {
-          id: 'same',
-          name: 'Card',
-          path: cache.cacheImportPath,
           stories: {
-            'same--first': { id: 'same--first', name: 'One', warning: 'No static snippet.' },
-            'same--second': { id: 'same--second', name: 'Two', warning: 'No static snippet.' },
+            'card--a': {
+              id: 'card--a',
+              name: 'The first',
+              description: 'First.',
+              snippet: `import Other from './Other.vue';\nimport Card from './Card.vue';\n<Card />`,
+            },
+            // `as-child`: the hook gets the addon's own snippet, which has no warning.
+            'card--static': {
+              id: 'card--static',
+              name: 'Static',
+              warning: 'No static snippet: args.',
+            },
           },
-        },
-        cache,
-        { title: 'Same', hook }
-      );
-      expect(finished.stories['same--first']!.snippet).toContain('<Card heading="1" />');
-      expect(finished.stories['same--second']!.snippet).toContain('<Card heading="2" />');
-      expect(hook.mock.calls.map(([, context]) => context.story.exportName)).toEqual([
-        'First',
-        'Second',
-      ]);
-    } finally {
-      restore();
-    }
+        };
+        const hook: SnippetHook = (snippet, context) =>
+          `${snippet}\n${JSON.stringify(context, null, 2)}`;
+        expect(finishStoryDocs(payload, cache, { title: 'Card', hook })).toMatchInlineSnapshot(`
+          {
+            "id": "card",
+            "name": "Card",
+            "path": "./src/Card.stories.vue",
+            "stories": {
+              "card--a": {
+                "description": "First.",
+                "id": "card--a",
+                "name": "The first",
+                "snippet": "import Other from './Other.vue';
+          import Card from './Card.vue';
+          <Card />
+          {
+            "story": {
+              "id": "card--a",
+              "name": "The first",
+              "exportName": "A"
+            },
+            "importPath": "./src/Card.stories.vue",
+            "componentName": "Card",
+            "importStatement": "import Card from './Card.vue';"
+          }",
+              },
+              "card--static": {
+                "id": "card--static",
+                "name": "Static",
+                "snippet": "<script lang="ts" setup>
+          import Card from './Card.vue';
+          </script>
+
+          <template>
+            <Card heading="y" />
+          </template>
+          {
+            "story": {
+              "id": "card--static",
+              "name": "Static",
+              "exportName": "Static"
+            },
+            "importPath": "./src/Card.stories.vue",
+            "componentName": "Card",
+            "importStatement": "import Card from './Card.vue';"
+          }",
+              },
+            },
+          }
+        `);
+      } finally {
+        restore();
+      }
+    });
   });
 });

@@ -181,10 +181,10 @@ export function storySource(
         ? [componentLocal]
         : []
     );
-    /** Imported values and `<NS.Thing>` namespaces the template uses. */
+    // Imported values and `<NS.Thing>` namespaces the template uses.
     const values = new Set<string>();
     const notImported: string[] = [];
-    /** Components the scripts declare. */
+    // Components the scripts declare.
     const localComponents = new Set<string>();
     for (const tag of used.componentTags) {
       if (BUILT_IN_COMPONENTS.has(capitalize(camelize(tag)))) continue;

@@ -1,0 +1,17 @@
+<!-- Renamed -->
+<script lang="ts" setup>
+import NamedButton from './NamedButton.vue';
+</script>
+
+<template>
+  <named-button label="Button" />
+</template>
+
+<!-- Kebab Case -->
+<script lang="ts" setup>
+import NamedButton from './NamedButton.vue';
+</script>
+
+<template>
+  <p>Use one <named-button label="primary" /> per view.</p>
+</template>

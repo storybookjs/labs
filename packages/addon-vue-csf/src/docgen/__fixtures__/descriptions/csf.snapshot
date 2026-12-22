@@ -1,0 +1,40 @@
+import DescribedNote from './DescribedNote.vue';
+
+export default {
+  title: "Fixtures/Descriptions",
+  component: DescribedNote,
+};
+
+/** The first line.
+
+The second line, without the stars. */
+export const Starred = {
+  name: "Starred",
+  args: {  },
+};
+
+/** Kept above a tool directive. */
+export const AboveADirective = {
+  name: "Above a directive",
+  args: {  },
+};
+
+export const FormatterDirective = {
+  name: "Formatter directive",
+  args: {  },
+};
+
+export const TypeScriptDirective = {
+  name: "TypeScript directive",
+  args: {  },
+};
+
+export const CoverageDirectives = {
+  name: "Coverage directives",
+  args: {  },
+};
+
+export const WithoutAComment = {
+  name: "Without a comment",
+  args: {  },
+};

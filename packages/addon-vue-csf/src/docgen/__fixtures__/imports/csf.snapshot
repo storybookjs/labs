@@ -1,0 +1,55 @@
+import { label } from './labels.ts';
+import { sizes as allSizes } from './labels.ts';
+import ImportedLabel from './ImportedLabel.vue';
+import QuotedLabel from "./it's/QuotedLabel.vue";
+
+/** A label, in stories that use what the scripts import. */
+export default {
+  title: "Fixtures/Imports",
+  component: ImportedLabel,
+};
+
+/** The snippet only has the import its template uses. */
+export const Value = {
+  name: "Value",
+  args: {  },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args, label };
+    },
+    template: "<b>{{ label }}</b>",
+  }),
+};
+
+/** A path with a quote is written in double quotes. */
+export const QuotedPath = {
+  name: "Quoted path",
+  args: {  },
+  render: (args) => ({
+    components: { QuotedLabel },
+    setup() {
+      return { args };
+    },
+    template: "<QuotedLabel text=\"Name\" />",
+  }),
+};
+
+/** An import used in a slot. */
+export const ValueInASlot = {
+  name: "Value in a slot",
+  args: { "default": undefined },
+  render: (args) => ({
+    components: { ImportedLabel },
+    setup() {
+      return { args, allSizes };
+    },
+    template: "<ImportedLabel v-bind=\"args\">\n  <i>{{ allSizes.join() }}</i>\n</ImportedLabel>",
+  }),
+};
+
+/** Has the name of an imported type, which is not copied. */
+export const Size = {
+  name: "Size",
+  args: { text: 'small' },
+};

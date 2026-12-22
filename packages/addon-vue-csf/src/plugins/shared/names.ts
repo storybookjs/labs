@@ -1,3 +1,5 @@
+/** Name of the main plugin of `@vitejs/plugin-vue`. */
+export const VUE_PLUGIN_NAME = 'vite:vue';
 /** Name of the plugin that moves `preview.meta()` out of `<script setup>`. */
 export const META_PLUGIN_NAME = 'storybook:vue-csf:meta';
 /** Name of the plugin that resolves the runtime and the preview proxies. */

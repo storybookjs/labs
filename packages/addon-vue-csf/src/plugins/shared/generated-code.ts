@@ -5,7 +5,7 @@ import type { MagicString } from 'vue/compiler-sfc';
 /** Module id of the addon's runtime. */
 export const RUNTIME_ID = '@storybook/addon-vue-csf/internal/runtime';
 
-/** Identifiers of the generated code, prefixed to avoid clashes with user code. */
+/** Identifiers of the generated code. They start with `RESERVED_PREFIX`, which a stories file cannot declare. */
 export const ID = {
   preview: '__vueCsf_preview',
   storyComponents: '__vueCsf_storyComponents',
@@ -15,6 +15,8 @@ export const ID = {
   component: '__vueCsf_component',
   info: '__vueCsf_info',
   meta: '__vueCsf_meta',
+  /** Import of `vue` in the compiled templates, suffixed when the module already uses the name. */
+  vue: '__vueCsf_vue',
   /** Prefix of the local each story is declared as, followed by its index. */
   story: '__vueCsf_story',
 } as const;

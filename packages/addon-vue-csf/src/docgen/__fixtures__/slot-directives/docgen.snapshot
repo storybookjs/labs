@@ -1,0 +1,49 @@
+{
+  "apiDescription": "## Slots
+
+Each slot is typed with the props it passes to its content.
+
+```
+export type DirectiveListSlots = {
+  default: { n?: number | undefined; };
+  footer: any;
+}
+```",
+  "argTypes": {
+    "default": {
+      "description": "",
+      "name": "default",
+      "table": {
+        "category": "slots",
+        "type": {
+          "summary": "{ n?: number; }",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "{ n?: number | undefined; }",
+      },
+    },
+    "footer": {
+      "description": "",
+      "name": "footer",
+      "table": {
+        "category": "slots",
+        "type": {
+          "summary": "any",
+        },
+      },
+      "type": {
+        "name": "other",
+        "value": "any",
+      },
+    },
+  },
+  "description": "A list, in stories with a slot directive on the story itself.",
+  "id": "slot-directives",
+  "jsDocTags": {},
+  "name": "DirectiveList",
+  "path": "./slot-directives/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

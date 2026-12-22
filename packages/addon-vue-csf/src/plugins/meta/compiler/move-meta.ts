@@ -1,7 +1,6 @@
 import { MagicString, parse as parseSfc } from 'vue/compiler-sfc';
 
 import type { VueCsfAnalysis } from '../../../compiler-shared/analyze/index.ts';
-import { VueCsfError } from '../../../compiler-shared/errors.ts';
 import {
   ID,
   metaKey,
@@ -20,12 +19,6 @@ export interface MoveVueCsfMetaOptions {
   analysis: VueCsfAnalysis;
   /** Module id of the preview proxy. */
   previewProxyId: string;
-  /**
-   * Module id of the runtime.
-   *
-   * @default RUNTIME_ID
-   */
-  runtimeId?: string;
 }
 
 /**
@@ -42,23 +35,14 @@ export interface MoveVueCsfMetaOptions {
  * ```
  */
 export function moveVueCsfMeta(options: MoveVueCsfMetaOptions): TransformVueCsfResult {
-  const { code, filename, root, analysis, previewProxyId, runtimeId = RUNTIME_ID } = options;
-  const { descriptor } = parseSfc(code, { filename, ignoreEmpty: false });
-  const { script, scriptSetup } = descriptor;
-  if (!scriptSetup)
-    throw new VueCsfError(filename, 'a stories file needs a `<script setup>` block');
-  if (script?.src) {
-    throw new VueCsfError(
-      filename,
-      'the plain `<script>` of a stories file cannot have a `src`: the meta call is moved into it'
-    );
-  }
+  const { code, filename, root, analysis, previewProxyId } = options;
+  const { script, scriptSetup } = parseSfc(code, { filename, ignoreEmpty: false }).descriptor;
   const { metaStatement: statement } = analysis;
   const s = new MagicString(code);
 
   const imports =
     `import ${ID.preview} from ${JSON.stringify(previewProxyId)};\n` +
-    `import { storyComponents as ${ID.storyComponents} } from ${JSON.stringify(runtimeId)};\n`;
+    `import { storyComponents as ${ID.storyComponents} } from ${JSON.stringify(RUNTIME_ID)};\n`;
   const components = `const ${statement.pattern.text} = ${ID.storyComponents}(${ID.meta}, ${JSON.stringify(metaKey(filename, root))});`;
 
   s.overwrite(statement.pattern.start, statement.pattern.end, ID.meta);
@@ -71,7 +55,7 @@ export function moveVueCsfMeta(options: MoveVueCsfMetaOptions): TransformVueCsfR
     s.appendLeft(statement.end, `\n${components}\n`);
   } else {
     // A new block at the start of the file: Vue does not care where a block is.
-    const lang = scriptSetup.lang ? ` lang="${scriptSetup.lang}"` : '';
+    const lang = scriptSetup!.lang ? ` lang="${scriptSetup!.lang}"` : '';
     s.appendLeft(0, `<script${lang}>\n${imports}`);
     s.move(statement.start, statement.end, 0);
     s.appendLeft(statement.end, `\n${components}\n</script>\n`);

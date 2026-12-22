@@ -1,0 +1,58 @@
+{
+  "id": "slot-directives",
+  "name": "DirectiveList",
+  "path": "./slot-directives/input.stories.vue",
+  "stories": {
+    "fixtures-slot-directives--named": {
+      "description": "A named slot without props.",
+      "id": "fixtures-slot-directives--named",
+      "name": "Named",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import DirectiveList from './DirectiveList.vue';
+</script>
+
+<template>
+  <DirectiveList⟦props * except=["default","footer"] separator=" " ~" "⟫⟧>
+    <template #footer>
+      Footer
+    </template>
+  </DirectiveList>
+</template>",
+    },
+    "fixtures-slot-directives--quoted": {
+      "description": "Props with a double quote are written in single quotes.",
+      "id": "fixtures-slot-directives--quoted",
+      "name": "Quoted",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import DirectiveList from './DirectiveList.vue';
+</script>
+
+<template>
+  <DirectiveList⟦props * except=["default","footer"] separator=" " ~" "⟫⟧>
+    <template #default='{ n = "x" }'>
+      {{ n }}
+    </template>
+  </DirectiveList>
+</template>",
+    },
+    "fixtures-slot-directives--scoped": {
+      "description": "The props of the default slot.",
+      "id": "fixtures-slot-directives--scoped",
+      "name": "Scoped",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import DirectiveList from './DirectiveList.vue';
+</script>
+
+<template>
+  <DirectiveList⟦props * except=["default","footer"] separator=" " ~" "⟫⟧>
+    <template #default="{ n }">
+      {{ n }}
+    </template>
+  </DirectiveList>
+</template>",
+    },
+  },
+}

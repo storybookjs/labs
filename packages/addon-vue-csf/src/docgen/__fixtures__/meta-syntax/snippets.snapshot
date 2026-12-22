@@ -1,0 +1,8 @@
+<!-- Default -->
+<script lang="ts" setup>
+import SyntaxCard from './SyntaxCard.vue';
+</script>
+
+<template>
+  <SyntaxCard />
+</template>

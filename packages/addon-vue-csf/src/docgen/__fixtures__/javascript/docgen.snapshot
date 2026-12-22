@@ -1,0 +1,33 @@
+{
+  "apiDescription": "## Props
+
+```
+export type JsLabelProps = {
+  text?: string;
+}
+```",
+  "argTypes": {
+    "text": {
+      "description": "",
+      "name": "text",
+      "table": {
+        "category": "props",
+        "defaultValue": undefined,
+        "type": {
+          "summary": "string",
+        },
+      },
+      "type": {
+        "name": "string",
+        "required": false,
+      },
+    },
+  },
+  "description": "A stories file without TypeScript.",
+  "id": "javascript",
+  "jsDocTags": {},
+  "name": "JsLabel",
+  "path": "./javascript/input.stories.vue",
+  "renderer": "vue3",
+  "summary": undefined,
+}

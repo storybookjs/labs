@@ -1,44 +1,56 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-
-import { join } from 'pathe';
 import { describe, expect, it } from 'vite-plus/test';
 
 import {
-  fixture,
   handler,
   mainModule,
   otherModules,
   pluginContext,
   storiesFile,
+  vitePlugins,
 } from '../__test__/helpers.ts';
-import { vueCsfUnplugin } from '../index.ts';
 import { CSF_PLUGIN_NAME, META_PLUGIN_NAME, MODULES_PLUGIN_NAME } from '../shared/names.ts';
 import { checkPluginOrder } from './index.ts';
 
-/** The plugins of one `vueCsfPlugin()` call, as Vite gets them. */
-function vitePlugins() {
-  const plugins = [vueCsfUnplugin.vite(undefined)].flat();
-  const named = (name: string) => plugins.find((plugin) => plugin.name === name)!;
-  return { meta: named(META_PLUGIN_NAME), csf: named(CSF_PLUGIN_NAME) };
-}
-
 describe('the CSF plugin', () => {
-  const source = readFileSync(fixture, 'utf8');
+  // Not on disk: the source comes from the bundler.
+  const file = '/project/src/A.stories.vue';
 
-  it('turns the main module into a CSF factories module', async () => {
+  it('turns the main module into a CSF factories module, with the stories the meta plugin got last', async () => {
     const { meta, csf } = vitePlugins();
-    await handler(meta.transform).call(pluginContext, source, fixture);
-    const result = (await handler(csf.transform).call(
-      pluginContext,
-      `import _sfc_main from "${fixture}?vue&type=script&setup=true&lang.ts";\nexport default _sfc_main;\n`,
-      fixture
-    )) as { code: string };
-    expect(result.code).toContain('const __vueCsf_story0 = __vueCsf_meta.story(');
-    expect(result.code).toContain('const __vueCsf_meta = __vueCsf_metaOf(');
+    const run = async (name: string) => {
+      await handler(meta.transform).call(pluginContext, storiesFile(name), file);
+      const result = await handler(csf.transform).call(pluginContext, mainModule(file), file);
+      return (result as { code: string }).code;
+    };
+    expect(await run('First')).toMatchInlineSnapshot(`
+      "import { readStories as __vueCsf_readStories, metaOf as __vueCsf_metaOf } from "@storybook/addon-vue-csf/internal/runtime";
+      import _sfc_main from "/project/src/A.stories.vue?vue&type=script&setup=true";
+      const __vueCsf_component = _sfc_main;
+
+      const __vueCsf_meta = __vueCsf_metaOf("BU3qdvsRzLYTKqPT", "A.stories.vue");
+      const __vueCsf_info = {"filename":"A.stories.vue","stories":[{"exportName":"First","chain":["First"],"content":"First","render":"component","slots":[]}]};
+      const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
+      const __vueCsf_story0 = __vueCsf_meta.story({ ...__vueCsf_stories["First"], name: "First", tags: [] });
+      export { __vueCsf_story0 as First };
+      export const __namedExportsOrder = ["First"];
+      "
+    `);
+    expect(await run('Second')).toMatchInlineSnapshot(`
+      "import { readStories as __vueCsf_readStories, metaOf as __vueCsf_metaOf } from "@storybook/addon-vue-csf/internal/runtime";
+      import _sfc_main from "/project/src/A.stories.vue?vue&type=script&setup=true";
+      const __vueCsf_component = _sfc_main;
+
+      const __vueCsf_meta = __vueCsf_metaOf("BU3qdvsRzLYTKqPT", "A.stories.vue");
+      const __vueCsf_info = {"filename":"A.stories.vue","stories":[{"exportName":"Second","chain":["Second"],"content":"Second","render":"component","slots":[]}]};
+      const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
+      const __vueCsf_story0 = __vueCsf_meta.story({ ...__vueCsf_stories["Second"], name: "Second", tags: [] });
+      export { __vueCsf_story0 as Second };
+      export const __namedExportsOrder = ["Second"];
+      "
+    `);
   });
 
-  it.each(otherModules(fixture))('leaves %s alone', async (id) => {
+  it.each(otherModules(file))('leaves %s alone', async (id) => {
     expect(
       await handler(vitePlugins().csf.transform).call(pluginContext, 'export default "x"', id)
     ).toBeUndefined();
@@ -57,21 +69,5 @@ describe('the CSF plugin', () => {
       /storybook:vue-csf:modules was not found/
     );
     expect(order([...first, CSF_PLUGIN_NAME])).toThrow(/was not found/);
-  });
-
-  it('uses the analysis of the source the meta plugin got, not of the file on disk', async () => {
-    const file = join(mkdtempSync(join(tmpdir(), 'vue-csf-')), 'B.stories.vue');
-    writeFileSync(file, storiesFile('OnDisk'));
-    const { meta, csf } = vitePlugins();
-    const run = async (name: string) => {
-      await handler(meta.transform).call(pluginContext, storiesFile(name), file);
-      return (await handler(csf.transform).call(pluginContext, mainModule(file), file)) as {
-        code: string;
-      };
-    };
-    expect((await run('First')).code).toContain('export { __vueCsf_story0 as First }');
-    const second = (await run('Second')).code;
-    expect(second).toContain('export { __vueCsf_story0 as Second }');
-    expect(second).not.toContain('First');
   });
 });

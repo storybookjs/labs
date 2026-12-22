@@ -1,0 +1,15 @@
+import JsLabel from './JsLabel.vue';
+
+const TEXT = 'Text';
+
+/** A stories file without TypeScript. */
+export default {
+  title: "Fixtures/JavaScript",
+  component: JsLabel,
+};
+
+/** Reads a constant of the plain script. */
+export const Constant = {
+  name: "Constant",
+  args: { text: TEXT },
+};

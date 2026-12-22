@@ -1,0 +1,40 @@
+{
+  "id": "plain-script-statements",
+  "name": "StatementLabel",
+  "path": "./plain-script-statements/input.stories.vue",
+  "stories": {
+    "fixtures-plain-script-statements--constant": {
+      "description": "A constant is known to the snippet; a variable, which can change, is not.",
+      "id": "fixtures-plain-script-statements--constant",
+      "name": "Constant",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import StatementLabel from './StatementLabel.vue';
+</script>
+
+<template>
+  <StatementLabel⟦attr text ~" "⟫ text="Text"⟧⟦props * except=["text"] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+    "fixtures-plain-script-statements--declared": {
+      "description": "Has the name of a constant that is only declared.",
+      "id": "fixtures-plain-script-statements--declared",
+      "name": "Declared",
+      "summary": undefined,
+      "template": "<script lang="ts" setup>
+import StatementLabel from './StatementLabel.vue';
+</script>
+
+<template>
+  <StatementLabel⟦props * except=[] separator=" " ~" "⟫⟧ />
+</template>",
+    },
+    "fixtures-plain-script-statements--variable": {
+      "description": undefined,
+      "id": "fixtures-plain-script-statements--variable",
+      "name": "Variable",
+      "summary": undefined,
+      "warning": "No static snippet: `count: count` could not be resolved statically.",
+    },
+  },
+}

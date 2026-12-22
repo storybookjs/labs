@@ -1,19 +1,11 @@
-import type { Node, ObjectExpression, ObjectProperty } from '@babel/types';
+import type { ObjectExpression, ObjectProperty } from '@babel/types';
+import { unwrapTSNode } from '@vue/compiler-dom';
 import { babelParse, compileTemplate, MagicString } from 'vue/compiler-sfc';
 
+import { propertyKey, staticString } from '../../../compiler-shared/analyze/static-values.ts';
 import { VueCsfError } from '../../../compiler-shared/errors.ts';
-import type { TransformVueCsfResult } from '../../shared/generated-code.ts';
-import { csfComponents, keyOf, returnedComponents, unwrap } from './find-components.ts';
-
-type Positioned<T extends Node = Node> = T & { start: number; end: number };
-
-function staticString(node: Node | undefined): string | undefined {
-  if (node?.type === 'StringLiteral') return node.value;
-  if (node?.type === 'TemplateLiteral' && node.expressions.length === 0) {
-    return node.quasis[0]?.value.cooked ?? undefined;
-  }
-  return undefined;
-}
+import { ID, type TransformVueCsfResult } from '../../shared/generated-code.ts';
+import { csfComponents, returnedComponents } from './find-components.ts';
 
 export interface CompileTemplatesOptions {
   /** Source of the module. */
@@ -60,7 +52,7 @@ export function compileTemplates({
   }
   const s = new MagicString(code);
 
-  let vue = '__vueCsf_vue';
+  let vue: string = ID.vue;
   while (code.includes(vue)) vue += '_';
 
   const compiled = new Set<ObjectExpression>();
@@ -69,7 +61,7 @@ export function compileTemplates({
     compiled.add(component);
 
     for (const member of component.properties) {
-      if (member.type !== 'ObjectProperty' || keyOf(member) !== 'components') continue;
+      if (member.type !== 'ObjectProperty' || propertyKey(member) !== 'components') continue;
       if (member.value.type !== 'ObjectExpression') continue;
       for (const registered of member.value.properties) {
         if (registered.type === 'ObjectProperty' && registered.value.type === 'ObjectExpression') {
@@ -78,15 +70,16 @@ export function compileTemplates({
       }
     }
 
-    if (component.properties.some((member) => keyOf(member) === 'render')) return;
+    if (component.properties.some((member) => propertyKey(member) === 'render')) return;
     const property = component.properties.find(
-      (member): member is Positioned<ObjectProperty> =>
-        member.type === 'ObjectProperty' && keyOf(member) === 'template'
+      (member): member is ObjectProperty =>
+        member.type === 'ObjectProperty' && propertyKey(member) === 'template'
     );
     if (!property) return;
-    const source = code.slice(property.start, property.end).replace(/\s+/g, ' ');
+    const [start, end] = [property.start!, property.end!];
+    const source = code.slice(start, end).replace(/\s+/g, ' ');
     const excerpt = source.length > 80 ? `${source.slice(0, 77)}...` : source;
-    const template = staticString(unwrap(property.value));
+    const template = staticString(unwrapTSNode(property.value));
     if (template === undefined) {
       // With `'returned'`, the object may not be a component.
       if (components === 'csf') {
@@ -114,7 +107,7 @@ export function compileTemplates({
         `could not compile a template: ${messages.join(' ')}\n${template}`
       );
     }
-    s.overwrite(property.start, property.end, `render: ((Vue) => {\n${render}\n})(${vue})`);
+    s.overwrite(start, end, `render: ((Vue) => {\n${render}\n})(${vue})`);
   };
 
   const find = components === 'csf' ? csfComponents : returnedComponents;

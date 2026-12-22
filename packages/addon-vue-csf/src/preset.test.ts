@@ -1,8 +1,7 @@
 import { logger } from 'storybook/internal/node-logger';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 
-import { TEMPLATES_PLUGIN_NAME } from './plugins/shared/names.ts';
-import { CSF_PLUGIN_NAME, vueCsfPlugin } from './plugins/vite.ts';
+import { vueCsfPlugin } from './plugins/vite.ts';
 import { viteFinal, type VueCsfAddonOptions } from './preset.ts';
 
 const names = async (plugins: unknown[], options: VueCsfAddonOptions = {}) => {
@@ -21,21 +20,49 @@ describe('viteFinal', () => {
       [Promise.resolve({ name: 'nested' })],
       false,
     ]);
-    expect(result.slice(0, 2)).toEqual(['vite:vue', 'nested']);
-    expect(result.at(-1)).toBe(CSF_PLUGIN_NAME);
+    expect(result).toMatchInlineSnapshot(`
+      [
+        "vite:vue",
+        "nested",
+        "storybook:vue-csf:meta",
+        "storybook:vue-csf:modules",
+        "storybook:vue-csf",
+      ]
+    `);
   });
 
   it('does not add them twice', async () => {
     const result = await names([{ name: 'vite:vue' }, vueCsfPlugin()]);
-    expect(result.filter((name) => name === CSF_PLUGIN_NAME)).toHaveLength(1);
+    expect(result).toMatchInlineSnapshot(`
+      [
+        "vite:vue",
+        "storybook:vue-csf:meta",
+        "storybook:vue-csf:modules",
+        "storybook:vue-csf",
+      ]
+    `);
   });
 
   it('removes the runtime compiler alias of the framework with `runtimeCompiler: false`', async () => {
     const plugins = [{ name: 'storybook:vue-template-compilation' }, { name: 'vite:vue' }];
-    expect(await names(plugins)).toContain('storybook:vue-template-compilation');
-    const result = await names(plugins, { runtimeCompiler: false });
-    expect(result).not.toContain('storybook:vue-template-compilation');
-    expect(result.at(-1)).toBe(TEMPLATES_PLUGIN_NAME);
+    expect(await names(plugins)).toMatchInlineSnapshot(`
+      [
+        "storybook:vue-template-compilation",
+        "vite:vue",
+        "storybook:vue-csf:meta",
+        "storybook:vue-csf:modules",
+        "storybook:vue-csf",
+      ]
+    `);
+    expect(await names(plugins, { runtimeCompiler: false })).toMatchInlineSnapshot(`
+      [
+        "vite:vue",
+        "storybook:vue-csf:meta",
+        "storybook:vue-csf:modules",
+        "storybook:vue-csf",
+        "storybook:vue-csf:templates",
+      ]
+    `);
   });
 
   it('warns with `runtimeCompiler: false` when the runtime compiler alias of the framework is missing', async () => {

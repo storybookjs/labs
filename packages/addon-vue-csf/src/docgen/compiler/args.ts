@@ -1,5 +1,6 @@
-import type { Node, Statement } from '@babel/types';
-import { babelParse } from 'vue/compiler-sfc';
+import type { Expression } from '@babel/types';
+
+import { parseExpression, propertyKey } from '../../compiler-shared/analyze/static-values.ts';
 
 /**
  * Merges the `args` of an `extend` chain, root first, into one object expression. Static keys override earlier ones; anything else is kept as a spread, in order.
@@ -15,38 +16,19 @@ export function mergeArgs(sources: (string | undefined)[]): string {
   let spreads = 0;
   for (const text of sources) {
     if (text === undefined) continue;
-    let expression: Node;
+    let expression: Expression | undefined;
     try {
-      expression = (
-        babelParse(`(${text})`, { plugins: ['typescript'] }).program.body[0] as Statement & {
-          expression: Node;
-        }
-      ).expression;
+      expression = parseExpression(text);
     } catch {
-      entries.set(`...${spreads++}`, `...(${text})`);
-      continue;
+      // Kept as a spread below.
     }
-    while (
-      expression.type === 'ParenthesizedExpression' ||
-      expression.type === 'TSAsExpression' ||
-      expression.type === 'TSSatisfiesExpression'
-    ) {
-      expression = expression.expression;
-    }
-    if (expression.type !== 'ObjectExpression') {
+    if (expression?.type !== 'ObjectExpression') {
       entries.set(`...${spreads++}`, `...(${text})`);
       continue;
     }
     for (const property of expression.properties) {
       const slice = `(${text})`.slice(property.start!, property.end!);
-      const key =
-        property.type === 'ObjectProperty' && !property.computed
-          ? property.key.type === 'Identifier'
-            ? property.key.name
-            : property.key.type === 'StringLiteral'
-              ? property.key.value
-              : undefined
-          : undefined;
+      const key = property.type === 'ObjectProperty' ? propertyKey(property) : undefined;
       if (key === undefined) entries.set(`...${spreads++}`, slice);
       else {
         entries.delete(key);

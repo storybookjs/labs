@@ -866,6 +866,12 @@ export const dynamic = () => ({ template: name });`;
     const plugins = [
       vueCsfUnplugin.vite({ runtimeCompiler: false, templateCompilation: false }),
     ].flat();
-    expect(plugins.map(({ name }) => name)).not.toContain(TEMPLATES_PLUGIN_NAME);
+    expect(plugins.map(({ name }) => name)).toMatchInlineSnapshot(`
+      [
+        "storybook:vue-csf:meta",
+        "storybook:vue-csf:modules",
+        "storybook:vue-csf",
+      ]
+    `);
   });
 });

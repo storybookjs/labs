@@ -1,0 +1,71 @@
+import * as Icons from './icons.ts';
+import KnownCard from './KnownCard.vue';
+
+/** A card, in stories that use components the file does not import. */
+export default {
+  title: "Fixtures/Unknown components",
+  component: KnownCard,
+};
+
+/** No warning: the components of Vue need no import. */
+export const BuiltIn = {
+  name: "Built-in",
+  args: {  },
+  render: (args) => ({
+    components: { KnownCard },
+    setup() {
+      return { args };
+    },
+    template: "<Transition>\n  <KeepAlive><component :is=\"KnownCard\" /></KeepAlive>\n</Transition>\n<Teleport to=\"body\">\n  <Suspense>\n    <KnownCard />\n  </Suspense>\n</Teleport>\n<transition-group /><TransitionGroup /><keep-alive />",
+  }),
+};
+
+/** No warning: the namespace is imported. */
+export const Namespace = {
+  name: "Namespace",
+  args: {  },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args, Icons };
+    },
+    template: "<Icons.Thing />",
+  }),
+};
+
+export const OneMissing = {
+  name: "One missing",
+  args: {  },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args };
+    },
+    template: "<MissingCard />",
+  }),
+};
+
+export const TwoMissing = {
+  name: "Two missing",
+  args: {  },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args };
+    },
+    template: "<MissingCard />\n<OtherCard />",
+  }),
+};
+
+/** A warning for the component, and one for the props not named `{ args }`. */
+export const InATemplate = {
+  name: "In a template",
+  args: {  },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args };
+    },
+    template: "<GlobalCard :x=\"props.args\" />",
+  }),
+};

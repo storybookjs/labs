@@ -1,5 +1,21 @@
-/** Matches `.stories.vue` files. */
-export const VUE_CSF_STORY_FILE_TEST: RegExp = /\.stories\.vue$/;
+import { getComponentIdFromEntry } from 'storybook/internal/common';
+import type { IndexEntry } from 'storybook/internal/types';
+
+import { csfCacheError } from './cache/restore.ts';
+
+/** Payload of a stories file whose CSF file cannot be generated, the same for docgen and story docs. */
+export function failedPayload(
+  entry: IndexEntry,
+  importPath: string,
+  error: unknown
+): { id: string; name: string; path: string; error: { name: string; message: string } } {
+  return {
+    id: getComponentIdFromEntry(entry),
+    name: entry.title.split('/').at(-1)!,
+    path: importPath,
+    error: csfCacheError(importPath, error),
+  };
+}
 
 /**
  * Returns a copy of an index entry pointing at `importPath` instead of its stories file.

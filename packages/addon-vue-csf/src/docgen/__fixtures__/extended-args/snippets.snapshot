@@ -1,0 +1,65 @@
+<!-- Parent -->
+<script lang="ts" setup>
+import ExtendedCard from './ExtendedCard.vue';
+</script>
+
+<template>
+  <ExtendedCard heading="Parent" size="small">
+    <b>Parent content</b>
+  </ExtendedCard>
+</template>
+
+<!-- Child -->
+<script lang="ts" setup>
+import ExtendedCard from './ExtendedCard.vue';
+</script>
+
+<template>
+  <ExtendedCard heading="Parent" size="large">
+    <b>Parent content</b>
+  </ExtendedCard>
+</template>
+
+<!-- Spread -->
+<script lang="ts" setup>
+import ExtendedCard from './ExtendedCard.vue';
+</script>
+
+<template>
+  <ExtendedCard heading="Parent" size="large">
+    <b>Parent content</b>
+  </ExtendedCard>
+</template>
+
+<!-- Over a spread -->
+<script lang="ts" setup>
+import ExtendedCard from './ExtendedCard.vue';
+</script>
+
+<template>
+  <ExtendedCard heading="Parent" size="tiny">
+    <b>Parent content</b>
+  </ExtendedCard>
+</template>
+
+<!-- Variable -->
+<script lang="ts" setup>
+import ExtendedCard from './ExtendedCard.vue';
+</script>
+
+<template>
+  <ExtendedCard heading="Parent" size="large">
+    <b>Parent content</b>
+  </ExtendedCard>
+</template>
+
+<!-- Typed -->
+<script lang="ts" setup>
+import ExtendedCard from './ExtendedCard.vue';
+</script>
+
+<template>
+  <ExtendedCard heading="Parent" size="medium">
+    <b>Parent content</b>
+  </ExtendedCard>
+</template>

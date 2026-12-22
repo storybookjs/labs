@@ -1,0 +1,38 @@
+<!-- Scoped -->
+<script lang="ts" setup>
+import DirectiveList from './DirectiveList.vue';
+</script>
+
+<template>
+  <DirectiveList>
+    <template #default="{ n }">
+      {{ n }}
+    </template>
+  </DirectiveList>
+</template>
+
+<!-- Named -->
+<script lang="ts" setup>
+import DirectiveList from './DirectiveList.vue';
+</script>
+
+<template>
+  <DirectiveList>
+    <template #footer>
+      Footer
+    </template>
+  </DirectiveList>
+</template>
+
+<!-- Quoted -->
+<script lang="ts" setup>
+import DirectiveList from './DirectiveList.vue';
+</script>
+
+<template>
+  <DirectiveList>
+    <template #default='{ n = "x" }'>
+      {{ n }}
+    </template>
+  </DirectiveList>
+</template>

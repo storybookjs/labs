@@ -4,9 +4,8 @@ import type { RenderKind, StoryContextLike } from '../types.ts';
 
 /** State that `StoryContainer` provides to the `<Story>` and `<Template>` components. */
 export interface RendererState {
-  /** Props of `StoryContainer`. */
+  /** Props of `StoryContainer` the `<Story>` and `<Template>` components read. */
   props: {
-    exportName: string;
     /** Export name of the `<Story>` whose content is rendered. */
     contentExportName: string;
     /** Export name of the `<Story>` whose `play` is used. */
@@ -16,9 +15,6 @@ export interface RendererState {
     forwardedSlots: string[];
     /** Export names of this story and the stories it extends, nearest first. */
     chain: string[];
-    readKeys: string[];
-    metaArgs: Record<string, unknown>;
-    args: Record<string, unknown>;
     context: StoryContextLike;
   };
   /** Default slot of the file's `<Template>`, once it is set up. */

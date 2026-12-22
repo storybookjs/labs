@@ -1,0 +1,111 @@
+import ScopedList from './ScopedList.vue';
+
+/** Names a template declares itself hide the ones of the script; only the latter get a warning. */
+export default {
+  title: "Fixtures/Template scopes",
+  component: ScopedList,
+};
+
+/** No warning: `value` is the slot prop. */
+export const SlotProp = {
+  name: "Slot prop",
+  args: {  },
+  render: (args) => ({
+    components: { ScopedList },
+    setup() {
+      return { args };
+    },
+    template: "<ScopedList v-slot=\"{ value }\">{{ value }}</ScopedList>",
+  }),
+};
+
+/** A warning for `value`: slot props are not in scope on the element itself. */
+export const SlotPropOnItsElement = {
+  name: "Slot prop on its element",
+  args: {  },
+  render: (args) => ({
+    components: { ScopedList },
+    setup() {
+      return { args };
+    },
+    template: "<ScopedList v-slot=\"{ value }\" :x=\"value\">{{ value }}</ScopedList>",
+  }),
+};
+
+/** No warning: `value` is the alias of the loop. */
+export const LoopAlias = {
+  name: "Loop alias",
+  args: {  },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args };
+    },
+    template: "<p v-for=\"(value, index) in [1, 2]\" :key=\"index\">{{ value }}</p>",
+  }),
+};
+
+/** A warning for `items`, the source of the loop. */
+export const LoopSource = {
+  name: "Loop source",
+  args: {  },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args };
+    },
+    template: "<p v-for=\"item in items\" :key=\"item\">{{ item }}</p>",
+  }),
+};
+
+/** No warning: the alias of the loop is in scope in the slot props. */
+export const LoopWithASlot = {
+  name: "Loop with a slot",
+  args: {  },
+  render: (args) => ({
+    components: { ScopedList },
+    setup() {
+      return { args };
+    },
+    template: "<ScopedList v-for=\"item in [1]\" :key=\"item\" v-slot=\"{ x = item }\">{{ x }}</ScopedList>",
+  }),
+};
+
+/** A warning for `fallback`, a default in the alias of the loop. */
+export const DefaultInALoop = {
+  name: "Default in a loop",
+  args: {  },
+  render: (args) => ({
+    components: {  },
+    setup() {
+      return { args };
+    },
+    template: "<p v-for=\"({ a = fallback }, i) of [{}]\" :key=\"i\">{{ a }}</p>",
+  }),
+};
+
+/** A warning for `slotName`. */
+export const DynamicSlotName = {
+  name: "Dynamic slot name",
+  args: {  },
+  render: (args) => ({
+    components: { ScopedList },
+    setup() {
+      return { args };
+    },
+    template: "<ScopedList>\n  <template #[slotName]=\"{ x }\">{{ x }}</template>\n</ScopedList>",
+  }),
+};
+
+/** A warning for `fallback`, not for `n`, the slot prop of the story. */
+export const SlotOfTheStory = {
+  name: "Slot of the story",
+  args: { "default": undefined },
+  render: (args) => ({
+    components: { ScopedList },
+    setup() {
+      return { args };
+    },
+    template: "<ScopedList v-bind=\"args\">\n  <template #default=\"{ n = fallback }\">\n    {{ n }}\n  </template>\n</ScopedList>",
+  }),
+};

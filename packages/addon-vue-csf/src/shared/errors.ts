@@ -1,8 +1,8 @@
 /** Category of the addon's errors in Storybook's error codes: `SB_ADDON_VUE-CSF_<code>`. */
-export const ERROR_CATEGORY = 'ADDON_VUE-CSF';
+const ERROR_CATEGORY = 'ADDON_VUE-CSF';
 
 /** Starts every message, as core's indexer only shows the message. */
-export const ERROR_PREFIX = '[@storybook/addon-vue-csf]';
+const ERROR_PREFIX = '[@storybook/addon-vue-csf]';
 
 /** Code of each error of the addon, unique in {@link ERROR_CATEGORY}. Never renumber or reuse one. */
 export const ERROR_CODES = {
