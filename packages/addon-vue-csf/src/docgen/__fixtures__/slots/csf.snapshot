@@ -29,7 +29,7 @@ export const DefaultSlot = {
 /** Named and scoped slots are written as on the component. */
 export const NamedSlots = {
   name: "Named slots",
-  args: { heading: 'With a footer', "footer": undefined, "default": undefined },
+  args: { heading: 'With a footer', "default": undefined, "footer": undefined },
   render: (args) => ({
     components: { SlotsCard },
     setup() {
@@ -55,7 +55,7 @@ export const SlotOnTheStory = {
 /** The content of the story it extends. */
 export const Extended = {
   name: "Extended",
-  args: { heading: 'Extended', "footer": undefined, "default": undefined },
+  args: { heading: 'Extended', "default": undefined, "footer": undefined },
   render: (args) => ({
     components: { SlotsCard },
     setup() {

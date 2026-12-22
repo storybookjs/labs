@@ -65,7 +65,7 @@ describe('transformVueCsf', () => {
   it('emits one story per <Story>, read by readStories', () => {
     const appendix = code.slice(code.indexOf('const __vueCsf_info = '));
     expect(appendix).toMatchInlineSnapshot(`
-      "const __vueCsf_info = {"filename":"Button.stories.vue","hasTemplate":true,"stories":[{"exportName":"Primary","name":"Primary","slots":[]},{"exportName":"WithIcon","name":"With icon","slots":["default","badge"]},{"exportName":"Counter","name":"Counter","slots":["template"]},{"exportName":"Guidelines","asChild":true,"slots":["default"]},{"exportName":"PrimaryDisabled","name":"Primary disabled","extend":"Primary","slots":[]}]};
+      "const __vueCsf_info = {"filename":"Button.stories.vue","stories":[{"exportName":"Primary","chain":["Primary"],"content":"Primary","render":"fileTemplate","slots":[]},{"exportName":"WithIcon","chain":["WithIcon"],"content":"WithIcon","render":"slots","slots":["default","badge"]},{"exportName":"Counter","chain":["Counter"],"content":"Counter","render":"template","slots":[]},{"exportName":"Guidelines","chain":["Guidelines"],"content":"Guidelines","render":"asChild","slots":[]},{"exportName":"PrimaryDisabled","chain":["PrimaryDisabled","Primary"],"content":"PrimaryDisabled","render":"fileTemplate","slots":[]}]};
       const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
       const __vueCsf_story0 = __vueCsf_meta.story({ ...__vueCsf_stories["Primary"], name: "Primary", tags: ["a","b"] });
       const __vueCsf_story1 = __vueCsf_meta.story({ ...__vueCsf_stories["WithIcon"], name: "With icon", tags: [] });
@@ -223,14 +223,15 @@ describe('transformVueCsf', () => {
     expect(Object.keys(csf._stories)).toEqual(['A']);
   });
 
-  it('passes `as-child` (true or false) and whether there is a `<Template>`', () => {
+  it('passes what each story renders, resolved along `extend`', () => {
     const sfc = simple(
       'const { Story } = preview.meta({});',
       '<Story name="A" as-child>x</Story><Story name="B" extend="A" :as-child="false" />'
     );
     const out = transform(compile(sfc), sfc);
-    expect(out).toContain(
-      '{"filename":"Button.stories.vue","hasTemplate":false,"stories":[{"exportName":"A","name":"A","asChild":true,"slots":["default"]},{"exportName":"B","name":"B","extend":"A","asChild":false,"slots":[]}]}'
+    const start = out.indexOf('const __vueCsf_info = ');
+    expect(out.slice(start, out.indexOf('\n', start))).toMatchInlineSnapshot(
+      `"const __vueCsf_info = {"filename":"Button.stories.vue","stories":[{"exportName":"A","chain":["A"],"content":"A","render":"asChild","slots":[]},{"exportName":"B","chain":["B","A"],"content":"A","render":"slots","slots":["default"]}]};"`
     );
   });
 

@@ -3,7 +3,8 @@ import { storyNameFromExport } from 'storybook/internal/csf';
 import { camelize, capitalize } from 'vue';
 
 import type { VueCsfAnalysis } from '../../compiler-shared/analyze/index.ts';
-import { parentsOf, type VueCsfStory } from '../../compiler-shared/analyze/stories.ts';
+import type { VueCsfStory } from '../../compiler-shared/analyze/stories.ts';
+import type { StaticStory } from '../../shared/static-story.ts';
 import { mergeArgs } from './args.ts';
 import type { ScriptImports } from './imports.ts';
 import type { SlotSource, StoryMarkup } from './story-markup.ts';
@@ -19,6 +20,8 @@ export interface CsfSourceStory {
   snippet?: string;
   /** What the snippet cannot reproduce, one sentence each. */
   warnings: string[];
+  /** Set when the story renders nothing on the canvas, which no snippet shows. */
+  rendersNothing?: true;
 }
 
 /** Vue built-in components, used without imports. */
@@ -53,49 +56,62 @@ interface Render {
   scope?: string;
 }
 
-/**
- * Returns the template a story renders, first match wins, like at runtime:
- *
- * 1. The `#template` slot.
- * 2. With `as-child`, the default slot.
- * 3. With slots, the meta component with them, or the slots alone with a warning.
- * 4. The file's `<Template>`.
- */
+/** Returns the template a story renders, as the canvas does for its kind of render. */
 function renderOf(
   content: StoryMarkup,
-  asChild: boolean,
+  resolved: StaticStory,
   context: StorySourceContext,
   warnings: string[]
 ): Render | undefined {
   const componentLocal = context.analysis.meta.component?.local;
-  const ownTemplate = content.slots.get('template');
-  if (ownTemplate) return { ...ownTemplate, template: ownTemplate.content };
-  if (asChild) {
-    return { template: content.slots.get('default')?.content ?? '', nodes: content.innerNodes };
-  }
-  if (content.inner !== undefined && content.slots.size > 0) {
-    // Wrap the content in the slot the `<Story>` names, with its props (`v-slot="{ n }"`).
-    const { ownSlot } = content;
-    const inner =
-      ownSlot && (ownSlot.param !== undefined || ownSlot.name !== 'default')
-        ? `<template #${ownSlot.name}${ownSlot.param === undefined ? '' : `=${quoteAttribute(ownSlot.param)}`}>\n${indentBlock(content.inner)}\n</template>`
-        : content.inner;
-    if (componentLocal) {
+  // Empty without a `<Template>` or with an empty one: the canvas renders nothing then.
+  const fileTemplate = (): Render =>
+    context.template
+      ? { ...context.template, template: context.template.content }
+      : { template: '', nodes: [] };
+  switch (resolved.render) {
+    case 'template': {
+      const ownTemplate = content.slots.get('template')!;
+      return { ...ownTemplate, template: ownTemplate.content };
+    }
+    case 'asChild':
+      return { template: content.slots.get('default')?.content ?? '', nodes: content.innerNodes };
+    case 'slots': {
+      const { ownSlot } = content;
+      if (!componentLocal) {
+        warnings.push('The meta has no imported `component` to forward the slots to.');
+        // Like the canvas: the default slot alone, or else the file's `<Template>`.
+        const defaultSlot = content.slots.get('default');
+        if (resolved.slots.includes('default')) {
+          return {
+            template: defaultSlot?.content ?? '',
+            nodes: defaultSlot?.nodes ?? [],
+            scope: ownSlot?.param,
+          };
+        }
+        return fileTemplate();
+      }
+      // Wrap the content in the slot the `<Story>` names, with its props (`v-slot="{ n }"`).
+      const inner = content.inner ?? '';
+      const body =
+        ownSlot && (ownSlot.param !== undefined || ownSlot.name !== 'default')
+          ? `<template #${ownSlot.name}${ownSlot.param === undefined ? '' : `=${quoteAttribute(ownSlot.param)}`}>\n${indentBlock(inner)}\n</template>`
+          : inner;
       return {
-        template: `<${componentLocal} v-bind="args">\n${indentBlock(inner)}\n</${componentLocal}>`,
+        template: `<${componentLocal} v-bind="args">\n${indentBlock(body)}\n</${componentLocal}>`,
         nodes: content.innerNodes,
         scope: ownSlot?.param,
       };
     }
-    warnings.push('The meta has no imported `component` to forward the slots to.');
-    return { template: inner, nodes: content.innerNodes, scope: ownSlot?.param };
+    case 'fileTemplate':
+      return fileTemplate();
+    case 'component':
+      return undefined;
   }
-  const { template } = context;
-  return template && { ...template, template: template.content };
 }
 
 /**
- * Generates the CSF export of a story. Args merge along the `extend` chain; the template comes from the closest story with slots.
+ * Generates the CSF export of a story. Args merge along the `extend` chain; the template follows the story's kind of render.
  *
  * @example
  * ```vue
@@ -118,22 +134,16 @@ function renderOf(
  */
 export function storySource(
   story: VueCsfStory,
+  resolved: StaticStory,
   context: StorySourceContext
 ): { lines: string[]; info: CsfSourceStory } {
   const { analysis, markups, imports } = context;
   const markup = markups.get(story.exportName)!;
-  const chain = [
-    markup,
-    ...parentsOf(story, analysis.stories).map((parent) => markups.get(parent.exportName)!),
-  ];
+  const chain = resolved.chain.map((exportName) => markups.get(exportName)!);
   const warnings: string[] = [];
-  const content = chain.find((link) => link.slots.size > 0) ?? markup;
-  const asChild = chain.find((link) => link.story.asChild !== undefined)?.story.asChild ?? false;
+  const content = markups.get(resolved.content)!;
   // A slot written on the `<Story>` overrides the slot arg of the same name: unset that arg.
-  const forwardedSlots =
-    content.slots.has('template') || asChild
-      ? []
-      : [...content.slots.keys()].map((slot) => `${JSON.stringify(slot)}: undefined`);
+  const forwardedSlots = resolved.slots.map((slot) => `${JSON.stringify(slot)}: undefined`);
   const args = mergeArgs([
     ...chain.map((link) => link.args).reverse(),
     ...(forwardedSlots.length ? [`{ ${forwardedSlots.join(', ')} }`] : []),
@@ -150,7 +160,8 @@ export function storySource(
 
   let renderSource: string[] = [];
   let snippet: string | undefined;
-  const render = renderOf(content, asChild, context, warnings);
+  const render = renderOf(content, resolved, context, warnings);
+  const rendersNothing = render !== undefined && !render.template.trim();
   if (render) {
     if (
       render.param !== undefined &&
@@ -206,7 +217,7 @@ export function storySource(
         `${notImported.join(', ')} ${notImported.length === 1 ? 'is' : 'are'} not imported in the stories file.`
       );
     }
-    if (asChild && !content.slots.has('template')) {
+    if (resolved.render === 'asChild' && !rendersNothing) {
       const statements = [...components, ...values]
         .map((local) => imports.byLocal.get(local)!)
         .sort();
@@ -241,6 +252,7 @@ export function storySource(
       name,
       warnings,
       ...(snippet !== undefined && { snippet }),
+      ...(rendersNothing && { rendersNothing }),
     },
   };
 }

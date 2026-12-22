@@ -1,0 +1,46 @@
+import EmptySlotPanel from './EmptySlotPanel.vue';
+
+/** A panel with a default and a footer slot. */
+export default {
+  title: "Fixtures/Empty slots",
+  component: EmptySlotPanel,
+};
+
+/** A body and a footer. */
+export const Filled = {
+  name: "Filled",
+  args: { "default": undefined, "footer": undefined },
+  render: (args) => ({
+    components: { EmptySlotPanel },
+    setup() {
+      return { args };
+    },
+    template: "<EmptySlotPanel v-bind=\"args\">\n  <p>Body</p>\n  <template #footer>Footer</template>\n</EmptySlotPanel>",
+  }),
+};
+
+/** A slot on the story without content is no slot: the content of the story it extends. */
+export const SlotWithoutContent = {
+  name: "Slot without content",
+  args: { "default": undefined, "footer": undefined },
+  render: (args) => ({
+    components: { EmptySlotPanel },
+    setup() {
+      return { args };
+    },
+    template: "<EmptySlotPanel v-bind=\"args\">\n  <p>Body</p>\n  <template #footer>Footer</template>\n</EmptySlotPanel>",
+  }),
+};
+
+/** An empty `<template #footer>` is an empty footer, instead of the content it extends. */
+export const EmptyFooter = {
+  name: "Empty footer",
+  args: { "footer": undefined },
+  render: (args) => ({
+    components: { EmptySlotPanel },
+    setup() {
+      return { args };
+    },
+    template: "<EmptySlotPanel v-bind=\"args\">\n  <template #footer></template>\n</EmptySlotPanel>",
+  }),
+};

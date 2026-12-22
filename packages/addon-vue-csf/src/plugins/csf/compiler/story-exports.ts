@@ -2,7 +2,8 @@ import { basename } from 'pathe';
 import { storyNameFromExport } from 'storybook/internal/csf';
 
 import type { VueCsfAnalysis } from '../../../compiler-shared/analyze/index.ts';
-import { orderByParents, resolveExtend } from '../../../compiler-shared/analyze/stories.ts';
+import { resolveStories } from '../../../compiler-shared/analyze/resolve.ts';
+import { orderByParents } from '../../../compiler-shared/analyze/stories.ts';
 import { ID, metaKey } from '../../shared/generated-code.ts';
 
 export interface StoryExportsOptions {
@@ -47,28 +48,9 @@ export function storyExports(options: StoryExportsOptions): string {
     );
   }
 
-  const parentOf = new Map(
-    stories.map((story) => [
-      story,
-      story.extend === undefined ? undefined : resolveExtend(story.extend, stories),
-    ])
-  );
-
+  const resolved = resolveStories(analysis);
   // What the build knows statically about each story, passed to the runtime.
-  const staticStories = stories.map((story) => ({
-    exportName: story.exportName,
-    ...(story.name !== undefined && { name: story.name }),
-    ...(parentOf.get(story) && { extend: parentOf.get(story)!.exportName }),
-    ...(story.asChild !== undefined && { asChild: story.asChild }),
-    slots: story.slots,
-  }));
-  lines.push(
-    `const ${ID.info} = ${JSON.stringify({
-      filename: file,
-      hasTemplate: analysis.hasTemplate,
-      stories: staticStories,
-    })};`
-  );
+  lines.push(`const ${ID.info} = ${JSON.stringify({ filename: file, stories: resolved })};`);
 
   lines.push(
     `const ${ID.stories} = await ${ID.readStories}(${ID.component}, ${ID.info}, ${ID.meta});`
@@ -76,9 +58,10 @@ export function storyExports(options: StoryExportsOptions): string {
 
   // A story is exported under a local name: `export const Error` would shadow the global for the
   // whole module, also for the code Vue generates.
-  const localOf = new Map(stories.map((story, index) => [story, `${ID.story}${index}`]));
+  const localOf = new Map(stories.map((story, index) => [story.exportName, `${ID.story}${index}`]));
+  const parentOf = new Map(resolved.map((story) => [story.exportName, story.chain[1]]));
   for (const story of orderByParents(stories)) {
-    const parent = parentOf.get(story);
+    const parent = parentOf.get(story.exportName);
     const receiver = parent ? `${localOf.get(parent)}.extend` : `${ID.meta}.story`;
     const properties = [
       `...${ID.stories}[${JSON.stringify(story.exportName)}]`,
@@ -86,9 +69,13 @@ export function storyExports(options: StoryExportsOptions): string {
       `name: ${JSON.stringify(story.name ?? storyNameFromExport(story.exportName))}`,
       `tags: ${JSON.stringify(story.tags)}`,
     ];
-    lines.push(`const ${localOf.get(story)} = ${receiver}({ ${properties.join(', ')} });`);
+    lines.push(
+      `const ${localOf.get(story.exportName)} = ${receiver}({ ${properties.join(', ')} });`
+    );
   }
-  const specifiers = stories.map((story) => `${localOf.get(story)} as ${story.exportName}`);
+  const specifiers = stories.map(
+    (story) => `${localOf.get(story.exportName)} as ${story.exportName}`
+  );
   lines.push(
     `export { ${specifiers.join(', ')} };`,
     `export const __namedExportsOrder = ${JSON.stringify(stories.map((story) => story.exportName))};`,

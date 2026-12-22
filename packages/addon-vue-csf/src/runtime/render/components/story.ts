@@ -44,36 +44,35 @@ export const Story: Component = defineComponent({
       renderer.liveArgs.set(exportName, () => props.args);
     }
 
-    /**
-     * Renders the first that applies:
-     * 1. the `#template` slot;
-     * 2. the default slot, with `as-child`;
-     * 3. the meta component with the story's slots;
-     * 4. the file's `<Template>`;
-     * 5. the meta component alone.
-     */
     return () => {
-      const { context, asChild, hasTemplate, contentSlots, contentExportName, chain } =
-        renderer.props;
+      const { context, render, forwardedSlots, contentExportName, chain } = renderer.props;
       if (contentExportName !== exportName) return null;
       // A story of the chain later in the file has not given its args yet: it will, and this renders again.
       if (!chain.every((name) => renderer.liveArgs.has(name))) return null;
 
       const args = renderer.args.value;
+      // Unset until the file's `<Template>` sets up, which renders this again.
       const template = renderer.template.value;
-      if (slots.template) return slots.template({ args, context });
-      if (asChild) return slots.default?.();
-      // Only the slots the file writes: Vue also makes a default slot of a comment alone.
-      const forwarded = Object.fromEntries(
-        Object.entries(slots).filter(([name]) => name !== 'template' && contentSlots.includes(name))
-      ) as Record<string, Slot>;
       const component = context.component;
-      if (!component) return forwarded.default?.() ?? template?.({ args, context }) ?? null;
-      if (Object.keys(forwarded).length === 0) {
-        if (template) return template({ args, context });
-        if (hasTemplate) return null;
+      switch (render) {
+        case 'template':
+          return slots.template?.({ args, context }) ?? null;
+        case 'asChild':
+          return slots.default?.() ?? null;
+        case 'slots': {
+          // Only the slots the file writes: Vue also makes a default slot of a comment alone.
+          const forwarded = Object.fromEntries(
+            Object.entries(slots).filter(([name]) => forwardedSlots.includes(name))
+          ) as Record<string, Slot>;
+          // Without a component to take them, the default slot renders alone; named slots cannot.
+          if (!component) return forwarded.default?.() ?? template?.({ args, context }) ?? null;
+          return h(component, args, { ...getSlotArgs(args, component), ...forwarded });
+        }
+        case 'fileTemplate':
+          return template?.({ args, context }) ?? null;
+        case 'component':
+          return component ? h(component, args, getSlotArgs(args, component)) : null;
       }
-      return h(component, args, { ...getSlotArgs(args, component), ...forwarded });
     };
   },
 });

@@ -28,7 +28,7 @@ import {
   mergeLiveArgs,
   type MergeLiveArgsOptions,
 } from '../live-args.ts';
-import type { StoryContextLike } from '../../types.ts';
+import type { RenderKind, StoryContextLike } from '../../types.ts';
 
 /** Renders a stories file's component for one story, and sends the args it changes to Controls. */
 export const StoryContainer: Component = defineComponent({
@@ -38,9 +38,8 @@ export const StoryContainer: Component = defineComponent({
     exportName: { type: String, required: true },
     contentExportName: { type: String, required: true },
     playExportName: String,
-    asChild: Boolean,
-    contentSlots: { type: Array as PropType<string[]>, default: () => [] },
-    hasTemplate: Boolean,
+    render: { type: String as PropType<RenderKind>, required: true },
+    forwardedSlots: { type: Array as PropType<string[]>, default: () => [] },
     chain: { type: Array as PropType<string[]>, default: () => [] },
     readKeys: { type: Array as PropType<string[]>, default: () => [] },
     metaArgs: { type: Object as PropType<Record<string, unknown>>, default: () => ({}) },

@@ -7,7 +7,6 @@ import {
 import { parse as parseSfc } from 'vue/compiler-sfc';
 
 import type { VueCsfAnalysis } from '../../compiler-shared/analyze/index.ts';
-import type { VueCsfStory } from '../../compiler-shared/analyze/stories.ts';
 import {
   resolvesTo,
   simpleExpression,
@@ -31,13 +30,11 @@ export interface SlotSource {
 
 /** A `<Story>` as written in the template. */
 export interface StoryMarkup {
-  /** The analyzed story. */
-  story: VueCsfStory;
   /** The HTML comment right above the `<Story>`. */
   comment?: string;
   /** The `:args` expression, as written. */
   args?: string;
-  /** Slots by name; children outside `<template #name>` form the default slot. */
+  /** Text of the slots by name; children outside `<template #name>` form the default slot. */
   slots: Map<string, SlotSource>;
   /** Children except the `#template` slot, as written; unset when empty. */
   inner?: string;
@@ -61,7 +58,7 @@ function isSlotTemplate(node: TemplateChildNode, name?: string): node is Element
 }
 
 /**
- * Returns the slots of a component node. Non-blank children outside `<template #name>` form the default slot, or the slot named on the node.
+ * Returns the text of the slots of a component node. Non-blank children outside `<template #name>` form the default slot, or the slot named on the node.
  */
 function slotsOf(node: ElementNode, source: string): Map<string, SlotSource> {
   const slots = new Map<string, SlotSource>();
@@ -125,7 +122,6 @@ export function readStoryMarkups(
       const own = slotDirective(node);
       const innerNodes = node.children.filter((child) => !isSlotTemplate(child, 'template'));
       markups.set(story.exportName, {
-        story,
         comment,
         args,
         slots: slotsOf(node, source),

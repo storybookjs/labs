@@ -1,6 +1,6 @@
 import type { ComputedRef, InjectionKey, ShallowRef, Slot } from 'vue';
 
-import type { StoryContextLike } from '../types.ts';
+import type { RenderKind, StoryContextLike } from '../types.ts';
 
 /** State that `StoryContainer` provides to the `<Story>` and `<Template>` components. */
 export interface RendererState {
@@ -11,10 +11,9 @@ export interface RendererState {
     contentExportName: string;
     /** Export name of the `<Story>` whose `play` is used. */
     playExportName?: string;
-    asChild: boolean;
-    /** Names of the slots written on the `<Story>` that holds the content. */
-    contentSlots: string[];
-    hasTemplate: boolean;
+    render: RenderKind;
+    /** Slots of the content story given to the meta component. */
+    forwardedSlots: string[];
     /** Export names of this story and the stories it extends, nearest first. */
     chain: string[];
     readKeys: string[];

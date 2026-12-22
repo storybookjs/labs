@@ -97,11 +97,12 @@ export function finishStoryDocs(
       const info = byId.get(id);
       // `as-child` stories render static markup that the renderer's args-based builder cannot produce, so the addon builds their snippet itself; other stories use the renderer's.
       const own = info?.snippet;
-      const restored = doc.snippet === undefined ? undefined : cache.restore(doc.snippet);
+      const restored =
+        doc.snippet === undefined || info?.rendersNothing ? undefined : cache.restore(doc.snippet);
       let snippet = own ?? restored;
       // The renderer's `template` only matches its own snippet.
       let template =
-        snippet === restored
+        restored !== undefined && snippet === restored
           ? doc.template?.map((segment) =>
               typeof segment === 'string' ? cache.restore(segment) : segment
             )
@@ -145,7 +146,7 @@ export function finishStoryDocs(
           template = hooked instanceof Error ? undefined : hooked;
         }
       }
-      const { warning: _warning, template: _template, ...rest } = doc;
+      const { warning: _warning, template: _template, snippet: _snippet, ...rest } = doc;
       return [
         id,
         {

@@ -1,0 +1,21 @@
+{
+  "id": "slots-without-component",
+  "name": "Slotswithoutcomponent",
+  "path": "./slots-without-component/input.stories.vue",
+  "stories": {
+    "fixtures-slots-without-component--default-and-named-slots": {
+      "description": "The default slot renders alone.",
+      "id": "fixtures-slots-without-component--default-and-named-slots",
+      "name": "Default and named slots",
+      "summary": undefined,
+      "warning": "The meta has no imported `component` to forward the slots to.",
+    },
+    "fixtures-slots-without-component--named-slot": {
+      "description": "A named slot has no component to go to: nothing renders.",
+      "id": "fixtures-slots-without-component--named-slot",
+      "name": "Named slot",
+      "summary": undefined,
+      "warning": "The meta has no imported `component` to forward the slots to.",
+    },
+  },
+}

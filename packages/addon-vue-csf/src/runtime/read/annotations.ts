@@ -7,7 +7,6 @@ import type {
   MetaLike,
   PlayFunctionLike,
   StaticInfo,
-  StaticStory,
   StoryContextLike,
 } from '../types.ts';
 import { playOnCanvas, sendHeldArgs } from './play.ts';
@@ -21,18 +20,6 @@ export function storyAnnotations(
   info: StaticInfo,
   meta?: MetaLike
 ): Record<string, Annotations> {
-  const byExportName = new Map(info.stories.map((story) => [story.exportName, story]));
-  const chainOf = (exportName: string) => {
-    const chain: StaticStory[] = [];
-    for (
-      let story = byExportName.get(exportName);
-      story && !chain.includes(story);
-      story = story.extend === undefined ? undefined : byExportName.get(story.extend)
-    ) {
-      chain.push(story);
-    }
-    return chain;
-  };
   const metaArgs = (meta?.input?.args ?? {}) as Record<string, unknown>;
   const propsOf = (exportName: string): Annotations => {
     const registered = registry.stories.get(exportName);
@@ -48,17 +35,16 @@ export function storyAnnotations(
         new Error(`<Story> "${story.exportName}" was not rendered while the stories were read`)
       );
     }
-    const chain = chainOf(story.exportName);
-    const content = chain.find((link) => link.slots.length > 0) ?? story;
-    const playStory = chain.find((link) => registry.stories.get(link.exportName)?.props.play);
-    const asChild = chain.find((link) => link.asChild !== undefined)?.asChild ?? false;
+    const { chain } = story;
+    // Read at run time: `:play` can be `undefined`, and then the story extended gives its own.
+    const playStory = chain.find((link) => registry.stories.get(link)?.props.play);
     const readKeys = chain.flatMap((link) =>
-      Object.keys((registry.stories.get(link.exportName)?.props.args as Annotations) ?? {})
+      Object.keys((registry.stories.get(link)?.props.args as Annotations) ?? {})
     );
     const argTypes = mergeArgTypes([
       meta?.preview?.composed?.argTypes ?? meta?.preview?.input?.argTypes,
       meta?.input?.argTypes,
-      ...[...chain].reverse().map((link) => propsOf(link.exportName).argTypes),
+      ...[...chain].reverse().map((link) => propsOf(link).argTypes),
     ]);
 
     const {
@@ -78,12 +64,11 @@ export function storyAnnotations(
       h(StoryContainer, {
         component,
         exportName: story.exportName,
-        contentExportName: content.exportName,
-        playExportName: playStory?.exportName,
-        asChild,
-        contentSlots: content.slots,
-        hasTemplate: info.hasTemplate ?? false,
-        chain: chain.map((link) => link.exportName),
+        contentExportName: story.content,
+        playExportName: playStory,
+        render: story.render,
+        forwardedSlots: story.slots,
+        chain,
         readKeys,
         metaArgs,
         argTypes,
@@ -93,7 +78,7 @@ export function storyAnnotations(
 
     if (playStory) {
       annotations.play = playOnCanvas(
-        registry.stories.get(playStory.exportName)!.props.play as PlayFunctionLike
+        registry.stories.get(playStory)!.props.play as PlayFunctionLike
       );
       // Core runs the `afterEach` of a story last to first: this one runs after the user's.
       annotations.afterEach = [sendHeldArgs, ...[annotations.afterEach ?? []].flat()];

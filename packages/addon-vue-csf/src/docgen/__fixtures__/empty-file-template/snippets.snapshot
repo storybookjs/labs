@@ -1,0 +1,13 @@
+<!-- Default -->
+<!-- no snippet -->
+
+<!-- Own content -->
+<script lang="ts" setup>
+import EmptyTemplateTag from './EmptyTemplateTag.vue';
+</script>
+
+<template>
+  <EmptyTemplateTag label="Tag">
+    Ignored
+  </EmptyTemplateTag>
+</template>
