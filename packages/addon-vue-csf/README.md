@@ -6,10 +6,10 @@ of a `.stories.vue` file:
 ```html
 <!-- src/Button.stories.vue -->
 <script setup lang="ts">
-import preview from '#.storybook/preview';
-import Button from './Button.vue';
+  import preview from '#.storybook/preview';
+  import Button from './Button.vue';
 
-const { Story } = preview.meta({ component: Button, args: { label: 'Button' } });
+  const { Story } = preview.meta({ component: Button, args: { label: 'Button' } });
 </script>
 
 <template>
@@ -88,19 +88,19 @@ The call runs once for the file, outside the component. Its argument can use imp
 
 ```html
 <script lang="ts">
-const sizes = ['small', 'large'];
+  const sizes = ['small', 'large'];
 </script>
 
 <script setup lang="ts">
-import preview from '#.storybook/preview';
-import Button from './Button.vue';
+  import preview from '#.storybook/preview';
+  import Button from './Button.vue';
 
-const { Story } = preview.meta({
-  title: 'Forms/Button',
-  component: Button,
-  args: { label: 'Button' },
-  argTypes: { size: { options: sizes } },
-});
+  const { Story } = preview.meta({
+    title: 'Forms/Button',
+    component: Button,
+    args: { label: 'Button' },
+    argTypes: { size: { options: sizes } },
+  });
 </script>
 ```
 
@@ -145,8 +145,8 @@ Use the `#template` slot to write the whole story. It gets the `args`, and the S
   <Story name="In a toolbar">
     <template #template="{ args }">
       <div role="toolbar">
-        <Button v-bind="args" />
-        <Button label="Cancel" />
+        <button v-bind="args" />
+        <button label="Cancel" />
       </div>
     </template>
   </Story>
@@ -158,8 +158,8 @@ Use `as-child` for markup that needs neither the component nor the args:
 ```html
 <template>
   <Story name="Group" as-child>
-    <Button label="Yes" />
-    <Button label="No" />
+    <button label="Yes" />
+    <button label="No" />
   </Story>
 </template>
 ```
@@ -169,16 +169,16 @@ story of the file that has no content of its own:
 
 ```html
 <script setup lang="ts">
-import preview from '#.storybook/preview';
-import Button from './Button.vue';
+  import preview from '#.storybook/preview';
+  import Button from './Button.vue';
 
-const { Story, Template } = preview.meta({ component: Button, args: { label: 'Button' } });
+  const { Story, Template } = preview.meta({ component: Button, args: { label: 'Button' } });
 </script>
 
 <template>
-  <Template v-slot="{ args }">
-    <form><Button v-bind="args" /></form>
-  </Template>
+  <template v-slot="{ args }">
+    <form><button v-bind="args" /></form>
+  </template>
 
   <Story name="Primary" />
   <Story name="Large" :args="{ size: 'large' }" />
@@ -204,13 +204,13 @@ Stories can use everything `<script setup>` declares. Each story on screen has i
 
 ```html
 <script setup lang="ts">
-import { ref } from 'vue';
-import preview from '#.storybook/preview';
-import Counter from './Counter.vue';
+  import { ref } from 'vue';
+  import preview from '#.storybook/preview';
+  import Counter from './Counter.vue';
 
-const { Story } = preview.meta({ component: Counter, args: { label: 'Clicks' } });
+  const { Story } = preview.meta({ component: Counter, args: { label: 'Clicks' } });
 
-const count = ref(0);
+  const count = ref(0);
 </script>
 
 <template>
@@ -231,17 +231,17 @@ Write the `play` function in the template, or in the script with the types of th
 
 ```html
 <script setup lang="ts">
-import type { StoryContext } from '@storybook/addon-vue-csf';
-import { expect, fn } from 'storybook/test';
-import preview from '#.storybook/preview';
-import Button from './Button.vue';
+  import type { StoryContext } from '@storybook/addon-vue-csf';
+  import { expect, fn } from 'storybook/test';
+  import preview from '#.storybook/preview';
+  import Button from './Button.vue';
 
-const { Story } = preview.meta({ component: Button, args: { label: 'Button', onClick: fn() } });
+  const { Story } = preview.meta({ component: Button, args: { label: 'Button', onClick: fn() } });
 
-const click = async ({ args, canvas, userEvent }: StoryContext<typeof Story>) => {
-  await userEvent.click(canvas.getByRole('button'));
-  await expect(args.onClick).toHaveBeenCalledOnce();
-};
+  const click = async ({ args, canvas, userEvent }: StoryContext<typeof Story>) => {
+    await userEvent.click(canvas.getByRole('button'));
+    await expect(args.onClick).toHaveBeenCalledOnce();
+  };
 </script>
 
 <template>
@@ -251,7 +251,7 @@ const click = async ({ args, canvas, userEvent }: StoryContext<typeof Story>) =>
 
 `Args<typeof Story>` gives the type of the args alone.
 
-⚠️ `play` functions cannot call `mount`. 
+⚠️ `play` functions cannot call `mount`.
 Use `:before-each` for what has to run before the story is mounted. Only `play` sees the state of the story on screen: to share state with the other functions, such as `:before-each` and `:loaders`, declare it in a plain `<script>`.
 
 ### Document stories
@@ -260,15 +260,15 @@ Autodocs shows the JSDoc of the meta call as the description of the component, a
 
 ```html
 <script setup lang="ts">
-import preview from '#.storybook/preview';
-import Button from './Button.vue';
+  import preview from '#.storybook/preview';
+  import Button from './Button.vue';
 
-/** Runs an action when the user clicks it. */
-const { Story } = preview.meta({
-  component: Button,
-  args: { label: 'Button' },
-  tags: ['autodocs'],
-});
+  /** Runs an action when the user clicks it. */
+  const { Story } = preview.meta({
+    component: Button,
+    args: { label: 'Button' },
+    tags: ['autodocs'],
+  });
 </script>
 
 <template>
