@@ -7,6 +7,7 @@ import type {
   Options,
   StoryDocsPayload,
   StoryDocsProvider,
+  StoryDocsProviderInput,
 } from 'storybook/internal/types';
 
 import { escapeRegExp } from '../shared/escape-regexp.ts';
@@ -15,6 +16,7 @@ import { STORIES_FILE } from '../shared/stories-file.ts';
 import { type CsfCacheFile, writeCsfCacheFile } from './cache/index.ts';
 import { unescapeComment } from './compiler/text.ts';
 import { failedPayload, withStoryFile } from './entry.ts';
+import { wrapProvider } from './provider-shape.ts';
 
 /** Story info passed to a {@link SnippetHook}. */
 export interface SnippetContext {
@@ -46,22 +48,24 @@ export function createVueCsfStoryDocsProvider(hook?: SnippetHook) {
     if (!descriptors.some((descriptor) => descriptor.moduleSpecifier === DOCGEN_WORKER)) {
       return nextStoryDocs;
     }
-    const extract: StoryDocsProvider['extract'] = async (input) => {
-      const importPath = getStoryImportPathFromEntry(input.entry);
-      if (!importPath || !STORIES_FILE.test(importPath)) {
-        return nextStoryDocs.extract(input);
+    // Typed for the Storybook this package is built with; `wrapProvider` handles both call shapes.
+    const extract = wrapProvider<StoryDocsProviderInput, StoryDocsPayload>(
+      (input: never) => (nextStoryDocs.extract as (input: never) => unknown)(input),
+      async (input) => {
+        const importPath = getStoryImportPathFromEntry(input.entry);
+        if (!importPath || !STORIES_FILE.test(importPath)) return { input };
+        let cache: CsfCacheFile;
+        try {
+          cache = await writeCsfCacheFile(importPath);
+        } catch (error) {
+          return { payload: { ...failedPayload(input.entry, importPath, error), stories: {} } };
+        }
+        return {
+          input: { ...input, entry: withStoryFile(input.entry, cache.cacheImportPath) },
+          finish: (payload) => finishStoryDocs(payload, cache, { title: input.entry.title, hook }),
+        };
       }
-      let cache: CsfCacheFile;
-      try {
-        cache = await writeCsfCacheFile(importPath);
-      } catch (error) {
-        return { ...failedPayload(input.entry, importPath, error), stories: {} };
-      }
-      const payload = await nextStoryDocs.extract({
-        entry: withStoryFile(input.entry, cache.cacheImportPath),
-      });
-      return payload && finishStoryDocs(payload, cache, { title: input.entry.title, hook });
-    };
+    ) as unknown as StoryDocsProvider['extract'];
     return { ...nextStoryDocs, extract };
   };
 }
