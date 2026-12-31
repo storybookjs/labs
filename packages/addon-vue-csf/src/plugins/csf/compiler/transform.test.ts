@@ -12,8 +12,9 @@ const snapshot = (name: string) =>
 /** The main module plugin-vue emits in a build when it compiles the script into its own module. */
 const splitOutput = `import _sfc_main from "${filename}?vue&type=script&setup=true&lang.ts";\nexport * from "${filename}?vue&type=script&setup=true&lang.ts";\nexport default _sfc_main;\n`;
 
-function transform(code: string, sfc = source) {
-  return transformVueCsf({ code, filename, root, analysis: analyzeVueCsf(sfc, filename) }).code;
+function transform(code: string, sfc = source, cwd = root) {
+  const analysis = analyzeVueCsf(sfc, filename);
+  return transformVueCsf({ code, filename, root, cwd, analysis }).code;
 }
 
 /** Reads a module with core's CSF parser. */
@@ -116,7 +117,7 @@ export default /*#__PURE__*/ _export_sfc(_sfc_main, [["render", _sfc_render]]);
       import _export_sfc from "\\0plugin-vue:export-helper";
       const __vueCsf_component = _export_sfc(_sfc_main, [["render", _sfc_render]]);
 
-      const __vueCsf_info = {"filename":"Button.stories.vue","stories":[{"exportName":"A","chain":["A"],"content":"A","render":"component","slots":[]}]};
+      const __vueCsf_info = {"filename":"Button.stories.vue","importPath":"./src/Button.stories.vue","stories":[{"exportName":"A","chain":["A"],"content":"A","render":"component","slots":[]}]};
       const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
       const __vueCsf_story0 = __vueCsf_meta.story({ ...__vueCsf_stories["A"], name: "A", tags: [] });
       export { __vueCsf_story0 as A };
@@ -124,6 +125,14 @@ export default /*#__PURE__*/ _export_sfc(_sfc_main, [["render", _sfc_render]]);
       "
     `);
     expect(Object.keys(read(out)._stories)).toEqual(['A']);
+  });
+
+  it("gives the import path from Storybook's working directory, not from Vite's root", () => {
+    const importPathFrom = (cwd: string) =>
+      /"importPath":"([^"]*)"/.exec(transform(splitOutput, source, cwd))?.[1];
+    expect(importPathFrom('/project')).toBe('./src/Button.stories.vue');
+    expect(importPathFrom('/')).toBe('./project/src/Button.stories.vue');
+    expect(importPathFrom('/project/app')).toBe('../src/Button.stories.vue');
   });
 
   it('gets the meta from the runtime when plugin-vue compiled the script into its own module', async () => {
@@ -172,7 +181,7 @@ export default /*#__PURE__*/ _export_sfc(_sfc_main, [["render", _sfc_render]]);
       }
 
       })
-      const __vueCsf_info = {"filename":"Button.stories.vue","stories":[{"exportName":"A","chain":["A"],"content":"A","render":"component","slots":[]},{"exportName":"B","chain":["B"],"content":"B","render":"component","slots":[]}]};
+      const __vueCsf_info = {"filename":"Button.stories.vue","importPath":"./src/Button.stories.vue","stories":[{"exportName":"A","chain":["A"],"content":"A","render":"component","slots":[]},{"exportName":"B","chain":["B"],"content":"B","render":"component","slots":[]}]};
       const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
       const __vueCsf_story0 = __vueCsf_meta.story({ ...__vueCsf_stories["A"], name: "A", tags: [] });
       const __vueCsf_story1 = __vueCsf_meta.story({ ...__vueCsf_stories["B"], name: "B", tags: [] });
@@ -216,7 +225,7 @@ export default /*#__PURE__*/ _export_sfc(_sfc_main, [["render", _sfc_render]]);
       }
 
       })
-      const __vueCsf_info = {"filename":"Button.stories.vue","stories":[{"exportName":"A","chain":["A"],"content":"A","render":"component","slots":[]}]};
+      const __vueCsf_info = {"filename":"Button.stories.vue","importPath":"./src/Button.stories.vue","stories":[{"exportName":"A","chain":["A"],"content":"A","render":"component","slots":[]}]};
       const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
       const __vueCsf_story0 = __vueCsf_meta.story({ ...__vueCsf_stories["A"], name: "A", tags: [] });
       export { __vueCsf_story0 as A };
@@ -234,7 +243,7 @@ export default /*#__PURE__*/ _export_sfc(_sfc_main, [["render", _sfc_render]]);
     const out = transform(compile(sfc), sfc);
     const start = out.indexOf('const __vueCsf_info = ');
     expect(out.slice(start, out.indexOf('\n', start))).toMatchInlineSnapshot(
-      `"const __vueCsf_info = {"filename":"Button.stories.vue","stories":[{"exportName":"A","chain":["A"],"content":"A","render":"asChild","slots":[]},{"exportName":"B","chain":["B","A"],"content":"A","render":"slots","slots":["default"]}]};"`
+      `"const __vueCsf_info = {"filename":"Button.stories.vue","importPath":"./src/Button.stories.vue","stories":[{"exportName":"A","chain":["A"],"content":"A","render":"asChild","slots":[]},{"exportName":"B","chain":["B","A"],"content":"A","render":"slots","slots":["default"]}]};"`
     );
   });
 

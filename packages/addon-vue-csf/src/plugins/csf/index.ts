@@ -68,6 +68,7 @@ export function csfPlugin(context: VueCsfPluginContext): UnpluginOptions {
           code,
           filename: id,
           root: context.root,
+          cwd: context.cwd,
           analysis: await context.analyze(id),
         });
       },

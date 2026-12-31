@@ -1,6 +1,6 @@
 import vue from '@vitejs/plugin-vue';
 import { fileURLToPath } from 'mlly';
-import { join } from 'pathe';
+import { join, relative } from 'pathe';
 import { loadCsf, vitestTransform } from 'storybook/internal/csf-tools';
 import { build, createServer, type Plugin, type Rolldown } from 'vite';
 import { describe, expect, it } from 'vite-plus/test';
@@ -24,6 +24,8 @@ const withoutPaths = (code: string) =>
     .replaceAll(/virtual:vue-csf\/[\w-]+\//g, 'virtual:vue-csf/<preview>/')
     .replaceAll(/\/@fs\/[^"]*\/node_modules\//g, '<node_modules>/')
     .replaceAll(root, '<project>')
+    // Relative to the working directory, the package or the repository, and not to Vite's root.
+    .replaceAll(`"importPath":"./${relative(process.cwd(), root)}/`, '"importPath":"<project>/')
     // Vite serves the runtime with `/@fs` only when the addon is built.
     .replaceAll(`/@fs/${addonDir.replace(/^\//, '')}`, '<addon>/')
     .replaceAll(addonDir, '<addon>/');

@@ -1,7 +1,7 @@
 import { type Component, createApp, h } from 'vue';
 
 import { VueCsfExtractionError } from '../errors.ts';
-import type { StaticInfo } from '../types.ts';
+import type { MetaLike, StaticInfo } from '../types.ts';
 import { REGISTRY, type Registry } from './registry.ts';
 import { runSetupFunctions } from './setup-functions.ts';
 
@@ -10,12 +10,16 @@ import { runSetupFunctions } from './setup-functions.ts';
  *
  * @throws {@link VueCsfExtractionError} on the first error.
  */
-export async function mountStories(component: Component, info: StaticInfo): Promise<Registry> {
+export async function mountStories(
+  component: Component,
+  info: StaticInfo,
+  meta?: MetaLike
+): Promise<Registry> {
   const registry: Registry = { stories: new Map() };
   let failure: { error: unknown } | undefined;
   const app = createApp({ render: () => h(component) });
   app.provide(REGISTRY, registry);
-  await runSetupFunctions(app, info.filename);
+  await runSetupFunctions(app, info, meta);
 
   app.config.warnHandler = () => {};
   app.config.errorHandler = (error) => {

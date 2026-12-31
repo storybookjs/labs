@@ -225,6 +225,23 @@ The script also runs once outside of any story, to read the stories. So it canno
 `await`, or depend on what a decorator provides. `inject()` works with what the `setup()` of the
 preview provides.
 
+The `setup()` functions of the preview run for that read too. There is no story yet, so their second
+argument, the story context, is `undefined`. A third argument, which only the read passes, has the
+import path of the stories file as `fileName`, and as `parameters` those of the preview merged with
+those of `preview.meta()`. The parameters set on a `<Story>` are not known yet.
+
+```ts
+// .storybook/preview.ts
+import type { StoriesReadInfo } from '@storybook/addon-vue-csf';
+import { setup } from '@storybook/vue3';
+
+setup((app, storyContext, readInfo?: StoriesReadInfo) => {
+  // `parameters.fileName` is the import path of the stories file, as for a story in Storybook.
+  const parameters = storyContext?.parameters ?? readInfo?.parameters;
+  // …
+});
+```
+
 ### Play functions
 
 Write the `play` function in the template, or in the script with the types of the story:

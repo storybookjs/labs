@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'mlly';
 import type { Plugin } from 'vite';
+import { vi } from 'vite-plus/test';
 
 import { vueCsfUnplugin } from '../index.ts';
 import { CSF_PLUGIN_NAME, META_PLUGIN_NAME, MODULES_PLUGIN_NAME } from '../shared/names.ts';
@@ -24,7 +25,13 @@ export const pluginContext: {
 
 /** Returns the plugins of one `vueCsfPlugin()` call, as Vite sets them up for a project in `/project`. */
 export function vitePlugins(): { meta: Plugin; modules: Plugin; csf: Plugin } {
-  const plugins = [vueCsfUnplugin.vite(undefined)].flat() as Plugin[];
+  const cwd = vi.spyOn(process, 'cwd').mockReturnValue('/project');
+  let plugins: Plugin[];
+  try {
+    plugins = [vueCsfUnplugin.vite(undefined)].flat() as Plugin[];
+  } finally {
+    cwd.mockRestore();
+  }
   const named = (name: string) => plugins.find((plugin) => plugin.name === name)!;
   const [meta, modules, csf] = [
     named(META_PLUGIN_NAME),

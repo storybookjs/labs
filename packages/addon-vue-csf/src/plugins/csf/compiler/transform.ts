@@ -14,6 +14,8 @@ export interface TransformVueCsfOptions {
   filename: string;
   /** Root of the project, which the meta key of the file is relative to. */
   root: string;
+  /** Working directory of Storybook, which the import path of the file is relative to. */
+  cwd: string;
   /** Result of `analyzeVueCsf()` for the stories file. */
   analysis: VueCsfAnalysis;
 }
@@ -102,7 +104,7 @@ function topLevelNames(body: Statement[]): Set<string> {
  * Turns the stories component compiled by `@vitejs/plugin-vue` into a CSF factories module, with one export per story.
  */
 export function transformVueCsf(options: TransformVueCsfOptions): TransformVueCsfResult {
-  const { code, filename, root, analysis } = options;
+  const { code, filename, root, cwd, analysis } = options;
   const s = new MagicString(code);
   const { body } = babelParse(code, { sourceType: 'module', plugins: ['typescript'] }).program;
 
@@ -111,7 +113,7 @@ export function transformVueCsf(options: TransformVueCsfOptions): TransformVueCs
   replaceDefaultExport(s, body, filename);
   removeComponentOnlyCode(s, body, code);
   s.prepend(runtimeImport(metaIsHere));
-  s.append(storyExports({ filename, root, analysis, metaIsHere }));
+  s.append(storyExports({ filename, root, cwd, analysis, metaIsHere }));
 
   return {
     code: s.toString(),

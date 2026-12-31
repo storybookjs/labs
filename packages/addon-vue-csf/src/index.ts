@@ -1,5 +1,6 @@
 import { definePreviewAddon, type PreviewAddon } from 'storybook/internal/csf';
 
+export type { StoriesReadInfo } from './shared/stories-read-info.ts';
 export type {
   Args,
   ComponentSlotsOf,

@@ -3,9 +3,9 @@ import type { DocgenMiddleware, DocgenPayload } from 'storybook/internal/types';
 
 import { resolve } from 'pathe';
 
+import { toImportPath } from '../shared/import-path.ts';
 import { STORIES_FILE } from '../shared/stories-file.ts';
 import { type CsfCacheFile, writeCsfCacheFile } from './cache/index.ts';
-import { toImportPath } from './cache/paths.ts';
 import { failedPayload, withStoryFile } from './entry.ts';
 
 /** Creates a docgen middleware that documents `.stories.vue` files through their CSF file. */

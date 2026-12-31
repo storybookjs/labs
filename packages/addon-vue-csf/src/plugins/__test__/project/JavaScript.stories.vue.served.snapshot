@@ -48,7 +48,7 @@ import.meta.hot.on('file-changed', ({ file }) => {
 
 import _export_sfc from "/@id/__x00__plugin-vue:export-helper"
 const __vueCsf_component = _export_sfc(_sfc_main, [['render',_sfc_render],['__scopeId',"data-v-abb6f6f7"],['__file',"<project>/JavaScript.stories.vue"]])
-const __vueCsf_info = {"filename":"JavaScript.stories.vue","stories":[{"exportName":"Disabled","chain":["Disabled","Primary"],"content":"Disabled","render":"component","slots":[]},{"exportName":"Primary","chain":["Primary"],"content":"Primary","render":"component","slots":[]},{"exportName":"Größe","chain":["Größe"],"content":"Größe","render":"component","slots":[]}]};
+const __vueCsf_info = {"filename":"JavaScript.stories.vue","importPath":"<project>/JavaScript.stories.vue","stories":[{"exportName":"Disabled","chain":["Disabled","Primary"],"content":"Disabled","render":"component","slots":[]},{"exportName":"Primary","chain":["Primary"],"content":"Primary","render":"component","slots":[]},{"exportName":"Größe","chain":["Größe"],"content":"Größe","render":"component","slots":[]}]};
 const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
 const __vueCsf_story1 = __vueCsf_meta.story({ ...__vueCsf_stories["Primary"], name: "Primary", tags: ["a"] });
 const __vueCsf_story0 = __vueCsf_story1.extend({ ...__vueCsf_stories["Disabled"], name: "Disabled", tags: [] });
