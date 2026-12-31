@@ -1,5 +1,15 @@
 # @storybook/addon-vue-csf
 
+## 0.2.0
+
+### Minor Changes
+
+- [#94](https://github.com/storybookjs/labs/pull/94) [`f08ce60`](https://github.com/storybookjs/labs/commit/f08ce6099343d0992893bd7cfcd4cf40f30e0214) Thanks [@huang-julien](https://github.com/huang-julien)! - The `setup()` functions of the preview know which stories file is read. They already ran once per `.stories.vue` file, outside of any story, to read its stories. They now get a third argument then, typed `StoriesReadInfo`: the import path of the file as `fileName`, and as `parameters` those of the preview merged with those of `preview.meta()`. A framework or a preview can use it to install what the script of the file needs, such as a router on the right route. The second argument, the story context, is still `undefined` during the read.
+
+### Patch Changes
+
+- [#95](https://github.com/storybookjs/labs/pull/95) [`b36b6d9`](https://github.com/storybookjs/labs/commit/b36b6d9467dd9442b14716b58977b1bd3792ddf2) Thanks [@huang-julien](https://github.com/huang-julien)! - Fix the docgen server with Storybook 11.1, which calls docgen and story-docs providers with a list of inputs: `storybook build` failed with `Cannot read properties of undefined (reading 'type')`. Storybook 11.0 keeps working.
+
 ## 0.1.0
 
 ### Minor Changes
