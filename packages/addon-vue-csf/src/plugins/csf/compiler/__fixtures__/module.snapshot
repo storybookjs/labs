@@ -84,7 +84,7 @@ return (_ctx: any,_cache: any) => {
 }
 
 })
-const __vueCsf_info = {"filename":"Button.stories.vue","stories":[{"exportName":"Primary","chain":["Primary"],"content":"Primary","render":"fileTemplate","slots":[]},{"exportName":"WithIcon","chain":["WithIcon"],"content":"WithIcon","render":"slots","slots":["default","badge"]},{"exportName":"Counter","chain":["Counter"],"content":"Counter","render":"template","slots":[]},{"exportName":"Guidelines","chain":["Guidelines"],"content":"Guidelines","render":"asChild","slots":[]},{"exportName":"PrimaryDisabled","chain":["PrimaryDisabled","Primary"],"content":"PrimaryDisabled","render":"fileTemplate","slots":[]}]};
+const __vueCsf_info = {"filename":"Button.stories.vue","importPath":"./src/Button.stories.vue","stories":[{"exportName":"Primary","chain":["Primary"],"content":"Primary","render":"fileTemplate","slots":[]},{"exportName":"WithIcon","chain":["WithIcon"],"content":"WithIcon","render":"slots","slots":["default","badge"]},{"exportName":"Counter","chain":["Counter"],"content":"Counter","render":"template","slots":[]},{"exportName":"Guidelines","chain":["Guidelines"],"content":"Guidelines","render":"asChild","slots":[]},{"exportName":"PrimaryDisabled","chain":["PrimaryDisabled","Primary"],"content":"PrimaryDisabled","render":"fileTemplate","slots":[]}]};
 const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
 const __vueCsf_story0 = __vueCsf_meta.story({ ...__vueCsf_stories["Primary"], name: "Primary", tags: ["a","b"] });
 const __vueCsf_story1 = __vueCsf_meta.story({ ...__vueCsf_stories["WithIcon"], name: "With icon", tags: [] });

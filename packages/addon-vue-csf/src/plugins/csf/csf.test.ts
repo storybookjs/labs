@@ -28,7 +28,7 @@ describe('the CSF plugin', () => {
       const __vueCsf_component = _sfc_main;
 
       const __vueCsf_meta = __vueCsf_metaOf("BU3qdvsRzLYTKqPT", "A.stories.vue");
-      const __vueCsf_info = {"filename":"A.stories.vue","stories":[{"exportName":"First","chain":["First"],"content":"First","render":"component","slots":[]}]};
+      const __vueCsf_info = {"filename":"A.stories.vue","importPath":"./src/A.stories.vue","stories":[{"exportName":"First","chain":["First"],"content":"First","render":"component","slots":[]}]};
       const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
       const __vueCsf_story0 = __vueCsf_meta.story({ ...__vueCsf_stories["First"], name: "First", tags: [] });
       export { __vueCsf_story0 as First };
@@ -41,7 +41,7 @@ describe('the CSF plugin', () => {
       const __vueCsf_component = _sfc_main;
 
       const __vueCsf_meta = __vueCsf_metaOf("BU3qdvsRzLYTKqPT", "A.stories.vue");
-      const __vueCsf_info = {"filename":"A.stories.vue","stories":[{"exportName":"Second","chain":["Second"],"content":"Second","render":"component","slots":[]}]};
+      const __vueCsf_info = {"filename":"A.stories.vue","importPath":"./src/A.stories.vue","stories":[{"exportName":"Second","chain":["Second"],"content":"Second","render":"component","slots":[]}]};
       const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
       const __vueCsf_story0 = __vueCsf_meta.story({ ...__vueCsf_stories["Second"], name: "Second", tags: [] });
       export { __vueCsf_story0 as Second };

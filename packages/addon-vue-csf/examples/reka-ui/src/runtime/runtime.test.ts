@@ -8,6 +8,8 @@ import {
   storyComponents,
   VueCsfExtractionError,
 } from '@storybook/addon-vue-csf/internal/runtime';
+import type { StoriesReadInfo } from '@storybook/addon-vue-csf';
+import type { setup } from '@storybook/vue3';
 import { Channel } from 'storybook/internal/channels';
 import {
   RESET_STORY_ARGS,
@@ -34,6 +36,9 @@ import {
 } from 'vue';
 
 type Annotations = Record<string, unknown>;
+type StoriesMeta = Parameters<typeof readStories>[2];
+/** What `setup()` of `@storybook/vue3` accepts. */
+type SetupFunction = Parameters<typeof setup>[0];
 type PlayFunction = (context: Annotations) => unknown;
 
 /** A component standing for the meta `component`: shows its props and its slots. */
@@ -243,6 +248,75 @@ describe('readStories', () => {
     );
     expect(error).toBeInstanceOf(VueCsfExtractionError);
     expect(((error as Error).cause as Error).message).toBe('render failed');
+  });
+
+  describe('what the setup functions get', () => {
+    /** Reads a story with one setup function. */
+    async function readWith(fn: SetupFunction, info: Partial<StaticInfo>, meta?: StoriesMeta) {
+      (globalThis as { PLUGINS_SETUP_FUNCTIONS?: Set<unknown> }).PLUGINS_SETUP_FUNCTIONS = new Set([
+        fn,
+      ]);
+      const Stories = storiesComponent(({ Story }) => h(Story, { name: 'A' }));
+      await readStories(Stories, { stories: [resolved('A')], ...info }, meta);
+    }
+    const importPath = './src/Card.stories.vue';
+
+    it('is the import path and the parameters of the file, the meta winning over the preview', async () => {
+      const composed = {
+        parameters: { layout: 'centered', nuxt: { route: '/', runtimeConfig: { a: 1 } } },
+      };
+      const input = { parameters: { layout: 'padded', nuxt: { route: '/about' } } };
+      const seen: unknown[] = [];
+      await readWith(
+        (_app, _storyContext, readInfo?: StoriesReadInfo) => seen.push(readInfo),
+        { importPath },
+        { input, preview: { composed } }
+      );
+      expect(seen).toEqual([
+        {
+          fileName: importPath,
+          parameters: {
+            fileName: importPath,
+            layout: 'padded',
+            nuxt: { route: '/about', runtimeConfig: { a: 1 } },
+          },
+        },
+      ]);
+      // The parameters of the preview are shared with the other files.
+      expect(composed.parameters.nuxt.route).toBe('/');
+    });
+
+    it('has the `parameters.fileName` a story would have', async () => {
+      const seen: unknown[] = [];
+      const read = (meta: StoriesMeta) =>
+        readWith(
+          (_app, _storyContext, readInfo?: StoriesReadInfo) =>
+            seen.push(readInfo?.parameters.fileName),
+          { importPath },
+          meta
+        );
+      await read({ input: {}, preview: { composed: { parameters: { fileName: './preview' } } } });
+      await read({ input: { parameters: { fileName: './meta' } } });
+      expect(seen).toEqual([importPath, './meta']);
+    });
+
+    it('only has the import path when the module has no meta', async () => {
+      const seen: unknown[] = [];
+      await readWith((_app, _storyContext, readInfo?: StoriesReadInfo) => seen.push(readInfo), {
+        importPath,
+      });
+      expect(seen).toEqual([{ fileName: importPath, parameters: { fileName: importPath } }]);
+    });
+
+    it('leaves the story context, and so its canvas, undefined', async () => {
+      const seen: unknown[] = [];
+      await readWith(
+        (_app, storyContext) => seen.push(storyContext, storyContext?.canvasElement),
+        { importPath },
+        { input: { parameters: { layout: 'padded' } } }
+      );
+      expect(seen).toEqual([undefined, undefined]);
+    });
   });
 
   it('explains a setup function that fails without a story context', async () => {

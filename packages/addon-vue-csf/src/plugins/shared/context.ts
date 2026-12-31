@@ -42,6 +42,8 @@ export interface VueCsfPluginContext {
   analyze: (filename: string, source?: string) => Promise<VueCsfAnalysis>;
   /** Root of the project: Vite's `root` once the config is resolved. */
   root: string;
+  /** Working directory of Storybook, which import paths are relative to. Not always `root`. */
+  cwd: string;
 }
 
 /**
@@ -63,6 +65,7 @@ export function createPluginContext(options: VueCsfPluginOptions = {}): VueCsfPl
 
   return {
     root: process.cwd(),
+    cwd: process.cwd(),
     isStoriesFile(id) {
       const { file, query } = parseModuleId(id);
       return query === undefined && include.test(file);

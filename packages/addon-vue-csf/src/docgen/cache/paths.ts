@@ -8,15 +8,6 @@ import {
 } from 'storybook/internal/common';
 import { hasProtocol } from 'ufo';
 
-/**
- * Converts a path to an import path relative to `cwd`. A path on another Windows drive stays absolute.
- */
-export function toImportPath(path: string, cwd: string): string {
-  const relativePath = relative(cwd, path);
-  if (isAbsolute(relativePath)) return relativePath;
-  return /^\.\.?\//.test(relativePath) ? relativePath : `./${relativePath}`;
-}
-
 let resolver: ModuleResolver | undefined;
 /** Resolves modules like the Vue renderer resolves `meta.component`. */
 const getResolver = () =>

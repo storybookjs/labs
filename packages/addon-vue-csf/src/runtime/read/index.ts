@@ -14,7 +14,7 @@ export function readStories(
 ): Promise<Record<string, Annotations>> {
   let read = reads.get(component);
   if (!read) {
-    read = mountStories(component, info).then((registry) =>
+    read = mountStories(component, info, meta).then((registry) =>
       storyAnnotations(registry, component, info, meta)
     );
     reads.set(component, read);

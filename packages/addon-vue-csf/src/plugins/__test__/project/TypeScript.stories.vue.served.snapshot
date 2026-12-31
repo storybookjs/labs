@@ -58,7 +58,7 @@ const __vueCsf_component = _export_sfc(_sfc_main, [
 	["__file", "<project>/TypeScript.stories.vue"]
 ]);
 
-const __vueCsf_info = {"filename":"TypeScript.stories.vue","stories":[{"exportName":"Disabled","chain":["Disabled","Primary"],"content":"Disabled","render":"component","slots":[]},{"exportName":"Primary","chain":["Primary"],"content":"Primary","render":"component","slots":[]},{"exportName":"Größe","chain":["Größe"],"content":"Größe","render":"component","slots":[]}]};
+const __vueCsf_info = {"filename":"TypeScript.stories.vue","importPath":"<project>/TypeScript.stories.vue","stories":[{"exportName":"Disabled","chain":["Disabled","Primary"],"content":"Disabled","render":"component","slots":[]},{"exportName":"Primary","chain":["Primary"],"content":"Primary","render":"component","slots":[]},{"exportName":"Größe","chain":["Größe"],"content":"Größe","render":"component","slots":[]}]};
 const __vueCsf_stories = await __vueCsf_readStories(__vueCsf_component, __vueCsf_info, __vueCsf_meta);
 const __vueCsf_story1 = __vueCsf_meta.story({ ...__vueCsf_stories["Primary"], name: "Primary", tags: ["a"] });
 const __vueCsf_story0 = __vueCsf_story1.extend({ ...__vueCsf_stories["Disabled"], name: "Disabled", tags: [] });

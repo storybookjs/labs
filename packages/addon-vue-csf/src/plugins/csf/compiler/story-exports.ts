@@ -4,6 +4,7 @@ import { storyNameFromExport } from 'storybook/internal/csf';
 import type { VueCsfAnalysis } from '../../../compiler-shared/analyze/index.ts';
 import { resolveStories } from '../../../compiler-shared/analyze/resolve.ts';
 import { orderByParents } from '../../../compiler-shared/analyze/stories.ts';
+import { toImportPath } from '../../../shared/import-path.ts';
 import { ID, metaKey, RUNTIME_ID } from '../../shared/generated-code.ts';
 
 export interface StoryExportsOptions {
@@ -11,6 +12,8 @@ export interface StoryExportsOptions {
   filename: string;
   /** Root of the project, which the meta key of the file is relative to. */
   root: string;
+  /** Working directory of Storybook, which the import path of the file is relative to. */
+  cwd: string;
   /** Result of `analyzeVueCsf()` for the stories file. */
   analysis: VueCsfAnalysis;
   /** Whether the module declares `__vueCsf_meta`; otherwise it is read with `metaOf()`. */
@@ -36,7 +39,7 @@ export function runtimeImport(metaIsHere: boolean): string {
  * ```
  */
 export function storyExports(options: StoryExportsOptions): string {
-  const { filename, root, analysis, metaIsHere } = options;
+  const { filename, root, cwd, analysis, metaIsHere } = options;
   const { stories } = analysis;
   const file = basename(filename);
 
@@ -50,7 +53,8 @@ export function storyExports(options: StoryExportsOptions): string {
 
   const resolved = resolveStories(analysis);
   // What the build knows statically about each story, passed to the runtime.
-  lines.push(`const ${ID.info} = ${JSON.stringify({ filename: file, stories: resolved })};`);
+  const info = { filename: file, importPath: toImportPath(filename, cwd), stories: resolved };
+  lines.push(`const ${ID.info} = ${JSON.stringify(info)};`);
 
   lines.push(
     `const ${ID.stories} = await ${ID.readStories}(${ID.component}, ${ID.info}, ${ID.meta});`

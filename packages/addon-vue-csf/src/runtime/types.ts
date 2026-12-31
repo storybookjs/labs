@@ -21,6 +21,8 @@ export type { RenderKind, StaticStory } from '../shared/static-story.ts';
 export interface StaticInfo {
   /** Name of the stories file, for error messages. */
   filename?: string;
+  /** Import path of the stories file, as in the `parameters.fileName` of its stories. */
+  importPath?: string;
   /** The file's `<Story>` components, in template order. */
   stories: StaticStory[];
 }

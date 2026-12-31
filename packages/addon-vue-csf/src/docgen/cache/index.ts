@@ -2,9 +2,10 @@ import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 
 import { dirname, isAbsolute, normalize, resolve } from 'pathe';
 
+import { toImportPath } from '../../shared/import-path.ts';
 import { type CsfSourceStory, sfcToCsfSource } from '../compiler/csf-source.ts';
 import { quoteString } from '../compiler/text.ts';
-import { cacheFileFor, cacheImportSource, toImportPath } from './paths.ts';
+import { cacheFileFor, cacheImportSource } from './paths.ts';
 import { createRestore, type Restore } from './restore.ts';
 
 export interface CsfCacheFile extends Restore {
