@@ -19,35 +19,35 @@
 - [#70](https://github.com/storybookjs/labs/pull/70) [`565dac2`](https://github.com/storybookjs/labs/commit/565dac272c1f9abd450e40485585c26d146a3f7c) Thanks [@huang-julien](https://github.com/huang-julien)! - Add the `runtimeCompiler` option of the addon. In `.storybook/main.ts`, `addons: [{ name: '@storybook/addon-vue-csf', options: { runtimeCompiler: false } }]` uses the build of Vue without its template compiler. The string `template` of components returned by `render` functions and `decorators` is then compiled at build time. With it, the option `templateCompilation: { include: [...] }` does the same for every returned component of the files and packages it lists, and `templateCompilation: false` turns it off.
 
 - [#63](https://github.com/storybookjs/labs/pull/63) [`76117f6`](https://github.com/storybookjs/labs/commit/76117f69abaec487ea317e6de2258e9f934ba42d) Thanks [@huang-julien](https://github.com/huang-julien)! - Choose what a story renders:
-  
+
   - `<Story name="Primary" />` renders the meta's `component` with the args of the story;
   - slots written in a `<Story>` are passed to the component;
   - `<template #template="{ args, context }">` replaces what the story renders;
   - `as-child` renders the content of the `<Story>` as is, without the component;
   - a `<Template v-slot="{ args, context }">` at the root of the file renders every story without content of its own. Take it from the meta call: `const { Story, Template } = preview.meta({ … })`.
-  
+
   The meta cannot have a `render`: use `<Template>`. Stories can use the state and functions of `<script setup>`, and `inject()` what the `setup()` of the preview provides. A `:play` function cannot call `mount`: use `beforeEach` for what must run before the story is mounted.
 
 - [#60](https://github.com/storybookjs/labs/pull/60) [`3c53014`](https://github.com/storybookjs/labs/commit/3c5301456e20e7bbd9797534344b63116468ae98) Thanks [@huang-julien](https://github.com/huang-julien)! - First release: write Storybook stories for Vue as single-file components. A `.stories.vue` file calls `preview.meta()` in `<script setup>` and writes each story as a `<Story>` in its template:
-  
+
   ```vue
   <script setup lang="ts">
   import preview from '#.storybook/preview';
   import Button from './Button.vue';
-  
+
   const { Story } = preview.meta({ component: Button });
   </script>
-  
+
   <template>
     <Story name="Primary" :args="{ label: 'Button' }" />
   </template>
   ```
-  
+
   To set it up:
-  
+
   - add `@storybook/addon-vue-csf` to the `addons` of `.storybook/main.ts`, and `../src/**/*.stories.vue` to its `stories`;
   - create the preview with `definePreview`, and import it with a relative path, or as `#.storybook/preview` with `"#.storybook/preview": "./.storybook/preview.ts"` in the `imports` of `package.json`.
-  
+
   Needs Storybook 11 with `@storybook/vue3-vite`, Vue 3.5, Vite 6.3 or later, `@vitejs/plugin-vue` 5.2 or later and Node.js 22.19 or later.
 
 - [#53](https://github.com/storybookjs/labs/pull/53) [`5bd7aba`](https://github.com/storybookjs/labs/commit/5bd7abae07ff53e1b9356ceef269dc9e00a04149) Thanks [@huang-julien](https://github.com/huang-julien)! - `preview.meta()` returns typed `Story` and `Template` components in a `.stories.vue` file. `<Story>` checks `:args` against the props of the meta's `component`, and asks for the required args the meta does not set, unless the story has `extend` or `as-child`. Slots are typed too: those of the component, and `args` and `context` in `#template`. To get the types, import `vueCsf` from `@storybook/addon-vue-csf` in `.storybook/preview.ts` and add it to `definePreview`: `addons: [vueCsf()]`.
